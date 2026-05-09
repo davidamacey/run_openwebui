@@ -145,11 +145,18 @@ services:
       TORCH_EXTENSIONS_DIR: "/root/.cache/torch_extensions/gemma4-e4b"
       TRITON_CACHE_DIR: "/root/.triton/gemma4-e4b"
       CUDA_CACHE_PATH: "/root/.cache/nvrtc/gemma4-e4b"
+    # Right-sized for the killboy workloads (see triton-api
+    # docs/design/gemma_vllm_sizing.md). Measured worst-case request is
+    # ~1835 tokens (vehicle-label batch with 4 crops + 81-class registry);
+    # 8192 leaves ~4x headroom for richer prompts. KV-cache memory scales
+    # linearly with max-model-len, so the 16x shrink frees enough budget
+    # to bump max-num-seqs 8 -> 32 for ~4x more concurrency at the same
+    # GPU memory footprint.
     command: >
       --model google/gemma-4-E4B-it
       --served-model-name gemma-4-e4b
       --dtype bfloat16
-      --max-model-len 131072
+      --max-model-len 8192
       --gpu-memory-utilization 0.90
       --async-scheduling
       --chat-template /vllm-workspace/examples/tool_chat_template_gemma4.jinja
@@ -157,7 +164,7 @@ services:
       --enable-auto-tool-choice
       --tool-call-parser gemma4
       --limit-mm-per-prompt '{"image":4,"audio":1}'
-      --max-num-seqs 8
+      --max-num-seqs 32
     ports:
       - 8012:8000
     volumes: *common_volumes
