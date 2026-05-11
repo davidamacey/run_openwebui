@@ -165,8 +165,8 @@ services:
       --enable-auto-tool-choice
       --tool-call-parser gemma4
       --limit-mm-per-prompt '{"image":6,"audio":0}'
-      --max-num-seqs 1024
-      --max-num-batched-tokens 57344
+      --max-num-seqs 768
+      --max-num-batched-tokens 49152
       --enable-prefix-caching
     ports:
       - 8012:8000
