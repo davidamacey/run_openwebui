@@ -37,8 +37,10 @@ STAGES=(
   "llama-inkling-np8|gguf|llama-inkling|8016|inkling-2-mini-gguf|0|LLAMA_INKLING_PARALLEL=8 LLAMA_INKLING_CTX=131072"
   # second round: image studies on the BF16 reference, two FP8 replicas, then unthrottled capacity runs
   "glimmer-bf16-tp2-imaging|glimmer|vllm-glimmer|8013|muse-glimmer|0,2|EVAL_ONLY=imgfmt,cluster,originals"
+  "glimmer-bf16-tp2-fast|glimmer+glimmer-fast|vllm-glimmer|8013|muse-glimmer|0,2|"
+  "glimmer-bf16-tp2-fast-plus|glimmer+glimmer-fast|vllm-glimmer|8013|muse-glimmer|0,2|GLIMMER_PERF_MODE=throughput GLIMMER_MM_ENCODER_TP=data GLIMMER_API_SERVERS=2"
   "glimmer-fp8-dp2|glimmer-fp8+glimmer-fp8-dp2|vllm-glimmer-fp8|8017|muse-glimmer-fp8|0,2|"
-  "glimmer-bf16-tp2-tput-capacity|glimmer+glimmer-tput|vllm-glimmer|8013|muse-glimmer|0,2|TEST_CPUS=24 TEST_CPU_SHARES=1024"
+  "glimmer-bf16-tp2-fast-capacity|glimmer+glimmer-fast|vllm-glimmer|8013|muse-glimmer|0,2|TEST_CPUS=24 TEST_CPU_SHARES=1024"
   "glimmer-fp8-1gpu-capacity|glimmer-fp8|vllm-glimmer-fp8|8017|muse-glimmer-fp8|0|TEST_CPUS=16 TEST_CPU_SHARES=1024"
 )
 

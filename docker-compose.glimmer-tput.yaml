@@ -2,10 +2,14 @@
 #
 #   scripts/stack.sh glimmer+glimmer-tput up -d vllm-glimmer open-webui
 #
-# Differences from the glimmer layer: no DFlash drafter (speculative decoding speeds up one stream but
-# spends GPU work on guesses that batching already uses), more requests in flight, and a larger prefill
-# token budget so image-heavy prompts are processed in fewer steps. A compose override replaces the
-# whole command, so the flags below are the full list. Measured effect: docs/glimmer_inkling_notes.md.
+# Differences from the glimmer layer: no DFlash drafter (the hypothesis was that batching makes
+# speculative decoding unnecessary), more requests in flight, and a larger prefill token budget. A
+# compose override replaces the whole command, so the flags below are the full list. Measured effect:
+# docs/glimmer_inkling_notes.md.
+#
+# RESULT: this profile was SLOWER than the plain glimmer layer at every concurrency tested (decoding is
+# memory-bandwidth-bound, so the drafter still pays). It is kept as the documented comparison; use
+# glimmer+glimmer-fast for batch work.
 services:
   vllm-glimmer:
     command: >
