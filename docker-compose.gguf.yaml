@@ -6,7 +6,8 @@
 # Why this exists: the official Inkling weights need a Hopper-class GPU in vLLM (compute capability 9.0+;
 # the A6000 is 8.6), and Glimmer's FP4 and packed-INT4 checkpoints are not loadable on Ampere. GGUF on
 # llama.cpp runs on one A6000 and leaves the other GPU free.
-# Both services use GPU 0 and cannot run together or beside the vLLM layers. Weights are read-only
+# Context is shared between parallel slots (-np): each slot gets context / slots, so raise LLAMA_*_CTX with
+# LLAMA_*_PARALLEL. Both services use GPU 0 and cannot run together or beside the vLLM layers. Weights are read-only
 # from the NAS model store, pinned by Hugging Face commit; nothing downloads at start.
 services:
   llama-glimmer:
@@ -33,6 +34,7 @@ services:
       --spec-type draft-dflash --spec-draft-n-max 15 -ngld 999
       -ngl 999 -fa on
       -c ${LLAMA_GLIMMER_CTX:-131072}
+      -np ${LLAMA_GLIMMER_PARALLEL:-4} -b ${LLAMA_BATCH:-2048} -ub ${LLAMA_UBATCH:-512}
       --jinja --alias muse-glimmer-gguf
       --temp 1.0 --top-p 0.95 --top-k 64
       --host 0.0.0.0 --port 8080
@@ -70,6 +72,7 @@ services:
       --mmproj /models/gguf-ggml-org/0bdc580634ceac4c4d921f452777bf44228de9af/mmproj-Inkling-2-Mini-Q8_0.gguf
       -ngl 999 -fa on
       -c ${LLAMA_INKLING_CTX:-65536}
+      -np ${LLAMA_INKLING_PARALLEL:-4} -b ${LLAMA_BATCH:-2048} -ub ${LLAMA_UBATCH:-512}
       --jinja --alias inkling-2-mini-gguf
       --host 0.0.0.0 --port 8080
     ports:

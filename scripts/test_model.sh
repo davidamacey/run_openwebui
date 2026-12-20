@@ -5,6 +5,8 @@
 #
 #   scripts/test_model.sh inkling vllm-inkling 8014 inkling-2-mini 0
 #   scripts/test_model.sh glimmer vllm-glimmer 8013 muse-glimmer 0,2
+#   TEST_TAG=tput scripts/test_model.sh glimmer+glimmer-tput vllm-glimmer 8013 muse-glimmer 0,2
+# TEST_TAG is added to the result file names so tuned runs are kept apart.
 set -eEuo pipefail
 
 layer="${1:?usage: test_model.sh <layer> <service> <port> <served-model> <gpu-indexes>}"
@@ -19,7 +21,7 @@ cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 out="docs/test_results"
 tmp=".claude/tmp"
-stamp="$(date +%Y%m%d-%H%M)"
+stamp="$(date +%Y%m%d-%H%M)${TEST_TAG:+-$TEST_TAG}"
 mkdir -p "$out" "$tmp"
 log="$out/$model-$stamp.log"
 watchdog_pid=""
@@ -86,10 +88,10 @@ say "healthy after $((SECONDS - start))s"
 docker logs "$service" 2>&1 | grep -iE 'KV cache size|Maximum concurrency|Model loading took|torch.compile took|graph capturing' | tail -n 8 | tee -a "$log" || true
 nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader | tee -a "$log"
 
-python3 -I scripts/make_test_image.py "$tmp/test_chart.png"
+python3 -B scripts/make_test_image.py "$tmp/eval_images"
 say "smoke test"
-scripts/smoke_test.sh "$port" "$model" "$tmp/test_chart.png" 2>&1 | tee -a "$log"
+scripts/smoke_test.sh "$port" "$model" "$tmp/eval_images/chart.png" 2>&1 | tee -a "$log"
 say "evaluation"
-timeout 2400 python3 -I scripts/model_eval.py --port "$port" --model "$model" \
-  --chart "$tmp/test_chart.png" --out "$out/$model-$stamp.json" 2>&1 | tee -a "$log"
+timeout 3600 python3 -B scripts/model_eval.py --port "$port" --model "$model" \
+  --images "$tmp/eval_images" --out "$out/$model-$stamp.json" 2>&1 | tee -a "$log"
 say "results saved to $out/$model-$stamp.json"

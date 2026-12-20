@@ -1,18 +1,22 @@
-"""Quick quality and throughput checks for an OpenAI-compatible vLLM endpoint.
+"""Graded quality and throughput checks for an OpenAI-compatible endpoint (vLLM or llama.cpp).
 
-    python3 -I scripts/model_eval.py --port 8013 --model muse-glimmer --chart chart.png
+    python3 -B scripts/model_eval.py --port 8013 --model muse-glimmer --images DIR
 
-Runs four groups against the running server:
-  chat     short reasoning, coding, factual and instruction prompts (one has a known answer)
-  batch    the same request sent concurrently at several widths, to measure batching
-  vision   a bar chart with known values, COCO photos with annotated object counts,
-           and a batch of four vehicle images classified in one request
+Every item has a checkable answer, so runs on different models and setups can be compared:
+  chat     graded prompts: arithmetic, logic, one-answer facts, JSON, exact format, and code
+           that is run against unit tests in a restricted subprocess (see eval_cases.py)
+  batch    one request sent concurrently at several widths, to measure batching throughput
+  vision   a bar chart and a shapes image with exact answers, plus COCO photos scored on
+           which large objects are present (annotations miss small objects, so counts are
+           informational only)
   killboy  labeled vehicle crops from the killboy 81-class export, four per request with
-           the pipeline's own labeling prompt, scored against the true class
+           the pipeline's own prompt, one request at a time, scored on exact class and group
+  tput     the same crops at several batch sizes and concurrency levels: crops/second and
+           whether accuracy holds (the one-request-at-a-time pattern is the baseline)
 
-Vision images come from the public COCO fixtures (CC BY, see the fixtures README) and a
-chart drawn by make_test_image.py. The killboy group reads private crops from the NAS and
-only talks to the local server. Results are logged and saved as JSON.
+Vision requests also record prompt tokens and seconds per image, because image cost varies
+a lot between models and settings. COCO photos are public (CC BY); the killboy group reads
+private crops from the NAS and only talks to the local server. Results are saved as JSON.
 """
 
 from __future__ import annotations
@@ -32,11 +36,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+from eval_cases import CASES, grade
 from PIL import Image
 
 LOG = logging.getLogger("model_eval")
 COCO = Path("/mnt/nas/ai/datasets/op-public-fixtures/coco_import_20")
-VEHICLES = ("car", "truck", "bus", "motorcycle", "bicycle")
 KILLBOY_EXPORT = Path(
     "/mnt/nas/killboy_data/training/killboy_train_carsv7/exports/20260509T144425Z_v7-81class"
 )
@@ -52,26 +56,9 @@ KILLBOY_USER = (
     "Label each numbered crop. Respond as a JSON array:\n"
     '[{{"img": 1, "class": "<name>", "confidence": "high|medium|low"}}, ...]'
 )
-
-CHAT_PROMPTS = {
-    "reasoning": (
-        "A train leaves at 14:10 and arrives at 17:45. It stops twice for 6 minutes "
-        "each. How many minutes was it moving? Give the number and one line of working."
-    ),
-    "code": (
-        "Write a Python function that returns the n most common words in a text, "
-        "ignoring case and punctuation. Code only."
-    ),
-    "instruction": (
-        "In exactly three bullet points, explain why mixing sliding-window and global "
-        "attention layers reduces KV cache memory for long contexts."
-    ),
-    "facts": (
-        "In five sentences, describe what the 1969 Ford Mustang Boss 429 is known for. "
-        "Say plainly which details you are unsure of."
-    ),
-}
-REASONING_ANSWER = "203"
+BIG_OBJECT = (
+    0.02  # an annotated object must cover this share of the photo to count as "present"
+)
 
 
 def post(base: str, body: dict[str, Any], timeout: int = 900) -> tuple[dict, float]:
@@ -137,20 +124,35 @@ def parse_json(text: str) -> Any:
         return None
 
 
+def public(res: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in res.items() if k != "content"}
+
+
 def run_chat(base: str, model: str, effort: str) -> dict[str, Any]:
     results: dict[str, Any] = {}
-    for name, prompt in CHAT_PROMPTS.items():
-        reply, secs = post(base, body(model, prompt, 3000, effort))
+    for case in CASES:
+        reply, secs = post(base, body(model, case.prompt, 3000, effort))
         res = summarize(reply, secs)
-        if name == "reasoning":
-            res["correct"] = REASONING_ANSWER in res["content"]
-        results[name] = res
-        LOG.info("chat/%s: %s", name, {k: v for k, v in res.items() if k != "content"})
-    return results
+        passed, detail = grade(case, res["content"])
+        res["passed"], res["detail"] = passed, detail
+        if passed is None:
+            res["answer"] = res["content"]  # unscored: kept for a human to read
+        results[case.id] = res
+        LOG.info("chat/%s: passed=%s %s", case.id, passed, public(res))
+    scored = [r for r in results.values() if r["passed"] is not None]
+    summary = {
+        "passed": sum(bool(r["passed"]) for r in scored),
+        "scored": len(scored),
+        "single_stream_tokens_per_second": round(
+            sum(r["tokens_per_second"] for r in scored) / len(scored), 1
+        ),
+    }
+    LOG.info("chat score: %s", summary)
+    return {"summary": summary, "cases": results}
 
 
 def run_batch(base: str, model: str, effort: str, widths: list[int]) -> dict[str, Any]:
-    prompt = CHAT_PROMPTS["code"]
+    prompt = next(c.prompt for c in CASES if c.id == "code_top_words")
     results: dict[str, Any] = {}
     for width in widths:
         start = time.monotonic()
@@ -174,119 +176,133 @@ def run_batch(base: str, model: str, effort: str, widths: list[int]) -> dict[str
 def coco_truth() -> list[dict[str, Any]]:
     data = json.loads((COCO / "annotations" / "instances.json").read_text())
     names = {c["id"]: c["name"] for c in data["categories"]}
+    sizes = {i["id"]: i["width"] * i["height"] for i in data["images"]}
+    any_cat: dict[int, set[str]] = {}
+    big_cat: dict[int, set[str]] = {}
     counts: dict[int, Counter] = {}
     for ann in data["annotations"]:
-        counts.setdefault(ann["image_id"], Counter())[names[ann["category_id"]]] += 1
-    rows = []
-    for img in sorted(data["images"], key=lambda i: i["file_name"]):
-        c = counts.get(img["id"], Counter())
-        rows.append(
-            {
-                "path": COCO / "images" / Path(img["file_name"]).name,
-                "person": c["person"],
-                "vehicles": sum(c[v] for v in VEHICLES),
-                "dominant_vehicle": max(VEHICLES, key=lambda v: c[v])
-                if any(c[v] for v in VEHICLES)
-                else None,
-            }
-        )
-    return rows
+        iid, cat = ann["image_id"], names[ann["category_id"]]
+        any_cat.setdefault(iid, set()).add(cat)
+        counts.setdefault(iid, Counter())[cat] += 1
+        if ann["bbox"][2] * ann["bbox"][3] / sizes[iid] >= BIG_OBJECT:
+            big_cat.setdefault(iid, set()).add(cat)
+    return [
+        {
+            "path": COCO / "images" / Path(img["file_name"]).name,
+            "any": any_cat.get(img["id"], set()),
+            "big": big_cat.get(img["id"], set()),
+            "counts": dict(counts.get(img["id"], Counter())),
+        }
+        for img in sorted(data["images"], key=lambda i: i["file_name"])
+    ], sorted(names.values())
+
+
+def ask_image(
+    base: str, model: str, effort: str, prompt: str, paths: list[Path]
+) -> dict[str, Any]:
+    content = [{"type": "text", "text": prompt}, *[image_part(p) for p in paths]]
+    reply, secs = post(base, body(model, content, 3000, effort))
+    res = summarize(reply, secs)
+    res["seconds_per_image"] = round(secs / len(paths), 2)
+    return res
 
 
 def run_vision(
-    base: str, model: str, effort: str, chart: Path | None
+    base: str, model: str, effort: str, images: Path | None
 ) -> dict[str, Any]:
     results: dict[str, Any] = {}
 
+    chart = images / "chart.png" if images else None
     if chart and chart.exists():
         prompt = (
             "Read this chart. Reply with JSON only: "
             '{"title": str, "values": {"Q1": n, "Q2": n, "Q3": n, "Q4": n}, '
             '"highest": str, "circle_color": str}'
         )
-        content = [{"type": "text", "text": prompt}, image_part(chart)]
-        reply, secs = post(base, body(model, content, 3000, effort))
-        res = summarize(reply, secs)
+        res = ask_image(base, model, effort, prompt, [chart])
         parsed = parse_json(res["content"]) or {}
         truth = {"Q1": 12, "Q2": 30, "Q3": 21, "Q4": 45}
-        res["values_correct"] = parsed.get("values") == truth
-        res["highest_correct"] = str(parsed.get("highest", "")).upper() == "Q4"
+        res["passed"] = (
+            parsed.get("values") == truth
+            and str(parsed.get("highest", "")).upper() == "Q4"
+            and str(parsed.get("circle_color", "")).lower() == "red"
+        )
         results["chart"] = res
-        LOG.info("vision/chart: %s", {k: v for k, v in res.items() if k != "content"})
+        LOG.info("vision/chart: %s", public(res))
 
-    rows = coco_truth()
-    busy = [r for r in rows if r["person"] + r["vehicles"] >= 3][:4]
-    count_prompt = (
-        "Count the people and the road vehicles (cars, trucks, buses, motorcycles, "
-        'bicycles) in this photo. Reply with JSON only: {"person": n, "vehicles": n}'
-    )
-    counts = []
-    for row in busy:
-        content = [{"type": "text", "text": count_prompt}, image_part(row["path"])]
-        reply, secs = post(base, body(model, content, 3000, effort))
-        res = summarize(reply, secs)
+    shapes = images / "shapes.png" if images else None
+    if shapes and shapes.exists():
+        prompt = (
+            "Count the shapes by color and type and read the text. Reply with JSON only: "
+            '{"red_squares": n, "blue_circles": n, "green_triangles": n, "text": str}'
+        )
+        res = ask_image(base, model, effort, prompt, [shapes])
         parsed = parse_json(res["content"]) or {}
-        counts.append(
+        res["passed"] = (
+            parsed.get("red_squares") == 3
+            and parsed.get("blue_circles") == 4
+            and parsed.get("green_triangles") == 2
+            and "4821" in str(parsed.get("text", ""))
+        )
+        results["shapes"] = res
+        LOG.info("vision/shapes: %s", public(res))
+
+    rows, categories = coco_truth()
+    presence = []
+    prompt = (
+        "Which of these object types are clearly visible in this photo? Options: "
+        f"{', '.join(categories)}. Reply with a JSON list of the option names only."
+    )
+    for row in [r for r in rows if r["big"]][:8]:
+        res = ask_image(base, model, effort, prompt, [row["path"]])
+        predicted = {str(x).lower() for x in (parse_json(res["content"]) or [])}
+        hit = predicted & row["big"]
+        presence.append(
             {
                 "image": row["path"].name,
-                "truth": {"person": row["person"], "vehicles": row["vehicles"]},
-                "model": parsed,
+                "big_truth": sorted(row["big"]),
+                "model": sorted(predicted),
+                "recall": round(len(hit) / len(row["big"]), 2),
+                "not_annotated": sorted(predicted - row["any"]),
                 "seconds": res["seconds"],
-                "completion_tokens": res["completion_tokens"],
+                "prompt_tokens": res["prompt_tokens"],
             }
         )
-        LOG.info("vision/count: %s", counts[-1])
-    results["coco_counts"] = counts
-
-    vehicles = [r for r in rows if r["dominant_vehicle"]][:4]
-    registry = [*VEHICLES, "none"]
-    label_prompt = (
-        f"Each of the next {len(vehicles)} images shows road vehicles. For each image, in "
-        f"order, give the class of the most prominent vehicle from {registry}. Reply "
-        "with a JSON list of strings only."
-    )
-    content = [
-        {"type": "text", "text": label_prompt},
-        *[image_part(r["path"]) for r in vehicles],
-    ]
-    reply, secs = post(base, body(model, content, 3000, effort))
-    res = summarize(reply, secs)
-    labels = parse_json(res["content"])
-    truth_labels = [r["dominant_vehicle"] for r in vehicles]
-    results["vehicle_label_batch"] = {
-        **{k: v for k, v in res.items() if k != "content"},
-        "model": labels,
-        "truth_most_common": truth_labels,
-        "images": [r["path"].name for r in vehicles],
+        LOG.info("vision/coco: %s", presence[-1])
+    results["coco_presence"] = {
+        "mean_recall_of_large_objects": round(
+            sum(p["recall"] for p in presence) / len(presence), 3
+        ),
+        "images": presence,
+        "note": "not_annotated lists claims with no COCO annotation at all: "
+        "possible false positives or objects COCO missed; read, do not score",
     }
-    LOG.info("vision/label batch: %s", results["vehicle_label_batch"])
     return results
 
 
-def killboy_crops(count: int) -> tuple[list[str], list[dict[str, Any]]]:
-    """Pick labeled crops from the test split, spread over as many classes as possible."""
+def killboy_crops(count: int) -> tuple[list[str], dict[str, str], list[dict[str, Any]]]:
+    """Pick labeled crops spread evenly over the classes that have examples (13 of 81 here)."""
     registry = json.loads((KILLBOY_EXPORT / "class_registry.json").read_text())
-    names = {
-        c["class_id"]: c["class_name"]
-        for c in registry["classes"]
-        if not c["deprecated"]
-    }
+    active = [c for c in registry["classes"] if not c["deprecated"]]
+    names = {c["class_id"]: c["class_name"] for c in active}
+    groups = {c["class_name"]: c.get("group") or "other" for c in active}
     by_class: dict[int, list[dict[str, Any]]] = {}
-    for label_file in sorted((KILLBOY_EXPORT / "labels" / "test").glob("*.txt")):
-        image = KILLBOY_EXPORT / "images" / "test" / f"{label_file.stem}.jpg"
-        for line in label_file.read_text().splitlines():
-            cls, cx, cy, w, h = line.split()
-            box = tuple(float(v) for v in (cx, cy, w, h))
-            if int(cls) in names and image.exists() and min(box[2], box[3]) > 0.1:
-                crop = {"image": image, "box": box, "class": names[int(cls)]}
-                by_class.setdefault(int(cls), []).append(crop)
+    for split in ("test", "val", "train"):
+        for label_file in sorted((KILLBOY_EXPORT / "labels" / split).glob("*.txt")):
+            image = KILLBOY_EXPORT / "images" / split / f"{label_file.stem}.jpg"
+            for line in label_file.read_text().splitlines():
+                cls, cx, cy, w, h = line.split()
+                box = tuple(float(v) for v in (cx, cy, w, h))
+                if int(cls) in names and image.exists() and min(box[2], box[3]) > 0.1:
+                    crop = {"image": image, "box": box, "class": names[int(cls)]}
+                    by_class.setdefault(int(cls), []).append(crop)
     picked: list[dict[str, Any]] = []
     queues = [by_class[c] for c in sorted(by_class)]
     while len(picked) < count and any(queues):
         for queue in queues:
             if queue and len(picked) < count:
                 picked.append(queue.pop(0))
-    return [names[c] for c in sorted(names)], picked
+    return [names[c] for c in sorted(names)], groups, picked
 
 
 def crop_part(crop: dict[str, Any]) -> dict[str, Any]:
@@ -308,54 +324,105 @@ def crop_part(crop: dict[str, Any]) -> dict[str, Any]:
     return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{data}"}}
 
 
-def run_killboy(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
-    names, crops = killboy_crops(count)
+def label_crops(
+    base: str,
+    model: str,
+    effort: str,
+    crops: list[dict[str, Any]],
+    names: list[str],
+    groups: dict[str, str],
+    per_request: int,
+    workers: int,
+) -> dict[str, Any]:
+    """Label crops with the pipeline prompt, `per_request` crops per call, `workers` calls at once."""
     prompt = KILLBOY_USER.format(names=", ".join(names))
-    rows: list[dict[str, Any]] = []
-    seconds = 0.0
-    tokens = 0
-    for start in range(0, len(crops), 4):
-        batch = crops[start : start + 4]
-        content = [{"type": "text", "text": prompt}, *[crop_part(c) for c in batch]]
+    chunks = [crops[i : i + per_request] for i in range(0, len(crops), per_request)]
+
+    def one(
+        chunk: list[dict[str, Any]],
+    ) -> tuple[list[dict[str, Any]], dict[str, Any], dict]:
+        content = [{"type": "text", "text": prompt}, *[crop_part(c) for c in chunk]]
         reply, secs = post(base, body(model, content, 4000, effort, KILLBOY_SYSTEM))
         res = summarize(reply, secs)
-        seconds += secs
-        tokens += res["completion_tokens"]
         parsed = parse_json(res["content"])
         answers = {
             int(a["img"]): str(a.get("class", "")).strip().lower()
             for a in (parsed if isinstance(parsed, list) else [])
             if isinstance(a, dict) and "img" in a
         }
-        for i, crop in enumerate(batch, start=1):
+        return chunk, res, answers
+
+    start = time.monotonic()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        outputs = list(pool.map(one, chunks))
+    wall = time.monotonic() - start
+
+    rows: list[dict[str, Any]] = []
+    for chunk, _res, answers in outputs:
+        for i, crop in enumerate(chunk, start=1):
+            got = answers.get(i)
             rows.append(
                 {
                     "image": crop["image"].name,
                     "truth": crop["class"],
-                    "model": answers.get(i),
-                    "correct": answers.get(i) == crop["class"],
+                    "model": got,
+                    "correct": got == crop["class"],
+                    "group_correct": got in groups
+                    and groups[got] == groups[crop["class"]],
+                    "valid_class": got in groups,
                 }
             )
-        LOG.info(
-            "killboy batch %d: %ss, %d tokens, finish=%s",
-            start // 4 + 1,
-            res["seconds"],
-            res["completion_tokens"],
-            res["finish"],
-        )
-    correct = sum(r["correct"] for r in rows)
-    summary = {
+    n = len(rows) or 1
+    latencies = sorted(res["seconds"] for _c, res, _a in outputs)
+    return {
+        "per_request": per_request,
+        "workers": workers,
         "crops": len(rows),
-        "exact_class_correct": correct,
-        "accuracy": round(correct / len(rows), 3) if rows else 0.0,
-        "total_seconds": round(seconds, 1),
-        "completion_tokens": tokens,
+        "wall_seconds": round(wall, 1),
+        "crops_per_second": round(len(rows) / wall, 2),
+        "seconds_per_crop": round(wall / n, 2),
+        "request_latency_median": latencies[len(latencies) // 2],
+        "request_latency_max": latencies[-1],
+        "exact_correct": sum(r["correct"] for r in rows),
+        "exact_accuracy": round(sum(r["correct"] for r in rows) / n, 3),
+        "group_accuracy": round(sum(r["group_correct"] for r in rows) / n, 3),
+        "invalid_class_names": sum(not r["valid_class"] for r in rows),
+        "prompt_tokens_per_crop": round(
+            sum(r["prompt_tokens"] for _c, r, _a in outputs) / n
+        ),
+        "completion_tokens_per_crop": round(
+            sum(r["completion_tokens"] for _c, r, _a in outputs) / n
+        ),
         "rows": rows,
     }
-    LOG.info("killboy: %d/%d exact", correct, len(rows))
-    for row in rows:
+
+
+def run_killboy(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
+    """The pipeline's call pattern: 4 crops per request, one request at a time."""
+    names, groups, crops = killboy_crops(count)
+    summary = label_crops(base, model, effort, crops, names, groups, 4, 1)
+    LOG.info("killboy: %s", {k: v for k, v in summary.items() if k != "rows"})
+    for row in summary["rows"]:
         LOG.info("  %s truth=%s model=%s", row["image"], row["truth"], row["model"])
     return summary
+
+
+# (crops per request, requests in flight): the first is the sequential baseline.
+TPUT_CONFIGS = [(4, 1), (4, 4), (4, 8), (4, 16), (1, 16), (8, 8), (16, 4)]
+
+
+def run_tput(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
+    """Crops per second for the same crops under different batching and concurrency."""
+    names, groups, crops = killboy_crops(count)
+    results: dict[str, Any] = {}
+    for per_request, workers in TPUT_CONFIGS:
+        res = label_crops(
+            base, model, effort, crops, names, groups, per_request, workers
+        )
+        res.pop("rows")
+        results[f"{per_request}crops_x{workers}"] = res
+        LOG.info("tput %dcrops x%d in flight: %s", per_request, workers, res)
+    return results
 
 
 def main() -> None:
@@ -365,24 +432,25 @@ def main() -> None:
     parser.add_argument(
         "--effort", default="low", choices=["low", "medium", "high", "xhigh"]
     )
-    parser.add_argument("--chart", type=Path, help="chart from make_test_image.py")
+    parser.add_argument("--images", type=Path, help="dir from make_test_image.py")
     parser.add_argument("--widths", type=int, nargs="+", default=[1, 4, 8])
+    parser.add_argument("--crops", type=int, default=40, help="killboy crops to label")
     parser.add_argument("--out", type=Path, help="write results JSON here")
-    parser.add_argument("--crops", type=int, default=12, help="killboy crops to label")
     parser.add_argument(
-        "--only", choices=["chat", "batch", "vision", "killboy"], nargs="+"
+        "--only", choices=["chat", "batch", "vision", "killboy", "tput"], nargs="+"
     )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     base = f"http://127.0.0.1:{args.port}"
-    groups = args.only or ["chat", "batch", "vision", "killboy"]
+    groups = args.only or ["chat", "batch", "vision", "killboy", "tput"]
     results: dict[str, Any] = {"model": args.model, "effort": args.effort}
     runs = {
         "chat": lambda: run_chat(base, args.model, args.effort),
         "batch": lambda: run_batch(base, args.model, args.effort, args.widths),
-        "vision": lambda: run_vision(base, args.model, args.effort, args.chart),
+        "vision": lambda: run_vision(base, args.model, args.effort, args.images),
         "killboy": lambda: run_killboy(base, args.model, args.effort, args.crops),
+        "tput": lambda: run_tput(base, args.model, args.effort, args.crops),
     }
     failed = []
     for name in groups:
