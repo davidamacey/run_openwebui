@@ -13,6 +13,9 @@ Every item has a checkable answer, so runs on different models and setups can be
            the pipeline's own prompt, one request at a time, scored on exact class and group
   tput     the same crops at several batch sizes and concurrency levels: crops/second and
            whether accuracy holds (the one-request-at-a-time pattern is the baseline)
+  imgfmt   crop sizes and numbered contact-sheet layouts (eval_imaging.py)
+  cluster  one answer per cluster of crops, as images or as one sheet (eval_imaging.py)
+  originals  20 MP originals as is or resized: latency, tokens, agreement (eval_imaging.py)
 
 Vision requests also record prompt tokens and seconds per image, because image cost varies
 a lot between models and settings. COCO photos are public (CC BY); the killboy group reads
@@ -22,110 +25,37 @@ private crops from the NAS and only talks to the local server. Results are saved
 from __future__ import annotations
 
 import argparse
-import base64
-import io
 import json
 import logging
-import re
 import sys
 import time
-import urllib.error
-import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 from eval_cases import CASES, grade
-from PIL import Image
+from eval_common import (
+    KILLBOY_SYSTEM,
+    KILLBOY_USER,
+    KILLBOY_USER_LEAN,
+    body,
+    crop_part,
+    image_part,
+    killboy_crops,
+    parse_json,
+    post,
+    public,
+    score_tiles,
+    summarize,
+)
+from eval_imaging import run_cluster, run_imgfmt, run_originals
 
 LOG = logging.getLogger("model_eval")
 COCO = Path("/mnt/nas/ai/datasets/op-public-fixtures/coco_import_20")
-KILLBOY_EXPORT = Path(
-    "/mnt/nas/killboy_data/training/killboy_train_carsv7/exports/20260509T144425Z_v7-81class"
-)
-# Verbatim from triton-api src/services/killboy/gemma_labeler.py (_VEHICLE_SYSTEM and
-# _VEHICLE_USER_TEMPLATE), the prompt the labeling pipeline sends to its vision model.
-KILLBOY_SYSTEM = (
-    "You are a vehicle photographer's assistant. Classify each numbered vehicle crop into one "
-    "of the provided class names. If unsure, choose the most likely AND set confidence='low'. "
-    "Return strict JSON only — no prose, no markdown."
-)
-KILLBOY_USER = (
-    "Class names: {names}\n"
-    "Label each numbered crop. Respond as a JSON array:\n"
-    '[{{"img": 1, "class": "<name>", "confidence": "high|medium|low"}}, ...]'
-)
 BIG_OBJECT = (
     0.02  # an annotated object must cover this share of the photo to count as "present"
 )
-
-
-def post(base: str, body: dict[str, Any], timeout: int = 900) -> tuple[dict, float]:
-    """POST a chat completion and return the parsed reply with its wall time."""
-    req = urllib.request.Request(
-        f"{base}/v1/chat/completions",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    start = time.monotonic()
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            reply = json.load(resp)
-    except urllib.error.HTTPError as exc:
-        # The response body holds the server's actual reason; a bare status code hides it.
-        detail = exc.read().decode(errors="replace")[:600]
-        raise RuntimeError(f"HTTP {exc.code} from {base}: {detail}") from exc
-    return reply, time.monotonic() - start
-
-
-def body(
-    model: str, content: Any, max_tokens: int, effort: str, system: str | None = None
-) -> dict[str, Any]:
-    messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
-    if system:
-        messages.insert(0, {"role": "system", "content": system})
-    return {
-        "model": model,
-        "max_tokens": max_tokens,
-        "reasoning_effort": effort,
-        "messages": messages,
-    }
-
-
-def summarize(reply: dict, seconds: float) -> dict[str, Any]:
-    msg = reply["choices"][0]["message"]
-    reasoning = msg.get("reasoning") or msg.get("reasoning_content") or ""
-    tokens = reply["usage"]["completion_tokens"]
-    return {
-        "content": msg.get("content") or "",
-        "reasoning_chars": len(reasoning),
-        "prompt_tokens": reply["usage"]["prompt_tokens"],
-        "completion_tokens": tokens,
-        "seconds": round(seconds, 2),
-        "tokens_per_second": round(tokens / seconds, 1) if seconds else 0.0,
-        "finish": reply["choices"][0]["finish_reason"],
-    }
-
-
-def image_part(path: Path) -> dict[str, Any]:
-    mime = "image/png" if path.suffix == ".png" else "image/jpeg"
-    data = base64.b64encode(path.read_bytes()).decode()
-    return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}}
-
-
-def parse_json(text: str) -> Any:
-    match = re.search(r"[\[{].*[\]}]", text, re.DOTALL)
-    if not match:
-        return None
-    try:
-        return json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return None
-
-
-def public(res: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in res.items() if k != "content"}
 
 
 def run_chat(base: str, model: str, effort: str) -> dict[str, Any]:
@@ -280,50 +210,6 @@ def run_vision(
     return results
 
 
-def killboy_crops(count: int) -> tuple[list[str], dict[str, str], list[dict[str, Any]]]:
-    """Pick labeled crops spread evenly over the classes that have examples (13 of 81 here)."""
-    registry = json.loads((KILLBOY_EXPORT / "class_registry.json").read_text())
-    active = [c for c in registry["classes"] if not c["deprecated"]]
-    names = {c["class_id"]: c["class_name"] for c in active}
-    groups = {c["class_name"]: c.get("group") or "other" for c in active}
-    by_class: dict[int, list[dict[str, Any]]] = {}
-    for split in ("test", "val", "train"):
-        for label_file in sorted((KILLBOY_EXPORT / "labels" / split).glob("*.txt")):
-            image = KILLBOY_EXPORT / "images" / split / f"{label_file.stem}.jpg"
-            for line in label_file.read_text().splitlines():
-                cls, cx, cy, w, h = line.split()
-                box = tuple(float(v) for v in (cx, cy, w, h))
-                if int(cls) in names and image.exists() and min(box[2], box[3]) > 0.1:
-                    crop = {"image": image, "box": box, "class": names[int(cls)]}
-                    by_class.setdefault(int(cls), []).append(crop)
-    picked: list[dict[str, Any]] = []
-    queues = [by_class[c] for c in sorted(by_class)]
-    while len(picked) < count and any(queues):
-        for queue in queues:
-            if queue and len(picked) < count:
-                picked.append(queue.pop(0))
-    return [names[c] for c in sorted(names)], groups, picked
-
-
-def crop_part(crop: dict[str, Any]) -> dict[str, Any]:
-    """Crop one labeled box and resize it to a 224 px JPEG, as the pipeline does."""
-    with Image.open(crop["image"]) as img:
-        w, h = img.size
-        cx, cy, bw, bh = crop["box"]
-        box = (
-            max(0, int((cx - bw / 2) * w)),
-            max(0, int((cy - bh / 2) * h)),
-            min(w, int((cx + bw / 2) * w)),
-            min(h, int((cy + bh / 2) * h)),
-        )
-        part = img.convert("RGB").crop(box)
-    part.thumbnail((224, 224))
-    buf = io.BytesIO()
-    part.save(buf, format="JPEG", quality=90)
-    data = base64.b64encode(buf.getvalue()).decode()
-    return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{data}"}}
-
-
 def label_crops(
     base: str,
     model: str,
@@ -333,9 +219,14 @@ def label_crops(
     groups: dict[str, str],
     per_request: int,
     workers: int,
+    style: str = "pipeline",
 ) -> dict[str, Any]:
-    """Label crops with the pipeline prompt, `per_request` crops per call, `workers` calls at once."""
-    prompt = KILLBOY_USER.format(names=", ".join(names))
+    """Label crops, `per_request` crops per call, `workers` calls at once.
+
+    style "pipeline" is the labeling pipeline's own prompt; "lean" asks for bare class names.
+    """
+    template = KILLBOY_USER_LEAN if style == "lean" else KILLBOY_USER
+    prompt = template.format(names=", ".join(names))
     chunks = [crops[i : i + per_request] for i in range(0, len(crops), per_request)]
 
     def one(
@@ -345,11 +236,15 @@ def label_crops(
         reply, secs = post(base, body(model, content, 4000, effort, KILLBOY_SYSTEM))
         res = summarize(reply, secs)
         parsed = parse_json(res["content"])
-        answers = {
-            int(a["img"]): str(a.get("class", "")).strip().lower()
-            for a in (parsed if isinstance(parsed, list) else [])
-            if isinstance(a, dict) and "img" in a
-        }
+        listed = parsed if isinstance(parsed, list) else []
+        if style == "lean":
+            answers = {i: str(a).strip().lower() for i, a in enumerate(listed, start=1)}
+        else:
+            answers = {
+                int(a["img"]): str(a.get("class", "")).strip().lower()
+                for a in listed
+                if isinstance(a, dict) and "img" in a
+            }
         return chunk, res, answers
 
     start = time.monotonic()
@@ -357,44 +252,9 @@ def label_crops(
         outputs = list(pool.map(one, chunks))
     wall = time.monotonic() - start
 
-    rows: list[dict[str, Any]] = []
-    for chunk, _res, answers in outputs:
-        for i, crop in enumerate(chunk, start=1):
-            got = answers.get(i)
-            rows.append(
-                {
-                    "image": crop["image"].name,
-                    "truth": crop["class"],
-                    "model": got,
-                    "correct": got == crop["class"],
-                    "group_correct": got in groups
-                    and groups[got] == groups[crop["class"]],
-                    "valid_class": got in groups,
-                }
-            )
-    n = len(rows) or 1
-    latencies = sorted(res["seconds"] for _c, res, _a in outputs)
-    return {
-        "per_request": per_request,
-        "workers": workers,
-        "crops": len(rows),
-        "wall_seconds": round(wall, 1),
-        "crops_per_second": round(len(rows) / wall, 2),
-        "seconds_per_crop": round(wall / n, 2),
-        "request_latency_median": latencies[len(latencies) // 2],
-        "request_latency_max": latencies[-1],
-        "exact_correct": sum(r["correct"] for r in rows),
-        "exact_accuracy": round(sum(r["correct"] for r in rows) / n, 3),
-        "group_accuracy": round(sum(r["group_correct"] for r in rows) / n, 3),
-        "invalid_class_names": sum(not r["valid_class"] for r in rows),
-        "prompt_tokens_per_crop": round(
-            sum(r["prompt_tokens"] for _c, r, _a in outputs) / n
-        ),
-        "completion_tokens_per_crop": round(
-            sum(r["completion_tokens"] for _c, r, _a in outputs) / n
-        ),
-        "rows": rows,
-    }
+    return score_tiles(
+        outputs, groups, wall, per_request=per_request, workers=workers, style=style
+    )
 
 
 def run_killboy(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
@@ -407,21 +267,33 @@ def run_killboy(base: str, model: str, effort: str, count: int) -> dict[str, Any
     return summary
 
 
-# (crops per request, requests in flight): the first is the sequential baseline.
-TPUT_CONFIGS = [(4, 1), (4, 4), (4, 8), (4, 16), (1, 16), (8, 8), (16, 4)]
+# (crops per request, requests in flight, prompt style); the first is the pipeline's current pattern.
+TPUT_CONFIGS = [
+    (4, 1, "pipeline"),
+    (4, 4, "pipeline"),
+    (4, 8, "pipeline"),
+    (4, 16, "pipeline"),
+    (1, 16, "pipeline"),
+    (8, 8, "pipeline"),
+    (16, 4, "pipeline"),
+    (8, 8, "lean"),
+    (16, 4, "lean"),
+    (16, 8, "lean"),
+]
 
 
 def run_tput(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
     """Crops per second for the same crops under different batching and concurrency."""
     names, groups, crops = killboy_crops(count)
     results: dict[str, Any] = {}
-    for per_request, workers in TPUT_CONFIGS:
+    for per_request, workers, style in TPUT_CONFIGS:
         res = label_crops(
-            base, model, effort, crops, names, groups, per_request, workers
+            base, model, effort, crops, names, groups, per_request, workers, style
         )
         res.pop("rows")
-        results[f"{per_request}crops_x{workers}"] = res
-        LOG.info("tput %dcrops x%d in flight: %s", per_request, workers, res)
+        prefix = "lean_" if style == "lean" else ""
+        results[f"{prefix}{per_request}crops_x{workers}"] = res
+        LOG.info("tput %s %dcrops x%d in flight: %s", style, per_request, workers, res)
     return results
 
 
@@ -437,13 +309,33 @@ def main() -> None:
     parser.add_argument("--crops", type=int, default=40, help="killboy crops to label")
     parser.add_argument("--out", type=Path, help="write results JSON here")
     parser.add_argument(
-        "--only", choices=["chat", "batch", "vision", "killboy", "tput"], nargs="+"
+        "--only",
+        choices=[
+            "chat",
+            "batch",
+            "vision",
+            "killboy",
+            "tput",
+            "imgfmt",
+            "cluster",
+            "originals",
+        ],
+        nargs="+",
     )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     base = f"http://127.0.0.1:{args.port}"
-    groups = args.only or ["chat", "batch", "vision", "killboy", "tput"]
+    groups = args.only or [
+        "chat",
+        "batch",
+        "vision",
+        "killboy",
+        "tput",
+        "imgfmt",
+        "cluster",
+        "originals",
+    ]
     results: dict[str, Any] = {"model": args.model, "effort": args.effort}
     runs = {
         "chat": lambda: run_chat(base, args.model, args.effort),
@@ -451,6 +343,9 @@ def main() -> None:
         "vision": lambda: run_vision(base, args.model, args.effort, args.images),
         "killboy": lambda: run_killboy(base, args.model, args.effort, args.crops),
         "tput": lambda: run_tput(base, args.model, args.effort, args.crops),
+        "imgfmt": lambda: run_imgfmt(base, args.model, args.effort, args.crops),
+        "cluster": lambda: run_cluster(base, args.model, args.effort),
+        "originals": lambda: run_originals(base, args.model, args.effort),
     }
     failed = []
     for name in groups:

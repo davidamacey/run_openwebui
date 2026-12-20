@@ -6,7 +6,9 @@
 #   scripts/test_model.sh inkling vllm-inkling 8014 inkling-2-mini 0
 #   scripts/test_model.sh glimmer vllm-glimmer 8013 muse-glimmer 0,2
 #   TEST_TAG=tput scripts/test_model.sh glimmer+glimmer-tput vllm-glimmer 8013 muse-glimmer 0,2
-# TEST_TAG is added to the result file names so tuned runs are kept apart.
+# TEST_TAG is added to the result file names so tuned runs are kept apart. EVAL_ONLY=imgfmt,cluster limits
+# the evaluation to those groups. TEST_CPUS / TEST_CPU_SHARES set the container CPU cap and weight
+# (defaults 8 and 128: low priority, so other projects keep the machine).
 set -eEuo pipefail
 
 layer="${1:?usage: test_model.sh <layer> <service> <port> <served-model> <gpu-indexes>}"
@@ -64,7 +66,7 @@ trap 'on_error $? $LINENO' ERR
 
 say "starting $service (layer $layer) on GPU $gpus"
 timeout 1500 scripts/stack.sh "$layer" --progress plain up -d "$service" >>"$log" 2>&1
-docker update --cpus "$cpus" --cpu-shares 128 "$service" >>"$log" 2>&1 || say "cpu cap failed"
+docker update --cpus "$cpus" --cpu-shares "${TEST_CPU_SHARES:-128}" "$service" >>"$log" 2>&1 || say "cpu cap failed"
 scripts/gpu_yield_watchdog.sh "$service" "$gpus" >>"$log" 2>&1 &
 watchdog_pid=$!
 
@@ -93,5 +95,5 @@ say "smoke test"
 scripts/smoke_test.sh "$port" "$model" "$tmp/eval_images/chart.png" 2>&1 | tee -a "$log"
 say "evaluation"
 timeout 3600 python3 -B scripts/model_eval.py --port "$port" --model "$model" \
-  --images "$tmp/eval_images" --out "$out/$model-$stamp.json" 2>&1 | tee -a "$log"
+  --images "$tmp/eval_images" ${EVAL_ONLY:+--only ${EVAL_ONLY//,/ }} --out "$out/$model-$stamp.json" 2>&1 | tee -a "$log"
 say "results saved to $out/$model-$stamp.json"

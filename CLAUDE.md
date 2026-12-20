@@ -15,26 +15,39 @@ Additional services are preserved as commented-out YAML blocks.
 
 ### Model layers (separate compose files, loaded with `scripts/stack.sh`)
 
-| Layer | Service | Model | GPUs | Port |
-|---|---|---|---|---|
-| `docker-compose.glimmer.yaml` | `vllm-glimmer` | Meta Muse Glimmer 1.5, 30B dense BF16, text + image + video | 0 + 2 (tensor parallel 2) | 8013 |
-| `docker-compose.inkling.yaml` | `vllm-inkling` | Thinking Machines Inkling 2 Mini, 26B MoE, text + image | 0 | 8014 |
-| `docker-compose.webui-endpoints.yaml` | `open-webui` | one endpoint list covering Gemma, Glimmer and Inkling | n/a | n/a |
+Pick the layer by what fits the GPUs. Results, speeds and limits are in [`docs/glimmer_inkling_notes.md`](docs/glimmer_inkling_notes.md).
+
+| Layer | Service | Model / format | GPUs | Port | Status on the A6000s |
+|---|---|---|---|---|---|
+| `glimmer` | `vllm-glimmer` | Glimmer 1.5 BF16 (Meta, 60 GB), vLLM, DFlash drafter | 0 + 2 (TP 2) | 8013 | works |
+| `glimmer` + `glimmer-tput` | `vllm-glimmer` | same weights, no drafter, more requests in flight | 0 + 2 | 8013 | throughput profile for batch work |
+| `glimmer-fp8` | `vllm-glimmer-fp8` | Glimmer 1.5 community FP8 (34 GB), vLLM, one card | 0 | 8017 | vetted, see notes |
+| `gguf` | `llama-glimmer` | Glimmer 1.5 INT4 GGUF (Meta, 17 GB), llama.cpp, DFlash drafter | 0 | 8015 | works |
+| `gguf` | `llama-inkling` | Inkling 2 Mini IQ4_NL GGUF (ggml-org, 17.6 GB), llama.cpp | 0 | 8016 | works |
+| `inkling` | `vllm-inkling` | Inkling 2 Mini official weights, vLLM | 0 | 8014 | does NOT start on Ampere (needs compute capability 9.0+); for Hopper/Blackwell hosts |
+| `webui-endpoints` | `open-webui` | one endpoint list for every service above and Gemma | n/a | n/a | n/a |
 
 ```bash
-scripts/stack.sh glimmer up -d vllm-glimmer open-webui   # always name the services
-scripts/stack.sh inkling up -d vllm-inkling open-webui
-scripts/smoke_test.sh 8013 muse-glimmer [photo.jpg]       # models, chat, optional vision (SMOKE_TOOLS=1 adds a tool call)
+scripts/stack.sh glimmer up -d vllm-glimmer open-webui                  # always name the services
+scripts/stack.sh glimmer+glimmer-tput up -d vllm-glimmer open-webui     # stacked layers: later ones override
+scripts/stack.sh gguf up -d llama-glimmer open-webui
+scripts/smoke_test.sh 8015 muse-glimmer-gguf [photo.jpg]                # models, chat, optional vision
+scripts/test_model.sh gguf llama-glimmer 8015 muse-glimmer-gguf 0       # full cycle: start, test, save results, tear down
+scripts/run_model_matrix.sh                                              # every setup, one at a time, idle priority
 ```
 
 - Always name the services on `up`: with no names compose also starts `vllm-gemma4-e4b`, which holds GPU 2.
-- Glimmer needs GPU 0 + 2, so stop `vllm-gemma4-e4b` first. Inkling needs GPU 0 only, so it can run beside Gemma (GPU 2).
-- Glimmer and Inkling use `restart: "no"` so a reboot never starts competing GPU services.
-- Weights are read-only from `/mnt/nas/ai/models/{muse-glimmer-1.5,inkling-2-mini}/<variant>/<hf-commit>/` (cards and `<commit>.sha256` beside them). Nothing downloads at container start.
-- Images: `vllm/vllm-openai:muse-glimmer-15-x86_64-cu130` (vLLM >= 0.36 nightly) and `vllm/vllm-openai:inkling-2-mini`. The Gemma image is too old (vLLM 0.19) for either.
-- Glimmer parsers are `muse_glimmer` (underscore). Sampling: temp 1.0, top_p 0.95, top_k 64 via `--generation-config auto`; `reasoning_effort` low/medium/high/xhigh.
-- Inkling on A6000 (Ampere SM86) is documented by vLLM but not in its verified-hardware list; tool calling is left off for Inkling until its parser flag is verified. Fallback: the ggml-org GGUFs on llama.cpp.
-- GPU 0 and GPU 2 are on different CPU sockets with no NVLink, so Glimmer's tensor-parallel traffic crosses PCIe/QPI.
+- `glimmer` needs GPU 0 + 2, so stop `vllm-gemma4-e4b` first. One-card layers use GPU 0 and can run beside Gemma (GPU 2). Two model layers cannot share GPU 0.
+- Every model layer uses `restart: "no"` (a reboot never starts competing GPU services) and `127.0.0.1` port binding (the APIs have no authentication; Open WebUI reaches them over `oi_net`).
+- Weights are read-only from `/mnt/nas/ai/models/{muse-glimmer-1.5,inkling-2-mini}/<variant>/<hf-commit>/` (cards and `<commit>.sha256` beside them). Nothing downloads at container start. Only revisions pinned in the compose files are used.
+- **vLLM compile cache** lives on the NAS, not in the container: `/mnt/nas/ai/cache/vllm_compile_cache/<layer>/{vllm,triton}` mounted at `/root/.cache/vllm` and `/root/.triton`. A restart with a warm cache skips torch.compile (first start about 8 min, later ones shorter). Do not put caches in the models folder.
+- **Logs**: json-file rotation 50 MB x 3 per container. `scripts/test_model.sh` saves the full container log and, on failure, the failing step, exit code and OOM flag, to `docs/test_results/`.
+- Images: `vllm/vllm-openai:muse-glimmer-15-x86_64-cu130` (vLLM >= 0.36 nightly), `vllm/vllm-openai:inkling-2-mini`, `ghcr.io/ggml-org/llama.cpp:server-cuda`. The Gemma image is too old (vLLM 0.19) for either model.
+- Glimmer parsers are `muse_glimmer` (underscore). Sampling: temp 1.0, top_p 0.95, top_k 64 via `--generation-config auto` (never greedy); `reasoning_effort` low/medium/high/xhigh.
+- vLLM needs enough KV-cache memory after weights, drafter, video cache and CUDA graphs: Glimmer BF16 on 2 x 48 GB needs `--gpu-memory-utilization 0.94` at 65536 context (0.90 at 131072 failed with "No available memory for the cache blocks").
+- GPU 0 and GPU 2 are on different CPU sockets with no NVLink, so tensor-parallel traffic crosses PCIe/QPI.
+- GPUs are shared with other projects (OpenTranscribe has priority). `scripts/gpu_yield_watchdog.sh` stops our container if another process appears on its GPUs; `scripts/run_model_matrix.sh` waits for empty GPUs and halts on `.claude/tmp/STOP` or unread relay mail.
+- Third-party quants are vetted before use: `scripts/compare_quant_weights.py` (tensor names, shapes, byte-identity of unquantized tensors) and `scripts/check_fp8_dequant.py` (dequantization error), then a behavioural comparison against the official weights.
 
 ### Model archive (`scripts/archive_models.sh`)
 
@@ -68,7 +81,7 @@ curl http://localhost:8009        # Tika
 
 | GPU | Hardware | VRAM | Role |
 |-----|----------|------|------|
-| 0 | RTX A6000 | 48 GB | Reserved / testing; `vllm-inkling` or half of `vllm-glimmer` (layers) |
+| 0 | RTX A6000 | 48 GB | Reserved / testing; any one-card model layer (`glimmer-fp8`, `gguf`), or half of `vllm-glimmer` |
 | 1 | RTX 3080 Ti | 12 GB | Docling |
 | 2 | RTX A6000 | 48 GB | vllm-gemma4-e4b, or the other half of `vllm-glimmer` (layer) |
 
@@ -84,7 +97,10 @@ curl http://localhost:8009        # Tika
 | 8010 | Open WebUI |
 | 8012 | vLLM (active model) |
 | 8013 | vllm-glimmer (layer) |
-| 8014 | vllm-inkling (layer) |
+| 8014 | vllm-inkling (layer; not runnable on Ampere) |
+| 8015 | llama-glimmer (gguf layer) |
+| 8016 | llama-inkling (gguf layer) |
+| 8017 | vllm-glimmer-fp8 (layer) |
 | 5001 | Docling |
 | 8009 | Apache Tika |
 

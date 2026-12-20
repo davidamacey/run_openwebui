@@ -35,6 +35,11 @@ STAGES=(
   "llama-glimmer-np8|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|LLAMA_GLIMMER_PARALLEL=8"
   "llama-inkling-np4|gguf|llama-inkling|8016|inkling-2-mini-gguf|0|"
   "llama-inkling-np8|gguf|llama-inkling|8016|inkling-2-mini-gguf|0|LLAMA_INKLING_PARALLEL=8 LLAMA_INKLING_CTX=131072"
+  # second round: image studies on the BF16 reference, two FP8 replicas, then unthrottled capacity runs
+  "glimmer-bf16-tp2-imaging|glimmer|vllm-glimmer|8013|muse-glimmer|0,2|EVAL_ONLY=imgfmt,cluster,originals"
+  "glimmer-fp8-dp2|glimmer-fp8+glimmer-fp8-dp2|vllm-glimmer-fp8|8017|muse-glimmer-fp8|0,2|"
+  "glimmer-bf16-tp2-tput-capacity|glimmer+glimmer-tput|vllm-glimmer|8013|muse-glimmer|0,2|TEST_CPUS=24 TEST_CPU_SHARES=1024"
+  "glimmer-fp8-1gpu-capacity|glimmer-fp8|vllm-glimmer-fp8|8017|muse-glimmer-fp8|0|TEST_CPUS=16 TEST_CPU_SHARES=1024"
 )
 
 want=("$@")
@@ -50,6 +55,15 @@ for stage in "${STAGES[@]}"; do
   if [[ "$name" == glimmer-fp8-1gpu ]] && ! grep -q 'RESULT: PASS' "$dequant_log" 2>/dev/null; then
     log "skip $name: FP8 dequantization check has not passed"
     continue
+  fi
+
+  # Capacity runs use normal CPU weight, so they only start while the machine is quiet.
+  if [[ "$name" == *-capacity ]]; then
+    load="$(cut -d' ' -f1 /proc/loadavg)"
+    if awk -v l="$load" -v m="${MATRIX_CAPACITY_MAX_LOAD:-20}" 'BEGIN { exit !(l > m) }'; then
+      log "skip $name: load $load is above ${MATRIX_CAPACITY_MAX_LOAD:-20}"
+      continue
+    fi
   fi
 
   waited=0
