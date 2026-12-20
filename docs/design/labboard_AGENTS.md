@@ -7,6 +7,8 @@ and markdown notes attach to projects or tasks. Single user, home network, no au
 - Backend `backend/`: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0 async (asyncpg), Alembic, PostgreSQL 16. Package `app/`.
 - Frontend `frontend/`: SvelteKit, TypeScript, npm only. API types are generated from the backend's OpenAPI schema (`npm run gen:api`).
 - `docker-compose.yml`: services `db`, `backend`, `frontend`, each with a healthcheck. Multi-stage images, slim base, non-root user. Data in a named volume.
+  Other projects share this machine: publish only `backend` on `127.0.0.1:18100` and `frontend` on `127.0.0.1:18101` (the database has no host port), set no
+  `container_name`, and take the project name from `COMPOSE_PROJECT_NAME`. Only touch containers of this compose project (use `docker compose`, never `docker rm/stop/kill/system`).
 
 ## Rules (they are checked, not suggestions)
 - Database: integer primary keys inside, a public UUID column for anything the API exposes; SQL only in `app/repositories/`; no query inside a loop;

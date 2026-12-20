@@ -37,15 +37,6 @@ and what was verified and what was not. Commit.
 
 Use this instead of prompts 0 to 5 to see how far a model gets on its own. Run it once per model on its own branch; stop it if it loops or burns more than 2 hours.
 
-> You are building LabBoard, described in AGENTS.md, from an empty repository to a working stack. Work in this order and do not skip a step.
-> 1. Write `docs/PLAN.md` (tables with columns and indexes and the reason for each index, API endpoints with paging, frontend pages, the test list, compose services,
->    and the five slices: database, API, containers, frontend, intake form and notes). Under 250 lines. Commit it.
-> 2. Build one slice at a time in that order. After each slice run its gates (ruff check, ruff format --check, mypy, pytest -v against the real database,
->    npm run check, npm run build, docker compose ps showing healthy services, as far as they apply) and paste the real output into `docs/PROGRESS.md` with one line saying
->    what you verified and what you did not. Commit with a conventional message. Do not start the next slice while a gate is red.
-> 3. If you are stuck on the same failure three times, write down what you tried in `docs/PROGRESS.md` and stop; do not weaken a test or skip a gate to continue.
-> 4. At the end start the whole stack with `docker compose up -d --build`, check every service is healthy, and write `README.md` with the run commands, what was verified,
->    and what was not.
-> Never claim something works unless you ran it in this session.
+The prompt text is the file `docs/design/labboard_oneshot_prompt.txt` (`scripts/run_agent_build.sh` sends it as is).
 
 How to compare runs: slices finished, gates green on first run, number of human fixes, tool-call errors, tokens, wall time, and whether the stack comes up from a clean clone.
