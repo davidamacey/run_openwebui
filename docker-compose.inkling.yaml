@@ -42,6 +42,9 @@ services:
       - 127.0.0.1:8014:8000
     volumes:
       - /mnt/nas/ai/models/inkling-2-mini:/models:ro
+      # Compiled-graph caches, so a restart skips torch.compile. Not in the models folder.
+      - /mnt/nas/ai/cache/vllm_compile_cache/inkling/vllm:/root/.cache/vllm
+      - /mnt/nas/ai/cache/vllm_compile_cache/inkling/triton:/root/.triton
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
       interval: 30s

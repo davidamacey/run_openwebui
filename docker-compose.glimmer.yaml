@@ -34,8 +34,8 @@ services:
       --served-model-name muse-glimmer
       --generation-config auto
       --tensor-parallel-size 2
-      --max-model-len ${GLIMMER_MAX_LEN:-262144}
-      --gpu-memory-utilization ${GLIMMER_GPU_UTIL:-0.88}
+      --max-model-len ${GLIMMER_MAX_LEN:-131072}
+      --gpu-memory-utilization ${GLIMMER_GPU_UTIL:-0.90}
       --max-num-seqs 16
       --enable-auto-tool-choice
       --tool-call-parser muse_glimmer
@@ -46,6 +46,9 @@ services:
       - 127.0.0.1:8013:8000
     volumes:
       - /mnt/nas/ai/models/muse-glimmer-1.5:/models:ro
+      # Compiled-graph caches, so a restart skips torch.compile. Not in the models folder.
+      - /mnt/nas/ai/cache/vllm_compile_cache/glimmer/vllm:/root/.cache/vllm
+      - /mnt/nas/ai/cache/vllm_compile_cache/glimmer/triton:/root/.triton
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
       interval: 30s
