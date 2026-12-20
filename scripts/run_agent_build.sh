@@ -89,6 +89,12 @@ agent_pid=$!
 
 while kill -0 "$agent_pid" 2>/dev/null; do
   sleep 60
+  if [[ "$(python3 -B scripts/agent_progress_check.py "$out/events.jsonl")" == "loop" ]]; then
+    say "agent is repeating the same tool call (stuck loop): stopping it"
+    status="stuck-loop"
+    kill -TERM -- "-$agent_pid" 2>/dev/null
+    break
+  fi
   if [[ -f .claude/tmp/STOP || -n "$(relay inbox 2>/dev/null)" ]]; then
     say "STOP file or relay mail: interrupting the agent"
     status="interrupted"
