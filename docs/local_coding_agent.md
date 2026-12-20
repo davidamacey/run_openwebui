@@ -69,3 +69,11 @@ A rerun needs a clean repo: `git -C /mnt/nvm/repos/labboard-<tag> reset --hard b
 `run1` and reset, or clone it to `labboard-glimmer2`). Each run writes `docs/agent_runs/<tag>-<stamp>/` (events, tokens, churn, gates on a fresh clone, screenshot). The agent
 leaves a stack running under the default compose project name; `labboard_gates.sh` and the runner clear it. The Glimmer app from run 1 can be started with
 `cd /mnt/nvm/repos/labboard-glimmer && COMPOSE_PROJECT_NAME=labboard-glimmer docker compose up -d` (API docs at http://127.0.0.1:18100/docs; its frontend shows the nginx default page, the known bug).
+
+### Open item: viewing the Glimmer LabBoard from the Mac Studio (2026-12-20)
+
+The stack was healthy and answered on the server (`:18100/health`, `:18100/docs` and `:18101/` all 200; `:18101` serves the nginx default page, see above) but the owner, on a Mac Studio
+connected to the server over SSH, could not get `:18101` to load through VS Code port forwarding; an SSH tunnel (`ssh -N -L 18100:127.0.0.1:18100 -L 18101:127.0.0.1:18101 superdave@<server-ip>`,
+then `http://127.0.0.1:18101/`) was suggested but its result was not confirmed. Next time: check whether `:18100/docs` loads through the same tunnel (isolates the forwarding from the
+frontend), then fix the frontend (`200.html` fallback vs nginx `index index.html`) in a copy of the repo, not in the bake-off repo. The stack is stopped; start it with
+`cd /mnt/nvm/repos/labboard-glimmer && COMPOSE_PROJECT_NAME=labboard-glimmer docker compose up -d`.
