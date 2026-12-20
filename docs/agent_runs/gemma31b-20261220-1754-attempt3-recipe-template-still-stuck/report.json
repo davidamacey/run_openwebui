@@ -1,0 +1,22 @@
+{
+  "wall_seconds": 240,
+  "prompt_tokens": 762045,
+  "generation_tokens": 5674,
+  "requests": 38,
+  "generation_tokens_per_second": 23.6,
+  "git": {
+    "commits": 0,
+    "lines_added": 0,
+    "lines_deleted": 0,
+    "churn_ratio": null,
+    "final_lines": 25,
+    "survival": null,
+    "files_touched": 0,
+    "files_rewritten": 0,
+    "most_rewritten": [],
+    "test_files": 0,
+    "first_commit_ts": null,
+    "last_commit_ts": null,
+    "commit_subjects": []
+  }
+}

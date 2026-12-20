@@ -1,0 +1,117 @@
+{
+  "range": {
+    "from": 1767243600000,
+    "to": 1797806564438
+  },
+  "sessions": 3,
+  "subagents": 0,
+  "prompts": 3,
+  "steps": 625,
+  "tokens": {
+    "input": 19223074,
+    "output": 56556,
+    "reasoning": 10041,
+    "cache": {
+      "read": 0,
+      "write": 0
+    }
+  },
+  "cost": 0,
+  "tools": {
+    "mode": "detail",
+    "totals": {
+      "calls": 659,
+      "succeeded": 656,
+      "failed": 3,
+      "unfinished": 0
+    },
+    "usage": [
+      {
+        "name": "read",
+        "calls": 481,
+        "succeeded": 481,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 8
+      },
+      {
+        "name": "write",
+        "calls": 73,
+        "succeeded": 71,
+        "failed": 2,
+        "unfinished": 0,
+        "durationP50": 16
+      },
+      {
+        "name": "shell",
+        "calls": 64,
+        "succeeded": 63,
+        "failed": 1,
+        "unfinished": 0,
+        "durationP50": 1013.5
+      },
+      {
+        "name": "edit",
+        "calls": 40,
+        "succeeded": 40,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 9
+      },
+      {
+        "name": "grep",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 33
+      }
+    ]
+  },
+  "activeDays": 1,
+  "streak": 1,
+  "activity": [
+    {
+      "date": "2026-12-20",
+      "steps": 625
+    }
+  ],
+  "models": [
+    {
+      "model": {
+        "id": "muse-glimmer-gptq",
+        "providerID": "glimmer-gptq",
+        "variant": "default"
+      },
+      "steps": 147,
+      "tokens": {
+        "input": 10226914,
+        "output": 48990,
+        "reasoning": 10041,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    },
+    {
+      "model": {
+        "id": "gemma4-31b-qat",
+        "providerID": "gemma4-31b",
+        "variant": "default"
+      },
+      "steps": 478,
+      "tokens": {
+        "input": 8996160,
+        "output": 7566,
+        "reasoning": 0,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    }
+  ]
+}

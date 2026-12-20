@@ -1,0 +1,2 @@
+received SIGTERM again during shutdown; exiting. Still pending:
+  240.1s  child 3609997 running: /home/superdave/.opencode/bin/opencode serve --stdio --port 0

@@ -20,8 +20,9 @@ hours="${8:-3}"
 
 cd "$(dirname "$0")/.." || exit 1
 root="$(pwd)"
-repo="/mnt/nvm/repos/labboard-$tag"
-out="docs/agent_runs/$tag-$(date +%Y%m%d-%H%M)"
+prefix="${LABBOARD_PREFIX:-labboard}"
+repo="/mnt/nvm/repos/$prefix-$tag"
+out="docs/agent_runs/${LABBOARD_PREFIX:-labboard}-$tag-$(date +%Y%m%d-%H%M)"
 mkdir -p "$out" .claude/tmp
 log="$out/run.log"
 say() { echo "$(date +%T) $*" | tee -a "$log"; }
@@ -47,7 +48,7 @@ status="finished"
 teardown() {
   [[ -n "$agent_pid" ]] && kill -TERM -- "-$agent_pid" 2>/dev/null
   say "teardown"
-  (cd "$repo" && COMPOSE_PROJECT_NAME="labboard-$tag" docker compose down >>"$root/$log" 2>&1; docker compose -p labboard down >>"$root/$log" 2>&1) || true
+  (cd "$repo" && COMPOSE_PROJECT_NAME="$prefix-$tag" docker compose down >>"$root/$log" 2>&1; docker compose -p labboard down >>"$root/$log" 2>&1) || true
   docker logs "$service" >"$out/server.container.log" 2>&1 || true
   [[ -n "$watchdog_pid" ]] && kill "$watchdog_pid" 2>/dev/null
   timeout 600 scripts/stack.sh "$layers" stop -t 30 "$service" >>"$log" 2>&1 || true
@@ -80,10 +81,10 @@ fi
 say "tool-call check passed"
 
 python3 -B scripts/agent_run_metrics.py snapshot --port "$port" --out "$out/before.json"
-prompt="$(cat docs/design/labboard_oneshot_prompt.txt)"
+prompt="$(cat "${PROMPT_FILE:-docs/design/labboard_oneshot_prompt.txt}")"
 say "agent starting"
 (cd "$repo" && exec setsid nice -n 19 ionice -c3 timeout --signal=TERM "${hours}h" \
-  env COMPOSE_PROJECT_NAME="labboard-$tag" opencode run --standalone --auto --format json --model "$model" --title "labboard $tag" "$prompt" \
+  env COMPOSE_PROJECT_NAME="$prefix-$tag" opencode run --standalone --auto --format json --model "$model" --title "labboard $tag" "$prompt" \
   >"$root/$out/events.jsonl" 2>"$root/$out/agent.err") &
 agent_pid=$!
 
@@ -112,7 +113,7 @@ python3 -B scripts/agent_run_metrics.py snapshot --port "$port" --out "$out/afte
 (cd "$repo" && opencode stats --json --project . --models --tools --cost >"$root/$out/opencode_stats.json" 2>&1) || true
 python3 -B scripts/agent_run_metrics.py report --repo "$repo" --before "$out/before.json" --after "$out/after.json" --base base --out "$out/report.json" | tee -a "$log"
 say "running the independent gates"
-scripts/labboard_gates.sh "$repo" "$tag" 2>&1 | tee "$out/gates.txt" | tee -a "$log"
+GATES_OUT="$root/$out" LABBOARD_PREFIX="$prefix" scripts/labboard_gates.sh "$repo" "$tag" 2>&1 | tee "$out/gates.txt" | tee -a "$log"
 scripts/page_screenshot.sh http://127.0.0.1:18101/ "$out/frontend_home.png" >>"$log" 2>&1 || say "screenshot failed"
 echo "$status" >"$out/status.txt"
 say "results in $out"

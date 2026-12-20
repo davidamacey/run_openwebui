@@ -24,6 +24,8 @@
     { "action": "external_directory", "resource": "*", "effect": "deny" },
     { "action": "external_directory", "resource": "~/.claude/skills/*", "effect": "allow" },
     { "action": "read", "resource": "~/.claude/skills/*", "effect": "allow" },
+    // headless Chromium for tools/screenshot.sh and tools/dump_dom.sh
+    { "action": "external_directory", "resource": "~/.cache/ms-playwright/*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
     { "action": "shell", "resource": "sudo *", "effect": "deny" },

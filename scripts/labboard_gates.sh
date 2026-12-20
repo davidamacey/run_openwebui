@@ -5,9 +5,10 @@
 # Brings the stack up under the compose project labboard-<tag> and leaves it running; the caller takes it down.
 set -uo pipefail
 
+script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo="${1:?usage: labboard_gates.sh <repo> <tag>}"
 tag="${2:?}"
-export COMPOSE_PROJECT_NAME="labboard-$tag"
+export COMPOSE_PROJECT_NAME="${LABBOARD_PREFIX:-labboard}-$tag"
 work="$(mktemp -d "/tmp/gate_${tag}_XXXX")"
 clone="$work/repo"
 venv="$work/venv"
@@ -37,6 +38,15 @@ gate frontend_http 20 bash -c 'curl -fsS -o /dev/null http://127.0.0.1:18101/' |
 # HTTP 200 is not enough: an nginx default page also answers 200. The page must be the app (SvelteKit assets referenced, no nginx welcome text).
 gate frontend_serves_app 20 bash -c 'b=$(curl -fsS http://127.0.0.1:18101/); ! grep -q "Welcome to nginx" <<<"$b" && grep -qE "_app/|<script" <<<"$b"' || true
 gate intake_in_api 20 bash -c 'curl -fsS http://127.0.0.1:18100/openapi.json | python3 -c "import json,sys; p=json.load(sys.stdin)[\"paths\"]; assert any(\"intake\" in k or \"inbox\" in k for k in p), list(p)"' || true
+
+# v2 spec repos: seed the demo data and run the acceptance checks (API contract, page elements, colour test); the score is printed as ACCEPTANCE n/m.
+if [[ -f SPEC.md ]]; then
+  accdir="${GATES_OUT:-$work}"
+  start=$SECONDS
+  python3 -B "$script_dir/labboard_acceptance.py" --api http://127.0.0.1:18100 --frontend http://127.0.0.1:18101 --out-dir "$accdir/acceptance" --compose-dir "$clone" >"$work/acceptance.log" 2>&1
+  cp "$work/acceptance.log" "$accdir/acceptance.txt" 2>/dev/null || true
+  echo "GATE acceptance info $((SECONDS - start)) ($(grep -o 'ACCEPTANCE [0-9]*/[0-9]*' "$work/acceptance.log" || echo 'ACCEPTANCE failed to run'))"
+fi
 
 if [[ -f backend/pyproject.toml ]]; then
   gate backend_install 900 bash -c "python3 -m venv '$venv' && ('$venv/bin/pip' install -q -e 'backend[dev]' || '$venv/bin/pip' install -q -e backend pytest pytest-asyncio ruff mypy httpx)" || true

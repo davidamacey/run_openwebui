@@ -1,0 +1,31 @@
+17:54:05 starting vllm-gemma4-31b-qat (gemma4) for gemma4-31b/gemma4-31b-qat on GPU 0; repo /mnt/nvm/repos/labboard-gemma31b; limit 3h
+time="2026-12-20T17:54:05-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-31b-qat Creating 
+ Container vllm-gemma4-31b-qat Created 
+ Container vllm-gemma4-31b-qat Starting 
+ Container vllm-gemma4-31b-qat Started 
+vllm-gemma4-31b-qat
+17:55:40 server healthy after 91s
+17:55:41 tool-call check passed
+17:55:41 agent starting
+17:59:41 STOP file or relay mail: interrupting the agent
+17:59:41 agent ended: interrupted (exit 1)
+{
+ "wall_seconds": 240,
+ "prompt_tokens": 762045,
+ "generation_tokens": 5674,
+ "requests": 38,
+ "generation_tokens_per_second": 23.6
+}
+{'commits': 0, 'lines_added': 0, 'lines_deleted': 0, 'churn_ratio': None, 'final_lines': 25, 'survival': None, 'files_touched': 0, 'files_rewritten': 0, 'test_files': 0, 'first_commit_ts': None, 'last_commit_ts': None}
+17:59:42 running the independent gates
+GATE fresh_clone pass 0 (/tmp/gate_gemma31b_ElAD/repo)
+GATE compose_config n/a 0 (no compose file)
+[3722244:3722244:1220/175958.164967:ERROR:components/headless/command_handler/headless_command_handler.cc:403] Page load failed: net::ERR_CONNECTION_REFUSED
+17:59:58 results in docs/agent_runs/labboard-gemma31b-20261220-1754
+17:59:58 teardown
+time="2026-12-20T17:59:58-05:00" level=warning msg="Warning: No resource found to remove for project \"labboard-gemma31b\"."
+time="2026-12-20T17:59:58-05:00" level=warning msg="Warning: No resource found to remove for project \"labboard\"."
+time="2026-12-20T17:59:58-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-31b-qat Stopping 
+ Container vllm-gemma4-31b-qat Stopped 
