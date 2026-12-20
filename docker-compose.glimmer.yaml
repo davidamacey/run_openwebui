@@ -42,7 +42,8 @@ services:
       --reasoning-parser muse_glimmer
       --speculative-config '{"method":"dflash","model":"/models/bf16-assistant/f8417c127ef82fd30337acd210ea2a89c9f9f65c","num_speculative_tokens":15}'
     ports:
-      - 8013:8000
+      # Localhost only: the API has no authentication. Open WebUI reaches it over oi_net.
+      - 127.0.0.1:8013:8000
     volumes:
       - /mnt/nas/ai/models/muse-glimmer-1.5:/models:ro
     healthcheck:

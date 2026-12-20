@@ -38,7 +38,8 @@ services:
       --reasoning-parser inkling
       --speculative-config '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
     ports:
-      - 8014:8000
+      # Localhost only: the API has no authentication. Open WebUI reaches it over oi_net.
+      - 127.0.0.1:8014:8000
     volumes:
       - /mnt/nas/ai/models/inkling-2-mini:/models:ro
     healthcheck:

@@ -7,3 +7,5 @@ int4|meta-models/Muse-Glimmer-1.5-30B-INT4|a40eef960bfbb0afd41ced4ba1fc168f46d96
 int4-assistant|meta-models/Muse-Glimmer-1.5-30B-INT4-assistant|1966a87abdb368b106ae19d1382667ecf6d0b928|muse-glimmer-1.5/int4-assistant|
 nvfp4|meta-models/Muse-Glimmer-1.5-30B-NVFP4|10be8b0abc62ea899ac715f7d9ad29517b203604|muse-glimmer-1.5/nvfp4|
 nvfp4-assistant|meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant|29586efd3008f8df8f0c6fd573ec283e3cd85e43|muse-glimmer-1.5/nvfp4-assistant|
+# Community build (unvetted personal upload), weight-only FP8 block-128 compressed-tensors; runs on Ampere via FP8 Marlin. Never run its dequant_to_bf16.py.
+fp8-community|abdulaziz-almalki/Muse-Glimmer-1.5-30B-FP8|a92e31a90330b3c9bb9413eee014a69894290ea0|muse-glimmer-1.5/fp8-community-abdulaziz|
