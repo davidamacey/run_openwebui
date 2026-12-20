@@ -9,10 +9,11 @@ import re
 import time
 import urllib.error
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 KILLBOY_EXPORT = Path(
     "/mnt/nas/killboy_data/training/killboy_train_carsv7/exports/20260509T144425Z_v7-81class"
@@ -129,8 +130,56 @@ def killboy_crops(count: int) -> tuple[list[str], dict[str, str], list[dict[str,
     return [names[c] for c in sorted(names)], groups, picked
 
 
+# Bumped when the crop data changes in a way that makes old and new results incomparable.
+# v1: export crops included the gray letterbox bars where a box touched the frame edge.
+# v2: export crops are clipped to the photo area; originals are available (match_originals.py).
+DATA_VERSION = "clipped-v2"
+ORIGINALS_MAP = Path("/mnt/nas/ai/cache/model_eval/killboy_originals_map.json")
+CANVAS = 1280  # the export images are the photo letterboxed onto a 1280 x 1280 canvas
+ORIGINAL_CROP_LIMIT = 1344  # long side kept for a crop cut from an original
+
+
+def load_originals_map() -> dict[str, dict[str, Any]]:
+    """Export image name -> its original photo (path, width, height), from match_originals.py."""
+    return json.loads(ORIGINALS_MAP.read_text()) if ORIGINALS_MAP.exists() else {}
+
+
+def attach_originals(
+    crops: list[dict[str, Any]], mapping: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The crops whose original photo is known, each carrying it under "orig"."""
+    return [
+        {**c, "orig": mapping[c["image"].name]}
+        for c in crops
+        if c["image"].name in mapping
+    ]
+
+
+@lru_cache(maxsize=512)
+def original_crop(
+    path: str, width: int, height: int, box: tuple[float, float, float, float]
+) -> Image.Image:
+    """Cut a labeled box (normalized to the letterboxed canvas) out of the full-size original."""
+    cx, cy, bw, bh = box
+    scale = width / CANVAS
+    top = (CANVAS - CANVAS * height / width) / 2
+    region = (
+        max(0, int((cx - bw / 2) * CANVAS * scale)),
+        max(0, int(((cy - bh / 2) * CANVAS - top) * scale)),
+        min(width, int((cx + bw / 2) * CANVAS * scale)),
+        min(height, int(((cy + bh / 2) * CANVAS - top) * scale)),
+    )
+    with Image.open(path) as img:
+        crop = img.convert("RGB").crop(region)
+    crop.thumbnail((ORIGINAL_CROP_LIMIT, ORIGINAL_CROP_LIMIT))
+    return crop  # shared through the cache: callers copy before changing it
+
+
 def crop_image(crop: dict[str, Any]) -> Image.Image:
-    """Cut one labeled box out of its source image."""
+    """Cut one labeled box out of its source: the original photo if known, else the export image."""
+    if "orig" in crop:
+        o = crop["orig"]
+        return original_crop(o["path"], o["width"], o["height"], tuple(crop["box"]))
     with Image.open(crop["image"]) as img:
         w, h = img.size
         cx, cy, bw, bh = crop["box"]
@@ -140,7 +189,28 @@ def crop_image(crop: dict[str, Any]) -> Image.Image:
             min(w, int((cx + bw / 2) * w)),
             min(h, int((cy + bh / 2) * h)),
         )
+        left, top, right, bottom = photo_area(str(crop["image"]))
+        clipped = (
+            max(box[0], left),
+            max(box[1], top),
+            min(box[2], right),
+            min(box[3], bottom),
+        )
+        if clipped[2] - clipped[0] > 8 and clipped[3] - clipped[1] > 8:
+            box = clipped
         return img.convert("RGB").crop(box)
+
+
+@lru_cache(maxsize=1024)
+def photo_area(path: str) -> tuple[int, int, int, int]:
+    """The photo's rectangle inside a letterboxed export image (the gray padding excluded)."""
+    with Image.open(path) as img:
+        gray = img.convert("L")
+        padding = Image.new("L", gray.size, 128)
+        changed = ImageChops.difference(gray, padding).point(
+            lambda v: 255 if v > 8 else 0
+        )
+        return changed.getbbox() or (0, 0, *gray.size)
 
 
 def jpeg_part(img: Image.Image, max_side: int, with_size: bool = False) -> Any:

@@ -11,7 +11,7 @@ services:
     environment:
       - CUDA_VISIBLE_DEVICES=0
     volumes:
-      - /mnt/nas/ollama_webui/ollama:/root/.ollama
+      - /mnt/nas/apps/ollama/ollama:/root/.ollama
     networks:
       - oi_net
 

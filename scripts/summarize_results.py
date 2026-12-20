@@ -37,8 +37,8 @@ def fmt_pass(value: dict | None) -> str:
 
 def overview(rows: list[tuple[str, dict, dict]]) -> str:
     lines = [
-        "| Stage | Start | KV tokens | Chat | 1-stream tok/s | Batch 1/4/8 tok/s | Chart | Shapes | COCO recall | Killboy exact (4/req, sequential) |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Stage | Data | Start | KV tokens | Chat | 1-stream tok/s | Batch 1/4/8 tok/s | Chart | Shapes | COCO recall | Killboy exact (4/req, sequential) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for stage, results, facts in rows:
         chat = group(results, "chat").get("summary", {})
@@ -61,7 +61,7 @@ def overview(rows: list[tuple[str, dict, dict]]) -> str:
             else "n/a"
         )
         lines.append(
-            f"| {stage} | {facts['start']} | {facts['kv']} | {chat_text} | "
+            f"| {stage} | {results.get('data_version', 'v1-padded')} | {facts['start']} | {facts['kv']} | {chat_text} | "
             f"{chat.get('single_stream_tokens_per_second', 'n/a')} | {batch_text} | "
             f"{fmt_pass(vision.get('chart'))} | {fmt_pass(vision.get('shapes'))} | "
             f"{coco if coco is not None else 'n/a'} | {kill_text} |"

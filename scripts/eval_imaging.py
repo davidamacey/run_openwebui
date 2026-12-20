@@ -26,11 +26,13 @@ from typing import Any
 
 from eval_common import (
     KILLBOY_SYSTEM,
+    attach_originals,
     body,
     crop_image,
     image_bytes_part,
     jpeg_part,
     killboy_crops,
+    load_originals_map,
     parse_json,
     post,
     score_tiles,
@@ -63,15 +65,27 @@ CLUSTER_PROMPT = (
 )
 
 # (name, kind, crops per request, crop size or cell size in px, grid columns)
+# (name, kind, crops per request, crop size or cell size in px, grid columns, source)
+# source "export": the 1280 px export image (crops there top out near 400 px);
+#        "orig": the crop cut from the full-size original photo (up to 1344 px);
+#        "paired": the export-image crop of the same boxes as "orig", the like-for-like baseline.
 IMGFMT_CONFIGS = [
-    ("crops_112", "crops", 8, 112, 0),
-    ("crops_224", "crops", 8, 224, 0),
-    ("crops_336", "crops", 8, 336, 0),
-    ("crops_448", "crops", 8, 448, 0),
-    ("sheet_2x2_t224", "sheet", 4, 224, 2),
-    ("sheet_3x3_t224", "sheet", 9, 224, 3),
-    ("sheet_3x3_t336", "sheet", 9, 336, 3),
-    ("sheet_4x4_t224", "sheet", 16, 224, 4),
+    ("crops_112", "crops", 8, 112, 0, "export"),
+    ("crops_224", "crops", 8, 224, 0, "export"),
+    ("crops_336", "crops", 8, 336, 0, "export"),
+    ("crops_448", "crops", 8, 448, 0, "export"),
+    ("sheet_2x2_t224", "sheet", 4, 224, 2, "export"),
+    ("sheet_3x3_t224", "sheet", 9, 224, 3, "export"),
+    ("sheet_3x3_t336", "sheet", 9, 336, 3, "export"),
+    ("sheet_4x4_t224", "sheet", 16, 224, 4, "export"),
+    ("paired_export_224", "crops", 8, 224, 0, "paired"),
+    ("orig_224", "crops", 8, 224, 0, "orig"),
+    ("orig_336", "crops", 8, 336, 0, "orig"),
+    ("orig_448", "crops", 8, 448, 0, "orig"),
+    ("orig_672", "crops", 8, 672, 0, "orig"),
+    ("orig_896", "crops", 8, 896, 0, "orig"),
+    ("orig_sheet_3x3_t336", "sheet", 9, 336, 3, "orig"),
+    ("orig_sheet_3x3_t448", "sheet", 9, 448, 3, "orig"),
 ]
 ORIGINAL_SIDES = [None, 2048, 1568, 1024, 768]  # None = the original file, untouched
 
@@ -103,10 +117,10 @@ def tile_run(
     names: list[str],
     groups: dict[str, str],
     crops: list[dict[str, Any]],
-    config: tuple[str, str, int, int, int],
+    config: tuple[str, str, int, int, int, str],
 ) -> dict[str, Any]:
     """Label `crops` with one image format; each request holds `per_request` crops."""
-    name, kind, per_request, size, cols = config
+    name, kind, per_request, size, cols, source = config
     class_list = ", ".join(names)
     chunks = [crops[i : i + per_request] for i in range(0, len(crops), per_request)]
 
@@ -140,6 +154,7 @@ def tile_run(
         time.monotonic() - start,
         config=name,
         kind=kind,
+        source=source,
         size=size,
         per_request=per_request,
     )
@@ -149,11 +164,23 @@ def tile_run(
 
 def run_imgfmt(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
     names, groups, crops = killboy_crops(count)
+    with_original = attach_originals(crops, load_originals_map())
+    paired = [{k: v for k, v in c.items() if k != "orig"} for c in with_original]
+    sources = {"export": crops, "orig": with_original, "paired": paired}
+    LOG.info(
+        "imgfmt: %d crops, %d with an original photo", len(crops), len(with_original)
+    )
     results: dict[str, Any] = {}
     for config in IMGFMT_CONFIGS:
+        use = sources[config[5]]
+        if not use:
+            results[config[0]] = {
+                "error": f"no crops for source {config[5]} (run match_originals.py)"
+            }
+            continue
         try:
             results[config[0]] = tile_run(
-                base, model, effort, names, groups, crops, config
+                base, model, effort, names, groups, use, config
             )
             LOG.info("imgfmt %s: %s", config[0], results[config[0]])
         except Exception as exc:  # noqa: BLE001 - one bad config must not hide the rest

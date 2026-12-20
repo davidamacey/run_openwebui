@@ -36,6 +36,7 @@ from typing import Any
 
 from eval_cases import CASES, grade
 from eval_common import (
+    DATA_VERSION,
     KILLBOY_SYSTEM,
     KILLBOY_USER,
     KILLBOY_USER_LEAN,
@@ -336,7 +337,11 @@ def main() -> None:
         "cluster",
         "originals",
     ]
-    results: dict[str, Any] = {"model": args.model, "effort": args.effort}
+    results: dict[str, Any] = {
+        "model": args.model,
+        "effort": args.effort,
+        "data_version": DATA_VERSION,
+    }
     runs = {
         "chat": lambda: run_chat(base, args.model, args.effort),
         "batch": lambda: run_batch(base, args.model, args.effort, args.widths),
