@@ -1,5 +1,7 @@
 # Model store reorganization: `/mnt/nas/models` into `/mnt/nas/ai/models`
 
+Status 2026-12-20: executed (all 29 moves, 5 duplicate sets held for the owner). Current state: `docs/model_inventory.md`.
+
 Owner decision 2026-12-20: one models root, `/mnt/nas/ai/models`, organized by family with cards; duplicates found and held for
 deletion; paths in projects are fixed afterwards with grep. Builds on the earlier plan in
 `run_deepstream/docs/design/nas-datasets-models-reorg_plan.md` and keeps its rules.
