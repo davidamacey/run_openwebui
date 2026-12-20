@@ -65,6 +65,9 @@ publishes). Third-party "uncensored" builds and the Glimmer 1.5 ExecuTorch expor
 | Glimmer community GPTQ INT4 (W4A16, group 128), vLLM, 1 GPU, with and without the drafter | works, Marlin kernels, full evaluation | stages `glimmer-gptq-1gpu`, `glimmer-gptq-draft-1gpu` |
 | Glimmer native video, vLLM and llama.cpp | works | stages `glimmer-gptq-draft-video`, `llama-glimmer-video` |
 | Inkling IQ4_NL GGUF, llama.cpp, 1 GPU | works, chat equal to Glimmer, image labeling weaker | stages `llama-inkling-*` |
+| Qwen3.8-27B official FP8, vLLM, 1 GPU | works; chat 13/13, labeling 50% | stage `qwen38-fp8-1gpu` |
+| Gemma 4 31B and 12B official QAT W4A16, vLLM, 1 GPU (`--dtype bfloat16`) | work; labeling 82% and 70% | stages `gemma4-31b-qat-1gpu`, `gemma4-12b-qat-1gpu` |
+| Qwen4-35B-A3B FP8 | **not tried**: recipe needs a 4-bit-float KV cache/indexer for Blackwell/Hopper, and two cards (GPU 2 is OpenTranscribe's) | |
 | Inkling official weights, vLLM | **fails to start**: "The quantization method inkling2 is not supported for the current GPU. Minimum capability: 90. Current capability: 86." | `test_results/old_ungraded/inkling-2-mini-20261220-0213.log` |
 | Glimmer NVFP4 / Inkling NVFP4 | not run: published for Blackwell (and Hopper for Inkling) | Meta and vLLM docs |
 | Glimmer packed INT4 | not loadable by standard engines (for engine authors) | Meta's GETTING_STARTED.md |
@@ -244,6 +247,37 @@ llama.cpp divides `-c` between its parallel slots (the np4 runs gave each reques
 (`docker-compose.gguf.yaml`: `LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=1048576`.) The KV cache is small because only 13 of 52
 layers use global attention. Only loading and short prompts were tested; a prompt that fills the window was not, and prompt processing
 time at that size is unmeasured. For vLLM the GPTQ build holds 557,835 KV tokens at 65,536 context per request (8.5x concurrency).
+
+### 6.5 Qwen3.8 and Gemma 4 on one card, against Glimmer
+
+Same tests, one A6000 (model cards on the NAS: `qwen/`, `gemma-4/`; the Glimmer rows are from sections 1 and 6):
+
+| Model | Format | 1 stream | Chat | Labeling (40 crops) | Best crops/s | KV tokens |
+|---|---|---|---|---|---|---|
+| Glimmer 1.5 GPTQ INT4 + drafter | vLLM | 121 tok/s | 13/13 | 35/40 (88%) | 6.3-8.6 | 229k |
+| Glimmer 1.5 FP8 | vLLM | 22.6 | 13/13 | 36/40 (90%) | 3.3-3.8 | 235k |
+| Gemma 4 31B QAT W4A16 | vLLM | 31.5 | 13/13 | 33/40 (82%) | 1.5 | 103k |
+| Gemma 4 12B QAT W4A16 | vLLM | 67.3 | 13/13 | 28/40 (70%) | 1.25 | 476k |
+| Qwen3.8-27B FP8 | vLLM | 22.6 | 13/13 | 20/40 (50%) | 0.84 | 168k |
+
+All pass the chart, shapes and (except Gemma 12B, 0.729) COCO checks at the same level. Gemma 31B is the closest to Glimmer on quality and at
+about a quarter of the labeling throughput; Qwen3.8 was clearly weakest at this task. Caveats: one untuned run each at temperature 1.0 (n = 40,
+about +-5 points), no drafter for Gemma or Qwen, Qwen in its default thinking mode.
+
+### 6.6 Local coding agent bake-off (in progress)
+
+Setup in `docs/local_coding_agent.md`; plan and prompts in `docs/design/labboard_*`; runner `scripts/run_agent_build.sh`; run records in `docs/agent_runs/`.
+Each model builds LabBoard (Svelte + FastAPI + Postgres + compose) unattended through OpenCode 2.6.6 in its own repo (`/mnt/nvm/repos/labboard-<tag>`).
+
+- **Glimmer 1.5 INT4 (GPTQ + drafter):** finished in 23 minutes with no help: 7 conventional commits, 6,153 lines added and 12 deleted (99% survived),
+  181 tool calls (3 failed), 10.3 M prompt tokens (re-sent context) and 61 k generated tokens. Independent gates on a fresh clone: stack builds and
+  comes up, health, OpenAPI, intake endpoint, ruff, ruff format, pytest (22 passed), npm check and build **pass**; **the frontend serves the nginx default
+  page** (SvelteKit single-page build with `200.html` fallback, nginx set to `index.html`; found only by opening the page) and mypy reports 5 minor errors the README
+  called clean. Tasks lack priority and due date (the prompt never listed them). The agent's own README honestly listed "no browser" as unverified.
+- **Gemma 4 31B, attempt 1:** stuck in a loop for 79 minutes (452 identical reads of `AGENTS.md`, no file written, 17.7 M prompt tokens). Attempt 2 with
+  model-card sampling is queued. Qwen3.8-27B is queued; Qwen4 is untested (see section 3).
+- Lessons so far: a 200 from `curl` is not a verified page (gates now check content and take a screenshot); gates must test a fresh clone (a README step pointed
+  at an uncommitted file); the runner stops an agent repeating one call 40 times and when OpenTranscribe mails (their exclusive windows).
 
 ## 7. Capabilities and limitations seen so far
 

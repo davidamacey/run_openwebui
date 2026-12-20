@@ -17,8 +17,8 @@ Rules: one copy of a model on the NAS outside OpenTranscribe and OpenProcessor; 
 | `muse-glimmer-1.5/` | Meta Glimmer 1.5: BF16, drafter, INT4 GGUF, packed INT4, NVFP4, community FP8 and GPTQ INT4 | 166 GB | Meta HF repos, community uploads (vetted) | `MODEL_CARD.md` | this repo (layers `glimmer*`, `gguf`) |
 | `muse-glimmer-1.0/` | Glimmer 1.0 (archive) | 97 GB | Meta | `MODEL_CARD.md` | archive |
 | `inkling-2-mini/` | Inkling 2 Mini official, varloop, base, GGUFs | 165 GB | Thinking Machines Lab, ggml-org | `MODEL_CARD.md` | this repo (`gguf`, `inkling`) |
-| `qwen/` | Qwen3.8-27B BF16 and FP8, Qwen4-35B-A3B FP8, Qwen2.5-7B (config only) | about 150 GB when done | Qwen org, official | cards to write after download | this repo (layer `qwen`) |
-| `gemma-4/` | Gemma 4 31B, 12B (BF16, QAT W4A16, QAT q4_0 GGUF), 26B-A4B QAT GGUF | about 160 GB when done | Google, official | cards to write after download | this repo (layer `gemma4`) |
+| `qwen/` | Qwen3.8-27B BF16 and FP8, Qwen4-35B-A3B FP8 (untested), Qwen2.5-7B (config only) | 138 GB | Qwen org, official, sha256-verified | `MODEL_CARD.md` | this repo (layer `qwen`) |
+| `gemma-4/` | Gemma 4 31B, 12B (BF16, QAT W4A16, QAT q4_0 GGUF), 26B-A4B QAT GGUF, `hub/` older AWQ | 197 GB | Google, official, sha256-verified | `MODEL_CARD.md` | this repo (layer `gemma4`) |
 | `llama-2/`, `code-llama/` | Meta Llama 2 and Code Llama original weights | 331 GB, 299 GB | Meta | `NAS_MODEL_CARD.md` | archive |
 | `ollama/` | Ollama store: dolphin-mixtral, llava, mistral, mixtral (holds a private key) | 100 GB | Ollama registry | `NAS_MODEL_CARD.md` | `run_ollamawebui` |
 | `image/` | ComfyUI, Flux, Stable Diffusion 1.x checkpoints | 142 GB | third-party | `NAS_MODEL_CARD.md` | `run_comfyui_flux`, `run_stable_diffusion` |
