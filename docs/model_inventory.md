@@ -44,6 +44,22 @@ All language-model, image, video and speech folders from the old `/mnt/nas/model
 Neither repo was edited; their mounts or paths change later (a mount can simply point at the `ai/models` folder). When their owners agree: bring `hf_vllm_models` (10 GB) into the OpenTranscribe repo's `models/`, and OpenProcessor's
 `/mnt/nas/models/openprocessor` (34 GB) either into its `models/` or under `ai/models/openprocessor/`, then update the paths in that repo.
 
+## Still in the old store `/mnt/nas/models`: clean up later (about 62 GB)
+
+Goal: no lingering models there. Each item waits for the project that uses it; nothing here is a duplicate of something still needed elsewhere.
+
+| Item | Size | What it is | Used by | Later |
+|---|---|---|---|---|
+| `openprocessor/` | 34 GB | OpenProcessor model backups: `vllm_hub` (24 GB: Gemma 4 E4B and Qwen3-VL-4B), `pytorch_models` (4.9 GB), `sam3trt_hf_hub` (3.3 GB), `pe_text_export` (2.7 GB) | OpenProcessor; TOTD docs point at it | When OP is ready: keep what its repo `models/` needs there, move the rest to `ai/models/openprocessor/`, update OP paths, then remove the folder |
+| `hf_vllm_models/` | 9.9 GB | Chunity Gemma 4 E4B AWQ (Hugging Face cache); the only copy now | OpenTranscribe LLM-test compose (`LLM_TEST_HF_CACHE_PATH`) | Move to `ai/models/gemma-4/hub/`, point that variable there (or into OT's repo `models/`), remove the folder |
+| `vllm/` | 9.4 GB | Hugging Face bookkeeping: `xet` chunk cache, `modules`, `token` (a secret, never read), an empty `hub/` | triton-api `docker-compose.killboy.yml` (mounts it as the HF cache) | After that mount points at the family `hub/` folders or a fresh cache: delete (owner handles `token`) |
+| `ollama_work/` | 6.3 GB | Ollama scratch | `run_ollamawebui` (check) | Confirm nothing uses it, then delete |
+| `vllm_compile_cache/` | 1.5 GB | vLLM compile cache (regenerates) | triton-api | Delete, or move to `/mnt/nas/ai/cache/` if triton-api keeps using it |
+| `gpt-oss-cache/` | 745 MB | torch/triton caches, root-owned (regenerate); a copy already exists in `ai/cache/gpt-oss-cache` | triton-api | Delete after the mount change (needs sudo or chown) |
+| `huggingface-hub/`, `Qwen/` | 0 | empty folders | none | `rmdir` |
+
+When all are gone, remove `/mnt/nas/models` itself. Related, not here: projects whose paths still name the old store are listed in "Paths that still point at the old store" below.
+
 ## Duplicates found (scan 2026-12-20, size + name + first/last MB hash; 96 groups, about 170 GB)
 
 | Where | Size | Recommendation (nothing done) |
