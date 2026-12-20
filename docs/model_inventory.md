@@ -6,8 +6,8 @@ Last updated 2026-12-20. One models root on the NAS: **`/mnt/nas/ai/models`** (i
 Operational notes for the Glimmer / Inkling work are in [`glimmer_inkling_notes.md`](glimmer_inkling_notes.md); the move plan is
 [`design/model_store_reorg_plan.md`](design/model_store_reorg_plan.md).
 
-Rules: one copy of a model on the NAS outside OpenTranscribe and OpenProcessor; nothing deleted by tooling (duplicates go to
-`_duplicates_to_delete/` for the owner); no new symlinks. OpenTranscribe and OpenProcessor keep their working models in their own repos'
+Rules: one copy of a model on the NAS outside OpenTranscribe and OpenProcessor; nothing deleted by tooling (duplicates were held in
+`_duplicates_to_delete/` and the owner deleted them on 2026-12-20); no new symlinks. OpenTranscribe and OpenProcessor keep their working models in their own repos'
 `models/` folders; their NAS folders (`opentranscribe/`, `openprocessor/`) are organized backups and are not counted as duplicates.
 
 ## What is on the NAS now
@@ -49,12 +49,12 @@ Neither repo was edited; their mounts or paths change later (a mount can simply 
 
 | Where | Size | Recommendation (nothing done) |
 |---|---|---|
-| `image/comfyui` and `image/comfyui_flux`: the same Flux files (flux1-dev 23.8 GB, t5xxl fp16 9.8 GB and fp8 4.9 GB, ae, clip_l, lora) | 39 GB | **done**: the `comfyui` copies were moved to `_duplicates_to_delete/comfyui-copies-of-comfyui_flux/` (same relative paths, logged); to use Flux from `comfyui`, point its `extra_model_paths.yaml` at `image/comfyui_flux/ComfyUI/models`; owner deletes the holding folder |
+| `image/comfyui` and `image/comfyui_flux`: the same Flux files (flux1-dev 23.8 GB, t5xxl fp16 9.8 GB and fp8 4.9 GB, ae, clip_l, lora) | 39 GB | **done and deleted** (2026-12-20); to use Flux from `comfyui`, point its `extra_model_paths.yaml` at `image/comfyui_flux/ComfyUI/models` |
 | `ai/models/opentranscribe/` and `transcribe-app/models/` (62 files) | 78 GB | intended: the NAS folder is the backup of the repo's working models; kept |
-| `vllm/hub` Gemma 4 E4B (16 GB) and Chunity E4B AWQ (10 GB) against OpenProcessor's `vllm_hub` and OpenTranscribe's `hf_vllm_models` | 26 GB | **done**: the `vllm/hub` copies are in `_duplicates_to_delete/` |
+| `vllm/hub` Gemma 4 E4B (16 GB) and Chunity E4B AWQ (10 GB) against OpenProcessor's `vllm_hub` and OpenTranscribe's `hf_vllm_models` | 26 GB | **done and deleted** (2026-12-20) |
 | `stable-diffusion` and `stable-diffusion-xl` (6 files, plus 1.9 GB inside the XL folder) | 17.6 GB | **mostly done**: 12 GB of identical SDXL engine files from `stable-diffusion-xl` are in `_duplicates_to_delete/`; the rest needs `sudo chown -R` on `image/stable-diffusion-xl` |
 | `transcribe-app/models` and `opentranscribe-cloud/models` (both on nvm) | 2.5 GB | OpenTranscribe's call |
-| gpt-oss 20B in `huggingface-hub` | 26 GB | **done**: moved to `_duplicates_to_delete/gpt-oss-20b-huggingface-hub`; owner deletes |
+| gpt-oss 20B in `huggingface-hub` | 26 GB | **done and deleted** (2026-12-20) |
 | Glimmer FP8 shard 1 and BF16 shard 1 (identical unquantized weights), tokenizer files | 2.7 GB | intentional; not worth a link |
 
 ## Paths that still point at the old store (not changed)
