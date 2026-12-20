@@ -1,5 +1,5 @@
 # Meta Muse Glimmer 1.0 (original release, Apache-2.0). Archive only; 1.5 is the one to run.
-# name|repo|revision|dest under /mnt/nas/ai/models|includes
+# name|repo|revision|dest under /mnt/nas/ai/models|files (exact names, empty = whole repo)
 bf16|meta-models/Muse-Glimmer-30B|1b461a261934254dc8f8a1cdce71687c72498b50|muse-glimmer-1.0/bf16|
 gguf|meta-models/Muse-Glimmer-30B-GGUF|b44f1072cf75e918a1b82a3a17b45c4389b076e7|muse-glimmer-1.0/gguf|
 assistant|meta-models/Muse-Glimmer-30B-assistant|c676cce91658f9568aaf264a416211e2782735b7|muse-glimmer-1.0/assistant|

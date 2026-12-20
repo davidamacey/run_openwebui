@@ -38,7 +38,7 @@ scripts/smoke_test.sh 8013 muse-glimmer [photo.jpg]       # models, chat, option
 
 ### Model archive (`scripts/archive_models.sh`)
 
-`scripts/archive_models.sh models/<family>.manifest` downloads pinned Hugging Face revisions to the NAS model store: stage on local disk, copy, verify byte for byte, write `<revision>.sha256`, delete the staged copy. Already-archived lines are skipped, so a rerun is safe. Manifests: `muse-glimmer-1.5`, `muse-glimmer-1.0` (archive only), `inkling-2-mini`. Add a model by adding a line. Downloads work without a token for these ungated repos.
+`scripts/archive_models.sh models/<family>.manifest` downloads pinned Hugging Face revisions straight into the NAS model store (`/mnt/nas/ai/models/<family>/<variant>/<revision>/`). Nothing is staged on `/mnt/nvm`. Only missing or wrong-size files are fetched, so an interrupted run can simply be repeated. Every file is hashed and compared with the sha256 Hugging Face publishes, and the checksums go to `<revision>.sha256` beside the folder; a mismatch stops the run. `hf` leaves a small `.cache/` folder inside each revision folder (excluded from checksums). Manifests: `muse-glimmer-1.5`, `muse-glimmer-1.0` (archive only), `inkling-2-mini`. Add a model by adding a line. Downloads work without a token for these ungated repos.
 
 ## Commands
 

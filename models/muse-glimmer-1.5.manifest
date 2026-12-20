@@ -1,5 +1,5 @@
 # Meta Muse Glimmer 1.5 (30B dense, multimodal, Apache-2.0). All repos are ungated.
-# name|repo|revision|dest under /mnt/nas/ai/models|includes
+# name|repo|revision|dest under /mnt/nas/ai/models|files (exact names, empty = whole repo)
 bf16|meta-models/Muse-Glimmer-1.5-30B|4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa|muse-glimmer-1.5/bf16|
 bf16-assistant|meta-models/Muse-Glimmer-1.5-30B-assistant|f8417c127ef82fd30337acd210ea2a89c9f9f65c|muse-glimmer-1.5/bf16-assistant|
 gguf-int4|meta-models/Muse-Glimmer-1.5-30B-GGUF|916bf4e6737f6e99751310a7d4c569f21da516aa|muse-glimmer-1.5/gguf-int4|
