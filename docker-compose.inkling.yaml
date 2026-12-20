@@ -1,0 +1,52 @@
+# Thinking Machines Inkling 2 Mini (26.4B MoE, 3.4B active, Apache-2.0) served by vLLM.
+#
+#   scripts/stack.sh inkling up -d vllm-inkling open-webui
+#
+# One A6000 (GPU 0) is enough: the official weights are 20 GB (NVFP4 experts + FP8/BF16 rest).
+# GPU 2 stays free for vllm-gemma4-e4b, but this cannot run together with vllm-glimmer (needs GPU 0 + 2).
+# The vLLM recipe says Ampere/Ada (SM80, SM86, SM89) run with BF16 expert activations; it lists
+# Blackwell, Hopper and DGX Spark as the verified hardware, so A6000 is NOT verified. If the official
+# weights fail here, the fallback is the ggml-org GGUFs in /mnt/nas/ai/models/inkling-2-mini/gguf-ggml-org.
+#
+# Weights are read from the NAS model store, pinned by Hugging Face commit; nothing downloads at start.
+services:
+  vllm-inkling:
+    # Official vLLM image for Inkling 2 Mini (needs vLLM >= 0.35; the gemma4 image is older).
+    image: vllm/vllm-openai:inkling-2-mini
+    container_name: vllm-inkling
+    # Not restarted on boot, so a reboot never starts competing GPU services.
+    restart: "no"
+    runtime: nvidia
+    ipc: host
+    shm_size: "64g"
+    ulimits: { memlock: -1, stack: 67108864 }
+    environment:
+      TZ: America/New_York
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      CUDA_VISIBLE_DEVICES: "0"
+      HF_HUB_OFFLINE: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+    # Flags are from recipes.vllm.ai/thinkingmachines/Inkling-2-Mini. The recipe names an `inkling`
+    # tool-call parser but shows no flag for it; --tool-call-parser inkling is unverified until first start.
+    command: >
+      /models/official/5703cc202c340ac1bfcaa761345d5fd4cfc1d21c
+      --served-model-name inkling-2-mini
+      --tensor-parallel-size 1
+      --max-model-len ${INKLING_MAX_LEN:-131072}
+      --gpu-memory-utilization ${INKLING_GPU_UTIL:-0.88}
+      --reasoning-parser inkling
+      --enable-auto-tool-choice
+      --tool-call-parser inkling
+      --speculative-config '{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'
+    ports:
+      - 8014:8000
+    volumes:
+      - /mnt/nas/ai/models/inkling-2-mini:/models:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 600s
+    networks:
+      - oi_net

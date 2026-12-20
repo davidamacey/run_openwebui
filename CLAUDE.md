@@ -13,6 +13,33 @@ Docker Compose stack for running Open WebUI with local AI models on a home serve
 
 Additional services are preserved as commented-out YAML blocks.
 
+### Model layers (separate compose files, loaded with `scripts/stack.sh`)
+
+| Layer | Service | Model | GPUs | Port |
+|---|---|---|---|---|
+| `docker-compose.glimmer.yaml` | `vllm-glimmer` | Meta Muse Glimmer 1.5, 30B dense BF16, text + image + video | 0 + 2 (tensor parallel 2) | 8013 |
+| `docker-compose.inkling.yaml` | `vllm-inkling` | Thinking Machines Inkling 2 Mini, 26B MoE, text + image | 0 | 8014 |
+| `docker-compose.webui-endpoints.yaml` | `open-webui` | one endpoint list covering Gemma, Glimmer and Inkling | n/a | n/a |
+
+```bash
+scripts/stack.sh glimmer up -d vllm-glimmer open-webui   # always name the services
+scripts/stack.sh inkling up -d vllm-inkling open-webui
+scripts/smoke_test.sh 8013 muse-glimmer [photo.jpg]       # models, chat, tool call, optional vision
+```
+
+- Always name the services on `up`: with no names compose also starts `vllm-gemma4-e4b`, which holds GPU 2.
+- Glimmer needs GPU 0 + 2, so stop `vllm-gemma4-e4b` first. Inkling needs GPU 0 only, so it can run beside Gemma (GPU 2).
+- Glimmer and Inkling use `restart: "no"` so a reboot never starts competing GPU services.
+- Weights are read-only from `/mnt/nas/ai/models/{muse-glimmer-1.5,inkling-2-mini}/<variant>/<hf-commit>/` (cards and `<commit>.sha256` beside them). Nothing downloads at container start.
+- Images: `vllm/vllm-openai:muse-glimmer-15-x86_64-cu130` (vLLM >= 0.36 nightly) and `vllm/vllm-openai:inkling-2-mini`. The Gemma image is too old (vLLM 0.19) for either.
+- Glimmer parsers are `muse_glimmer` (underscore). Sampling: temp 1.0, top_p 0.95, top_k 64 via `--generation-config auto`; `reasoning_effort` low/medium/high/xhigh.
+- Inkling on A6000 (Ampere SM86) is documented by vLLM but not in its verified-hardware list; the `inkling` tool-call parser flag is unverified. Fallback: the ggml-org GGUFs on llama.cpp.
+- GPU 0 and GPU 2 are on different CPU sockets with no NVLink, so Glimmer's tensor-parallel traffic crosses PCIe/QPI.
+
+### Model archive (`scripts/archive_models.sh`)
+
+`scripts/archive_models.sh models/<family>.manifest` downloads pinned Hugging Face revisions to the NAS model store: stage on local disk, copy, verify byte for byte, write `<revision>.sha256`, delete the staged copy. Already-archived lines are skipped, so a rerun is safe. Manifests: `muse-glimmer-1.5`, `muse-glimmer-1.0` (archive only), `inkling-2-mini`. Add a model by adding a line. Downloads work without a token for these ungated repos.
+
 ## Commands
 
 ```bash
@@ -41,9 +68,9 @@ curl http://localhost:8009        # Tika
 
 | GPU | Hardware | VRAM | Role |
 |-----|----------|------|------|
-| 0 | RTX A6000 | 48 GB | Reserved / testing |
+| 0 | RTX A6000 | 48 GB | Reserved / testing; `vllm-inkling` or half of `vllm-glimmer` (layers) |
 | 1 | RTX 3080 Ti | 12 GB | Docling |
-| 2 | RTX A6000 | 48 GB | vllm-gemma4-e4b |
+| 2 | RTX A6000 | 48 GB | vllm-gemma4-e4b, or the other half of `vllm-glimmer` (layer) |
 
 ### Network and Volumes
 
@@ -56,6 +83,8 @@ curl http://localhost:8009        # Tika
 |------|---------|
 | 8010 | Open WebUI |
 | 8012 | vLLM (active model) |
+| 8013 | vllm-glimmer (layer) |
+| 8014 | vllm-inkling (layer) |
 | 5001 | Docling |
 | 8009 | Apache Tika |
 
