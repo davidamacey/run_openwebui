@@ -32,8 +32,7 @@ Rules: one copy of a model on the NAS outside OpenTranscribe and OpenProcessor; 
 All language-model, image, video and speech folders from the old `/mnt/nas/models` are now under `/mnt/nas/ai/models` (log:
 `_moves/20261220_MOVES.tsv`). The Hugging Face cache models are in `gpt-oss/hub`, `llama-3/hub`, `mistral/hub` and `gemma-4/hub` (cache layout;
 `HF_HUB_CACHE=/mnt/nas/ai/models/<family>/hub`). What remains in the old store: OpenProcessor's `openprocessor` and OpenTranscribe's `hf_vllm_models`
-(backups), caches (`vllm`, `vllm_compile_cache`, `gpt-oss-cache`) and scratch (`ollama_work`). One owner step is open: `sudo chown -R` on
-`image/stable-diffusion-xl` (root-owned subfolders) so the last identical SDXL file can be held.
+(backups), caches (`vllm`, `vllm_compile_cache`, `gpt-oss-cache`) and scratch (`ollama_work`). No owner steps are open.
 
 ## OpenTranscribe and OpenProcessor
 
@@ -52,7 +51,7 @@ Neither repo was edited; their mounts or paths change later (a mount can simply 
 | `image/comfyui` and `image/comfyui_flux`: the same Flux files (flux1-dev 23.8 GB, t5xxl fp16 9.8 GB and fp8 4.9 GB, ae, clip_l, lora) | 39 GB | **done and deleted** (2026-12-20); to use Flux from `comfyui`, point its `extra_model_paths.yaml` at `image/comfyui_flux/ComfyUI/models` |
 | `ai/models/opentranscribe/` and `transcribe-app/models/` (62 files) | 78 GB | intended: the NAS folder is the backup of the repo's working models; kept |
 | `vllm/hub` Gemma 4 E4B (16 GB) and Chunity E4B AWQ (10 GB) against OpenProcessor's `vllm_hub` and OpenTranscribe's `hf_vllm_models` | 26 GB | **done and deleted** (2026-12-20) |
-| `stable-diffusion` and `stable-diffusion-xl` (6 files, plus 1.9 GB inside the XL folder) | 17.6 GB | **mostly done**: 12 GB of identical SDXL engine files from `stable-diffusion-xl` are in `_duplicates_to_delete/`; the rest needs `sudo chown -R` on `image/stable-diffusion-xl` |
+| `stable-diffusion` and `stable-diffusion-xl` (6 files, plus 1.9 GB inside the XL folder) | 17.6 GB | **done and deleted** (2026-12-20): identical SDXL engine files were removed from `stable-diffusion-xl`; `stable-diffusion` (used by `run_stable_diffusion`) kept them |
 | `transcribe-app/models` and `opentranscribe-cloud/models` (both on nvm) | 2.5 GB | OpenTranscribe's call |
 | gpt-oss 20B in `huggingface-hub` | 26 GB | **done and deleted** (2026-12-20) |
 | Glimmer FP8 shard 1 and BF16 shard 1 (identical unquantized weights), tokenizer files | 2.7 GB | intentional; not worth a link |
