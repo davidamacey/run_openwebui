@@ -9,3 +9,5 @@ nvfp4|meta-models/Muse-Glimmer-1.5-30B-NVFP4|10be8b0abc62ea899ac715f7d9ad29517b2
 nvfp4-assistant|meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant|29586efd3008f8df8f0c6fd573ec283e3cd85e43|muse-glimmer-1.5/nvfp4-assistant|
 # Community build (unvetted personal upload), weight-only FP8 block-128 compressed-tensors; runs on Ampere via FP8 Marlin. Never run its dequant_to_bf16.py.
 fp8-community|abdulaziz-almalki/Muse-Glimmer-1.5-30B-FP8|a92e31a90330b3c9bb9413eee014a69894290ea0|muse-glimmer-1.5/fp8-community-abdulaziz|
+# Community build (unvetted personal upload), GPTQ W4A16 group 128 compressed-tensors from the BF16 weights (not Meta QAT); a vLLM INT4 candidate for Ampere. Vet before running.
+gptq-community|diyarcelik/Muse-Glimmer-1.5-30B-GPTQ-Int4|839757e57e5904cc076294346d61993b6ad1d006|muse-glimmer-1.5/gptq-community-diyarcelik|

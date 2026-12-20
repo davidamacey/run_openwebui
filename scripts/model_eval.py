@@ -53,6 +53,7 @@ from eval_common import (
     summarize,
 )
 from eval_imaging import run_cluster, run_imgfmt, run_originals
+from eval_video import run_video
 
 LOG = logging.getLogger("model_eval")
 GROUPS = [
@@ -65,6 +66,7 @@ GROUPS = [
     "cluster",
     "originals",
     "catalog",
+    "video",
 ]
 COCO = Path("/mnt/nas/ai/datasets/op-public-fixtures/coco_import_20")
 BIG_OBJECT = (
@@ -356,6 +358,7 @@ def main() -> None:
         "imgfmt": lambda: run_imgfmt(base, args.model, args.effort, args.crops),
         "cluster": lambda: run_cluster(base, args.model, args.effort),
         "originals": lambda: run_originals(base, args.model, args.effort),
+        "video": lambda: run_video(base, args.model, args.effort),
     }
     failed = []
     for name in groups:

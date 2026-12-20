@@ -47,6 +47,15 @@ STAGES=(
   "glimmer-bf16-tp2-labels|glimmer|vllm-glimmer|8013|muse-glimmer|0,2|EVAL_ONLY=catalog EVAL_CROPS=156"
   "glimmer-bf16-tp2-imaging-n156-v2|glimmer|vllm-glimmer|8013|muse-glimmer|0,2|EVAL_ONLY=imgfmt EVAL_CROPS=156"
   "llama-glimmer-labels|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=catalog EVAL_CROPS=156"
+  # fourth round: community GPTQ INT4 (vLLM, one card) with and without Meta's drafter, same data as the FP8 runs
+  "glimmer-gptq-1gpu|glimmer-gptq|vllm-glimmer-gptq|8018|muse-glimmer-gptq|0|EVAL_ONLY=chat,batch,vision,killboy,tput"
+  "glimmer-gptq-draft-1gpu|glimmer-gptq+glimmer-gptq-draft|vllm-glimmer-gptq|8018|muse-glimmer-gptq|0|EVAL_ONLY=chat,batch,vision,killboy,tput"
+  # fifth round: native video input, then llama.cpp context sizes with one slot (VRAM is logged after load)
+  "glimmer-gptq-draft-video|glimmer-gptq+glimmer-gptq-draft|vllm-glimmer-gptq|8018|muse-glimmer-gptq|0|EVAL_ONLY=video"
+  "llama-glimmer-video|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=video LLAMA_GLIMMER_PARALLEL=1"
+  "llama-glimmer-np1-ctx262k|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=chat,video LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=262144"
+  "llama-glimmer-np1-ctx524k|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=chat LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=524288"
+  "llama-glimmer-np1-ctx1m|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=chat LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=1048576"
   "glimmer-bf16-tp2-fast-capacity|glimmer+glimmer-fast|vllm-glimmer|8013|muse-glimmer|0,2|TEST_CPUS=24 TEST_CPU_SHARES=1024"
   "glimmer-fp8-1gpu-capacity|glimmer-fp8|vllm-glimmer-fp8|8017|muse-glimmer-fp8|0|TEST_CPUS=16 TEST_CPU_SHARES=1024"
 )
