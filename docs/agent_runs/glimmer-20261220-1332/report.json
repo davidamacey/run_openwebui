@@ -1,0 +1,51 @@
+{
+  "wall_seconds": 1381,
+  "prompt_tokens": 10291067,
+  "generation_tokens": 61026,
+  "requests": 148,
+  "generation_tokens_per_second": 44.2,
+  "git": {
+    "commits": 7,
+    "lines_added": 6153,
+    "lines_deleted": 12,
+    "churn_ratio": 0.002,
+    "final_lines": 6087,
+    "survival": 0.989,
+    "files_touched": 65,
+    "files_rewritten": 17,
+    "most_rewritten": [
+      [
+        "docs/PROGRESS.md",
+        5
+      ],
+      [
+        "backend/app/main.py",
+        3
+      ],
+      [
+        "backend/app/repositories/cursor.py",
+        2
+      ],
+      [
+        "backend/app/repositories/projects.py",
+        2
+      ],
+      [
+        "backend/app/repositories/tasks.py",
+        2
+      ]
+    ],
+    "test_files": 6,
+    "first_commit_ts": 1797792036,
+    "last_commit_ts": 1797793267,
+    "commit_subjects": [
+      "docs(plan): add LabBoard plan with schema, API, frontend, tests and slices",
+      "feat(db): add models, migration, repositories and db compose service",
+      "feat(api): add projects and tasks endpoints with services and tests",
+      "feat(containers): add backend and frontend images with healthchecked compose",
+      "feat(frontend): add SvelteKit board pages with generated API types",
+      "feat(intake): add public intake form and notes on projects and tasks",
+      "docs(readme): document running, developing, verified and unverified"
+    ]
+  }
+}

@@ -47,7 +47,7 @@ status="finished"
 teardown() {
   [[ -n "$agent_pid" ]] && kill -TERM -- "-$agent_pid" 2>/dev/null
   say "teardown"
-  (cd "$repo" && COMPOSE_PROJECT_NAME="labboard-$tag" docker compose down >>"$root/$log" 2>&1) || true
+  (cd "$repo" && COMPOSE_PROJECT_NAME="labboard-$tag" docker compose down >>"$root/$log" 2>&1; docker compose -p labboard down >>"$root/$log" 2>&1) || true
   docker logs "$service" >"$out/server.container.log" 2>&1 || true
   [[ -n "$watchdog_pid" ]] && kill "$watchdog_pid" 2>/dev/null
   timeout 600 scripts/stack.sh "$layers" stop -t 30 "$service" >>"$log" 2>&1 || true
@@ -107,5 +107,6 @@ python3 -B scripts/agent_run_metrics.py snapshot --port "$port" --out "$out/afte
 python3 -B scripts/agent_run_metrics.py report --repo "$repo" --before "$out/before.json" --after "$out/after.json" --base base --out "$out/report.json" | tee -a "$log"
 say "running the independent gates"
 scripts/labboard_gates.sh "$repo" "$tag" 2>&1 | tee "$out/gates.txt" | tee -a "$log"
+scripts/page_screenshot.sh http://127.0.0.1:18101/ "$out/frontend_home.png" >>"$log" 2>&1 || say "screenshot failed"
 echo "$status" >"$out/status.txt"
 say "results in $out"
