@@ -56,6 +56,10 @@ STAGES=(
   "llama-glimmer-np1-ctx262k|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=chat,video LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=262144"
   "llama-glimmer-np1-ctx524k|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=chat LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=524288"
   "llama-glimmer-np1-ctx1m|gguf|llama-glimmer|8015|muse-glimmer-gguf|0|EVAL_ONLY=chat LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=1048576"
+  # sixth round: other families on one card for comparison (same chat, labeling, vision and throughput groups)
+  "qwen38-fp8-1gpu|qwen|vllm-qwen38-fp8|8019|qwen38-27b-fp8|0|EVAL_ONLY=chat,batch,vision,killboy,tput"
+  "gemma4-31b-qat-1gpu|gemma4|vllm-gemma4-31b-qat|8020|gemma4-31b-qat|0|EVAL_ONLY=chat,batch,vision,killboy,tput"
+  "gemma4-12b-qat-1gpu|gemma4|vllm-gemma4-12b-qat|8021|gemma4-12b-qat|0|EVAL_ONLY=chat,batch,vision,killboy,tput"
   "glimmer-bf16-tp2-fast-capacity|glimmer+glimmer-fast|vllm-glimmer|8013|muse-glimmer|0,2|TEST_CPUS=24 TEST_CPU_SHARES=1024"
   "glimmer-fp8-1gpu-capacity|glimmer-fp8|vllm-glimmer-fp8|8017|muse-glimmer-fp8|0|TEST_CPUS=16 TEST_CPU_SHARES=1024"
 )
