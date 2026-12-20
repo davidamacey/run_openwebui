@@ -108,8 +108,13 @@ def imgfmt_table(rows: list[tuple[str, dict, dict]]) -> str:
             if not cell or "error" in cell:
                 cells.append("error" if cell else "n/a")
             else:
+                macro = (
+                    f" (macro {cell['macro_accuracy']:.0%})"
+                    if "macro_accuracy" in cell
+                    else ""
+                )
                 cells.append(
-                    f"{cell['exact_accuracy']:.0%}, {cell['prompt_tokens_per_crop']} tok/crop, "
+                    f"{cell['exact_accuracy']:.0%}{macro}, {cell['prompt_tokens_per_crop']} tok/crop, "
                     f"{cell['crops_per_second']}/s"
                 )
         lines.append(f"| {stage} | " + " | ".join(cells) + " |")
@@ -145,6 +150,27 @@ def originals_table(rows: list[tuple[str, dict, dict]]) -> str:
                 f"| {stage} | {label} | {cell['photos']} | {cell['errors']} | {cell['mean_seconds']} | "
                 f"{cell['mean_prompt_tokens']} | {cell['mean_megabytes']} | "
                 f"{cell['agrees_with_original']}/{cell['photos'] - cell['errors']} |"
+            )
+    return "\n".join(lines)
+
+
+def catalog_table(rows: list[tuple[str, dict, dict]]) -> str:
+    lines = [
+        "| Stage | Class list | Crops | Exact | Balanced (macro) | Cruiserbike recall | Prompt tok/crop | Top confusions (truth -> model: count) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for stage, results, _facts in rows:
+        for style, cell in group(results, "catalog").items():
+            cruiser = cell["by_class"].get("cruiserbike")
+            recall = f"{cruiser[0]}/{cruiser[1]}" if cruiser else "n/a"
+            confusions = "; ".join(
+                f"{c['truth']}->{c['model']}: {c['count']}"
+                for c in cell["top_confusions"][:3]
+            )
+            label = "pipeline flat list" if style == "pipeline" else "described catalog"
+            lines.append(
+                f"| {stage} | {label} | {cell['crops']} | {cell['exact_accuracy']:.0%} | {cell['macro_accuracy']:.0%} | "
+                f"{recall} | {cell['prompt_tokens_per_crop']} | {confusions} |"
             )
     return "\n".join(lines)
 
@@ -190,6 +216,10 @@ def main(results_dir: Path) -> None:
     print(cluster_table(rows))
     print("\n## Original 17-26 MP photos: send as is or resize first (one at a time)\n")
     print(originals_table(rows))
+    print(
+        "\n## Class list: flat names vs the described catalog (per class, larger sample)\n"
+    )
+    print(catalog_table(rows))
     print("\n## Unscored answers and failed items\n")
     print(answers(rows))
 

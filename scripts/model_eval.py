@@ -13,6 +13,7 @@ Every item has a checkable answer, so runs on different models and setups can be
            the pipeline's own prompt, one request at a time, scored on exact class and group
   tput     the same crops at several batch sizes and concurrency levels: crops/second and
            whether accuracy holds (the one-request-at-a-time pattern is the baseline)
+  catalog  flat class list vs the pipeline's described catalog, per class (confusions, balanced accuracy)
   imgfmt   crop sizes and numbered contact-sheet layouts (eval_imaging.py)
   cluster  one answer per cluster of crops, as images or as one sheet (eval_imaging.py)
   originals  20 MP originals as is or resized: latency, tokens, agreement (eval_imaging.py)
@@ -41,6 +42,7 @@ from eval_common import (
     KILLBOY_USER,
     KILLBOY_USER_LEAN,
     body,
+    class_catalog_text,
     crop_part,
     image_part,
     killboy_crops,
@@ -53,6 +55,17 @@ from eval_common import (
 from eval_imaging import run_cluster, run_imgfmt, run_originals
 
 LOG = logging.getLogger("model_eval")
+GROUPS = [
+    "chat",
+    "batch",
+    "vision",
+    "killboy",
+    "tput",
+    "imgfmt",
+    "cluster",
+    "originals",
+    "catalog",
+]
 COCO = Path("/mnt/nas/ai/datasets/op-public-fixtures/coco_import_20")
 BIG_OBJECT = (
     0.02  # an annotated object must cover this share of the photo to count as "present"
@@ -227,7 +240,8 @@ def label_crops(
     style "pipeline" is the labeling pipeline's own prompt; "lean" asks for bare class names.
     """
     template = KILLBOY_USER_LEAN if style == "lean" else KILLBOY_USER
-    prompt = template.format(names=", ".join(names))
+    listing = class_catalog_text() if style == "catalog" else ", ".join(names)
+    prompt = template.format(names=listing)
     chunks = [crops[i : i + per_request] for i in range(0, len(crops), per_request)]
 
     def one(
@@ -298,6 +312,18 @@ def run_tput(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
     return results
 
 
+def run_catalog(base: str, model: str, effort: str, count: int) -> dict[str, Any]:
+    """Flat class list vs the pipeline's described catalog, per class, on a larger sample."""
+    names, groups, crops = killboy_crops(count)
+    results: dict[str, Any] = {}
+    for style in ("pipeline", "catalog"):
+        res = label_crops(base, model, effort, crops, names, groups, 4, 8, style)
+        res.pop("rows")
+        results[style] = res
+        LOG.info("catalog study %s: %s", style, res)
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, required=True)
@@ -309,34 +335,12 @@ def main() -> None:
     parser.add_argument("--widths", type=int, nargs="+", default=[1, 4, 8])
     parser.add_argument("--crops", type=int, default=40, help="killboy crops to label")
     parser.add_argument("--out", type=Path, help="write results JSON here")
-    parser.add_argument(
-        "--only",
-        choices=[
-            "chat",
-            "batch",
-            "vision",
-            "killboy",
-            "tput",
-            "imgfmt",
-            "cluster",
-            "originals",
-        ],
-        nargs="+",
-    )
+    parser.add_argument("--only", choices=GROUPS, nargs="+")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     base = f"http://127.0.0.1:{args.port}"
-    groups = args.only or [
-        "chat",
-        "batch",
-        "vision",
-        "killboy",
-        "tput",
-        "imgfmt",
-        "cluster",
-        "originals",
-    ]
+    groups = args.only or GROUPS
     results: dict[str, Any] = {
         "model": args.model,
         "effort": args.effort,
@@ -348,6 +352,7 @@ def main() -> None:
         "vision": lambda: run_vision(base, args.model, args.effort, args.images),
         "killboy": lambda: run_killboy(base, args.model, args.effort, args.crops),
         "tput": lambda: run_tput(base, args.model, args.effort, args.crops),
+        "catalog": lambda: run_catalog(base, args.model, args.effort, args.crops),
         "imgfmt": lambda: run_imgfmt(base, args.model, args.effort, args.crops),
         "cluster": lambda: run_cluster(base, args.model, args.effort),
         "originals": lambda: run_originals(base, args.model, args.effort),

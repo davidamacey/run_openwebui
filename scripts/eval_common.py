@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ast
 import base64
+import collections
 import io
 import json
 import re
@@ -262,6 +264,15 @@ def score_tiles(
                     "valid_class": got in groups,
                 }
             )
+    seen: dict[str, list[int]] = collections.defaultdict(lambda: [0, 0])
+    confusions: collections.Counter[tuple[str, str | None]] = collections.Counter()
+    for row in rows:
+        seen[row["truth"]][1] += 1
+        if row["correct"]:
+            seen[row["truth"]][0] += 1
+        else:
+            confusions[(row["truth"], row["model"])] += 1
+    by_class = dict(sorted(seen.items()))
     n = len(rows) or 1
     latencies = sorted(res["seconds"] for _c, res, _a in outputs)
     return {
@@ -282,5 +293,42 @@ def score_tiles(
         "completion_tokens_per_crop": round(
             sum(r["completion_tokens"] for _c, r, _a in outputs) / n
         ),
+        "by_class": by_class,
+        "macro_accuracy": round(
+            sum(c / t for c, t in by_class.values()) / len(by_class), 3
+        ),
+        "top_confusions": [
+            {"truth": t, "model": m, "count": k}
+            for (t, m), k in confusions.most_common(8)
+        ],
         "rows": rows,
     }
+
+
+TRITON_LABELER = Path("/mnt/nvm/repos/triton-api/src/services/killboy/gemma_labeler.py")
+
+
+@lru_cache(maxsize=1)
+def class_catalog_text() -> str:
+    """The labeling pipeline's grouped, described class catalog (its `format_class_catalog`).
+
+    The descriptions are read from the pipeline's source with `ast.literal_eval`; nothing from
+    that repository is imported or executed.
+    """
+    descriptions: dict[str, str] = {}
+    tree = ast.parse(TRITON_LABELER.read_text())
+    for node in tree.body:
+        if (
+            isinstance(node, ast.AnnAssign)
+            and getattr(node.target, "id", "") == "_CLASS_DESCRIPTIONS"
+        ):
+            descriptions = ast.literal_eval(node.value)
+    registry = json.loads((KILLBOY_EXPORT / "class_registry.json").read_text())
+    by_group: dict[str, list[str]] = collections.defaultdict(list)
+    for entry in registry["classes"]:
+        if entry.get("deprecated"):
+            continue
+        name = entry["class_name"]
+        described = f"{name} ({descriptions[name]})" if name in descriptions else name
+        by_group[entry.get("group") or "other"].append(described)
+    return "\n".join(f"{g}: {', '.join(sorted(by_group[g]))}" for g in sorted(by_group))
