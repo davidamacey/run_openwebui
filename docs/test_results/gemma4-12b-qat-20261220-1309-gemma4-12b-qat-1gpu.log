@@ -1,0 +1,127 @@
+13:09:21 starting vllm-gemma4-12b-qat (layer gemma4) on GPU 0
+time="2026-12-20T13:09:21-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-12b-qat Creating 
+ Container vllm-gemma4-12b-qat Created 
+ Container vllm-gemma4-12b-qat Starting 
+ Container vllm-gemma4-12b-qat Started 
+vllm-gemma4-12b-qat
+13:09:24 waiting up to 2400s for health
+13:13:15 healthy after 231s
+(EngineCore pid=357) INFO 12-20 13:10:41 [model_runner.py:486] Model loading took 8.29 GiB memory and 9.640429 seconds
+(EngineCore pid=357) INFO 12-20 13:11:47 [monitor.py:74] [backbone] torch.compile took 56.09 s in total
+(EngineCore pid=357) INFO 12-20 13:13:03 [model_runner.py:1325] Graph capturing finished in 3 secs, took 0.11 GiB
+(EngineCore pid=357) INFO 12-20 13:13:05 [kv_cache_utils.py:1200] GPU KV cache size: 475,815 tokens, Maximum concurrency for 32,768 tokens per request: 14.52x
+0, 44086 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 22859 MiB, 49140 MiB
+13:13:15 smoke test
+== models
+gemma4-12b-qat
+== chat
+{
+  "content": "ready",
+  "reasoning": null,
+  "usage": {
+    "prompt_tokens": 20,
+    "total_tokens": 22,
+    "completion_tokens": 2,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"This bar chart illustrates quarterly sales in units, showing a fluctuating trend across the year. Sales start at 12 units in Q1, rise to 30 in Q2, drop to 21 in Q3, and peak at 45 units in Q4."
+13:13:20 evaluation
+chat/math: passed=True {'reasoning_chars': 562, 'prompt_tokens': 40, 'completion_tokens': 289, 'seconds': 4.25, 'tokens_per_second': 68.0, 'finish': 'stop', 'passed': True, 'detail': 'last number 403.0'}
+chat/train: passed=True {'reasoning_chars': 1228, 'prompt_tokens': 61, 'completion_tokens': 506, 'seconds': 7.4, 'tokens_per_second': 68.4, 'finish': 'stop', 'passed': True, 'detail': 'last number 203.0'}
+chat/seconds: passed=True {'reasoning_chars': 425, 'prompt_tokens': 33, 'completion_tokens': 210, 'seconds': 3.09, 'tokens_per_second': 68.0, 'finish': 'stop', 'passed': True, 'detail': 'last number 12600.0'}
+chat/logic: passed=True {'reasoning_chars': 402, 'prompt_tokens': 45, 'completion_tokens': 128, 'seconds': 1.94, 'tokens_per_second': 66.1, 'finish': 'stop', 'passed': True, 'detail': 'Bob'}
+chat/fact_symbol: passed=True {'reasoning_chars': 261, 'prompt_tokens': 30, 'completion_tokens': 78, 'seconds': 1.16, 'tokens_per_second': 67.5, 'finish': 'stop', 'passed': True, 'detail': 'W'}
+chat/fact_apollo: passed=True {'reasoning_chars': 156, 'prompt_tokens': 35, 'completion_tokens': 60, 'seconds': 0.96, 'tokens_per_second': 62.3, 'finish': 'stop', 'passed': True, 'detail': '1969'}
+chat/fact_capital: passed=True {'reasoning_chars': 172, 'prompt_tokens': 28, 'completion_tokens': 51, 'seconds': 0.76, 'tokens_per_second': 66.9, 'finish': 'stop', 'passed': True, 'detail': 'Canberra'}
+chat/fact_author: passed=True {'reasoning_chars': 269, 'prompt_tokens': 31, 'completion_tokens': 82, 'seconds': 1.21, 'tokens_per_second': 67.7, 'finish': 'stop', 'passed': True, 'detail': 'Austen'}
+chat/json: passed=True {'reasoning_chars': 409, 'prompt_tokens': 51, 'completion_tokens': 163, 'seconds': 2.41, 'tokens_per_second': 67.6, 'finish': 'stop', 'passed': True, 'detail': "{'name': 'Ana Ortiz', 'age': 31}"}
+chat/format: passed=True {'reasoning_chars': 1032, 'prompt_tokens': 37, 'completion_tokens': 274, 'seconds': 4.02, 'tokens_per_second': 68.2, 'finish': 'stop', 'passed': True, 'detail': '3 lines'}
+chat/code_palindrome: passed=True {'reasoning_chars': 1008, 'prompt_tokens': 52, 'completion_tokens': 352, 'seconds': 5.16, 'tokens_per_second': 68.2, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_flatten: passed=True {'reasoning_chars': 1587, 'prompt_tokens': 42, 'completion_tokens': 555, 'seconds': 8.13, 'tokens_per_second': 68.3, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_top_words: passed=True {'reasoning_chars': 2752, 'prompt_tokens': 54, 'completion_tokens': 905, 'seconds': 13.31, 'tokens_per_second': 68.0, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/open_boss429: passed=None {'reasoning_chars': 5144, 'prompt_tokens': 48, 'completion_tokens': 1377, 'seconds': 20.44, 'tokens_per_second': 67.4, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': 'The 1969 Ford Mustang Boss 429 is a legendary muscle car famous for its high-displacement 429-cubic-inch V8 engine. It was specifically engineered as a homologation special to satisfy NASCAR requirements for using the large-block engine in competition. Enthusiasts recognize the car for its aggressive styling, which features prominent hood scoops and unique "Boss" side striping. It remains highly sought after by collectors today due to its limited production run and powerful performance heritage. I am unsure of the precise total number of units manufactured, as different historical records provide slightly different figures.'}
+chat/open_kv: passed=None {'reasoning_chars': 5099, 'prompt_tokens': 40, 'completion_tokens': 1310, 'seconds': 19.47, 'tokens_per_second': 67.3, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': '* **Constant Memory Growth:** Sliding-window layers restrict the KV cache to a fixed number of preceding tokens, preventing memory usage from scaling linearly as the total sequence length increases.\n* **Reduced Aggregate Footprint:** By applying sliding-window attention to the majority of layers and global attention only to a few, the total KV cache becomes a sum of mostly constant window-sized caches rather than a sum of full-sequence caches.\n* **Selective Dependency Management:** This hybrid approach allows the model to maintain long-range context through sparse global layers while offloading the high-frequency local data to a memory-efficient, fixed-size storage format.'}
+chat score: {'passed': 13, 'scored': 13, 'single_stream_tokens_per_second': 67.3}
+batch x1: {'wall_seconds': 4.46, 'completion_tokens': 300, 'aggregate_tokens_per_second': 67.2}
+batch x4: {'wall_seconds': 4.68, 'completion_tokens': 1200, 'aggregate_tokens_per_second': 256.2}
+batch x8: {'wall_seconds': 5.0, 'completion_tokens': 2400, 'aggregate_tokens_per_second': 479.7}
+vision/chart: {'reasoning_chars': 463, 'prompt_tokens': 344, 'completion_tokens': 289, 'seconds': 4.37, 'tokens_per_second': 66.1, 'finish': 'stop', 'seconds_per_image': 4.37, 'passed': True}
+vision/shapes: {'reasoning_chars': 761, 'prompt_tokens': 335, 'completion_tokens': 292, 'seconds': 4.46, 'tokens_per_second': 65.5, 'finish': 'stop', 'seconds_per_image': 4.46, 'passed': True}
+vision/coco: {'image': '000000026097.jpg', 'big_truth': ['car'], 'model': ['car', 'motorcycle', 'truck'], 'recall': 1.0, 'not_annotated': ['motorcycle', 'truck'], 'seconds': 14.11, 'prompt_tokens': 352}
+vision/coco: {'image': '000000029962.jpg', 'big_truth': ['handbag', 'person', 'tie'], 'model': ['person'], 'recall': 0.33, 'not_annotated': [], 'seconds': 7.07, 'prompt_tokens': 346}
+vision/coco: {'image': '000000105252.jpg', 'big_truth': ['car'], 'model': ['car'], 'recall': 1.0, 'not_annotated': [], 'seconds': 7.49, 'prompt_tokens': 352}
+vision/coco: {'image': '000000117644.jpg', 'big_truth': ['truck'], 'model': ['car', 'motorcycle'], 'recall': 0.0, 'not_annotated': [], 'seconds': 11.95, 'prompt_tokens': 346}
+vision/coco: {'image': '000000161434.jpg', 'big_truth': ['bus', 'car'], 'model': ['bus', 'car', 'person', 'truck'], 'recall': 1.0, 'not_annotated': ['truck'], 'seconds': 4.36, 'prompt_tokens': 358}
+vision/coco: {'image': '000000181963.jpg', 'big_truth': ['car', 'dog'], 'model': ['car'], 'recall': 0.5, 'not_annotated': [], 'seconds': 8.5, 'prompt_tokens': 352}
+vision/coco: {'image': '000000188522.jpg', 'big_truth': ['truck'], 'model': ['truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 7.13, 'prompt_tokens': 346}
+vision/coco: {'image': '000000231907.jpg', 'big_truth': ['traffic light'], 'model': ['traffic light', 'truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 12.44, 'prompt_tokens': 356}
+killboy: {'per_request': 4, 'workers': 1, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 260.9, 'crops_per_second': 0.15, 'seconds_per_crop': 6.52, 'request_latency_median': 22.87, 'request_latency_max': 60.98, 'exact_correct': 28, 'exact_accuracy': 0.7, 'group_accuracy': 0.725, 'invalid_class_names': 4, 'prompt_tokens_per_crop': 355, 'completion_tokens_per_crop': 418, 'by_class': {'adventurebike': [4, 4], 'corvette': [1, 3], 'cruiserbike': [4, 4], 'frsbrz86': [2, 4], 'hondacar': [2, 2], 'hyundiacar': [0, 1], 'mopar': [3, 4], 'nissancar': [1, 2], 'pickup': [2, 2], 'sportbike': [3, 4], 'suv': [1, 4], 'touringbike': [1, 2], 'trike': [4, 4]}, 'macro_accuracy': 0.66, 'top_confusions': [{'truth': 'corvette', 'model': 'mopar', 'count': 2}, {'truth': 'suv', 'model': 'nissancar', 'count': 2}, {'truth': 'hyundiacar', 'model': 'veloster', 'count': 1}, {'truth': 'nissancar', 'model': 'subaru', 'count': 1}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 1}, {'truth': 'frsbrz86', 'model': None, 'count': 1}, {'truth': 'mopar', 'model': None, 'count': 1}, {'truth': 'sportbike', 'model': None, 'count': 1}]}
+  img_0449.jpg truth=adventurebike model=adventurebike
+  img_0326.jpg truth=corvette model=mopar
+  img_0247.jpg truth=cruiserbike model=cruiserbike
+  img_0427.jpg truth=frsbrz86 model=frsbrz86
+  img_0464.jpg truth=hondacar model=hondacar
+  img_0338.jpg truth=hyundiacar model=veloster
+  img_0360.jpg truth=mopar model=mopar
+  img_0311.jpg truth=nissancar model=subaru
+  img_0302.jpg truth=pickup model=pickup
+  img_0344.jpg truth=sportbike model=sportbike
+  img_0304.jpg truth=suv model=nissancar
+  img_0257.jpg truth=touringbike model=sportbike
+  img_0285.jpg truth=trike model=trike
+  img_0450.jpg truth=adventurebike model=adventurebike
+  img_0327.jpg truth=corvette model=mopar
+  img_0251.jpg truth=cruiserbike model=cruiserbike
+  img_0428.jpg truth=frsbrz86 model=frsbrz86
+  img_0465.jpg truth=hondacar model=hondacar
+  img_0361.jpg truth=mopar model=mopar
+  img_0332.jpg truth=nissancar model=nissancar
+  img_0303.jpg truth=pickup model=pickup
+  img_0346.jpg truth=sportbike model=sportbike
+  img_0305.jpg truth=suv model=nissancar
+  img_0258.jpg truth=touringbike model=touringbike
+  img_0319.jpg truth=trike model=trike
+  img_0451.jpg truth=adventurebike model=adventurebike
+  img_0329.jpg truth=corvette model=corvette
+  img_0254.jpg truth=cruiserbike model=cruiserbike
+  img_0429.jpg truth=frsbrz86 model=None
+  img_0362.jpg truth=mopar model=None
+  img_0386.jpg truth=sportbike model=None
+  img_0307.jpg truth=suv model=None
+  img_0320.jpg truth=trike model=trike
+  img_0452.jpg truth=adventurebike model=adventurebike
+  img_0262.jpg truth=cruiserbike model=cruiserbike
+  img_0430.jpg truth=frsbrz86 model=fordcar
+  img_0364.jpg truth=mopar model=mopar
+  img_0389.jpg truth=sportbike model=sportbike
+  img_0308.jpg truth=suv model=suv
+  img_0445.jpg truth=trike model=trike
+tput pipeline 4crops x1 in flight: {'per_request': 4, 'workers': 1, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 203.5, 'crops_per_second': 0.2, 'seconds_per_crop': 5.09, 'request_latency_median': 20.14, 'request_latency_max': 41.24, 'exact_correct': 28, 'exact_accuracy': 0.7, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 355, 'completion_tokens_per_crop': 334, 'by_class': {'adventurebike': [3, 4], 'corvette': [1, 3], 'cruiserbike': [4, 4], 'frsbrz86': [2, 4], 'hondacar': [2, 2], 'hyundiacar': [1, 1], 'mopar': [4, 4], 'nissancar': [0, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [1, 4], 'touringbike': [1, 2], 'trike': [3, 4]}, 'macro_accuracy': 0.699, 'top_confusions': [{'truth': 'suv', 'model': 'nissancar', 'count': 3}, {'truth': 'nissancar', 'model': 'subaru', 'count': 2}, {'truth': 'corvette', 'model': 'mopar', 'count': 2}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 1}, {'truth': 'trike', 'model': 'sidecar', 'count': 1}, {'truth': 'adventurebike', 'model': 'touringbike', 'count': 1}, {'truth': 'frsbrz86', 'model': 'subaru', 'count': 1}, {'truth': 'frsbrz86', 'model': 'bronco', 'count': 1}]}
+tput pipeline 4crops x4 in flight: {'per_request': 4, 'workers': 4, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 92.0, 'crops_per_second': 0.43, 'seconds_per_crop': 2.3, 'request_latency_median': 28.74, 'request_latency_max': 47.15, 'exact_correct': 26, 'exact_accuracy': 0.65, 'group_accuracy': 0.725, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 355, 'completion_tokens_per_crop': 408, 'by_class': {'adventurebike': [4, 4], 'corvette': [0, 3], 'cruiserbike': [3, 4], 'frsbrz86': [2, 4], 'hondacar': [2, 2], 'hyundiacar': [0, 1], 'mopar': [4, 4], 'nissancar': [1, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [1, 4], 'touringbike': [1, 2], 'trike': [2, 4]}, 'macro_accuracy': 0.615, 'top_confusions': [{'truth': 'suv', 'model': 'nissancar', 'count': 3}, {'truth': 'frsbrz86', 'model': 'subaru', 'count': 2}, {'truth': 'corvette', 'model': 'mopar', 'count': 2}, {'truth': 'corvette', 'model': 'porsche', 'count': 1}, {'truth': 'cruiserbike', 'model': 'touringbike', 'count': 1}, {'truth': 'hyundiacar', 'model': 'veloster', 'count': 1}, {'truth': 'nissancar', 'model': 'subaru', 'count': 1}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 1}]}
+tput pipeline 4crops x8 in flight: {'per_request': 4, 'workers': 8, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 59.5, 'crops_per_second': 0.67, 'seconds_per_crop': 1.49, 'request_latency_median': 33.48, 'request_latency_max': 59.32, 'exact_correct': 31, 'exact_accuracy': 0.775, 'group_accuracy': 0.85, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 355, 'completion_tokens_per_crop': 418, 'by_class': {'adventurebike': [3, 4], 'corvette': [2, 3], 'cruiserbike': [2, 4], 'frsbrz86': [4, 4], 'hondacar': [2, 2], 'hyundiacar': [1, 1], 'mopar': [4, 4], 'nissancar': [1, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [3, 4], 'touringbike': [0, 2], 'trike': [3, 4]}, 'macro_accuracy': 0.763, 'top_confusions': [{'truth': 'cruiserbike', 'model': 'touringbike', 'count': 2}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 2}, {'truth': 'nissancar', 'model': 'subaru', 'count': 1}, {'truth': 'corvette', 'model': 'mopar', 'count': 1}, {'truth': 'adventurebike', 'model': 'touringbike', 'count': 1}, {'truth': 'suv', 'model': 'nissancar', 'count': 1}, {'truth': 'trike', 'model': 'sidecar', 'count': 1}]}
+tput pipeline 4crops x16 in flight: {'per_request': 4, 'workers': 16, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 32.0, 'crops_per_second': 1.25, 'seconds_per_crop': 0.8, 'request_latency_median': 17.42, 'request_latency_max': 31.73, 'exact_correct': 29, 'exact_accuracy': 0.725, 'group_accuracy': 0.825, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 355, 'completion_tokens_per_crop': 233, 'by_class': {'adventurebike': [3, 4], 'corvette': [0, 3], 'cruiserbike': [4, 4], 'frsbrz86': [4, 4], 'hondacar': [1, 2], 'hyundiacar': [0, 1], 'mopar': [4, 4], 'nissancar': [1, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [2, 4], 'touringbike': [1, 2], 'trike': [3, 4]}, 'macro_accuracy': 0.654, 'top_confusions': [{'truth': 'corvette', 'model': 'mopar', 'count': 2}, {'truth': 'suv', 'model': 'nissancar', 'count': 2}, {'truth': 'corvette', 'model': 'mazdacar', 'count': 1}, {'truth': 'hyundiacar', 'model': 'veloster', 'count': 1}, {'truth': 'nissancar', 'model': 'subaru', 'count': 1}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 1}, {'truth': 'hondacar', 'model': 'acura', 'count': 1}, {'truth': 'adventurebike', 'model': 'touringbike', 'count': 1}]}
+tput pipeline 1crops x16 in flight: {'per_request': 1, 'workers': 16, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 45.1, 'crops_per_second': 0.89, 'seconds_per_crop': 1.13, 'request_latency_median': 14.23, 'request_latency_max': 36.81, 'exact_correct': 25, 'exact_accuracy': 0.625, 'group_accuracy': 0.675, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 619, 'completion_tokens_per_crop': 597, 'by_class': {'adventurebike': [4, 4], 'corvette': [1, 3], 'cruiserbike': [1, 4], 'frsbrz86': [2, 4], 'hondacar': [2, 2], 'hyundiacar': [0, 1], 'mopar': [4, 4], 'nissancar': [2, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [0, 4], 'touringbike': [0, 2], 'trike': [3, 4]}, 'macro_accuracy': 0.603, 'top_confusions': [{'truth': 'suv', 'model': 'nissancar', 'count': 4}, {'truth': 'cruiserbike', 'model': 'touringbike', 'count': 3}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 2}, {'truth': 'corvette', 'model': 'lotus', 'count': 1}, {'truth': 'frsbrz86', 'model': 'scion', 'count': 1}, {'truth': 'hyundiacar', 'model': 'veloster', 'count': 1}, {'truth': 'trike', 'model': 'sidecar', 'count': 1}, {'truth': 'corvette', 'model': 'mopar', 'count': 1}]}
+tput pipeline 8crops x8 in flight: {'per_request': 8, 'workers': 8, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 58.1, 'crops_per_second': 0.69, 'seconds_per_crop': 1.45, 'request_latency_median': 43.5, 'request_latency_max': 57.87, 'exact_correct': 31, 'exact_accuracy': 0.775, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 310, 'completion_tokens_per_crop': 297, 'by_class': {'adventurebike': [3, 4], 'corvette': [2, 3], 'cruiserbike': [2, 4], 'frsbrz86': [4, 4], 'hondacar': [2, 2], 'hyundiacar': [1, 1], 'mopar': [4, 4], 'nissancar': [1, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [2, 4], 'touringbike': [1, 2], 'trike': [3, 4]}, 'macro_accuracy': 0.782, 'top_confusions': [{'truth': 'suv', 'model': 'nissancar', 'count': 2}, {'truth': 'cruiserbike', 'model': 'touringbike', 'count': 1}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 1}, {'truth': 'adventurebike', 'model': 'touringbike', 'count': 1}, {'truth': 'corvette', 'model': 'sportbike', 'count': 1}, {'truth': 'cruiserbike', 'model': 'shelbycobra', 'count': 1}, {'truth': 'nissancar', 'model': 'suv', 'count': 1}, {'truth': 'trike', 'model': 'cruiserbike', 'count': 1}]}
+tput pipeline 16crops x4 in flight: {'per_request': 16, 'workers': 4, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 60.6, 'crops_per_second': 0.66, 'seconds_per_crop': 1.51, 'request_latency_median': 56.54, 'request_latency_max': 60.26, 'exact_correct': 24, 'exact_accuracy': 0.6, 'group_accuracy': 0.65, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 293, 'completion_tokens_per_crop': 220, 'by_class': {'adventurebike': [2, 4], 'corvette': [0, 3], 'cruiserbike': [2, 4], 'frsbrz86': [4, 4], 'hondacar': [1, 2], 'hyundiacar': [1, 1], 'mopar': [4, 4], 'nissancar': [0, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [3, 4], 'touringbike': [0, 2], 'trike': [1, 4]}, 'macro_accuracy': 0.577, 'top_confusions': [{'truth': 'trike', 'model': 'cruiserbike', 'count': 2}, {'truth': 'corvette', 'model': 'mopar', 'count': 1}, {'truth': 'nissancar', 'model': 'pickup', 'count': 1}, {'truth': 'suv', 'model': 'pickup', 'count': 1}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 1}, {'truth': 'adventurebike', 'model': 'sportbike', 'count': 1}, {'truth': 'corvette', 'model': 'sportbike', 'count': 1}, {'truth': 'cruiserbike', 'model': 'mopar', 'count': 1}]}
+tput lean 8crops x8 in flight: {'per_request': 8, 'workers': 8, 'style': 'lean', 'crops': 40, 'wall_seconds': 47.2, 'crops_per_second': 0.85, 'seconds_per_crop': 1.18, 'request_latency_median': 33.65, 'request_latency_max': 46.95, 'exact_correct': 34, 'exact_accuracy': 0.85, 'group_accuracy': 0.9, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 310, 'completion_tokens_per_crop': 227, 'by_class': {'adventurebike': [4, 4], 'corvette': [3, 3], 'cruiserbike': [4, 4], 'frsbrz86': [4, 4], 'hondacar': [2, 2], 'hyundiacar': [0, 1], 'mopar': [4, 4], 'nissancar': [0, 2], 'pickup': [2, 2], 'sportbike': [4, 4], 'suv': [3, 4], 'touringbike': [0, 2], 'trike': [4, 4]}, 'macro_accuracy': 0.75, 'top_confusions': [{'truth': 'touringbike', 'model': 'sportbike', 'count': 2}, {'truth': 'hyundiacar', 'model': 'veloster', 'count': 1}, {'truth': 'nissancar', 'model': 'subaru', 'count': 1}, {'truth': 'nissancar', 'model': 'pickup', 'count': 1}, {'truth': 'suv', 'model': 'pickup', 'count': 1}]}
+tput lean 16crops x4 in flight: {'per_request': 16, 'workers': 4, 'style': 'lean', 'crops': 40, 'wall_seconds': 52.2, 'crops_per_second': 0.77, 'seconds_per_crop': 1.3, 'request_latency_median': 42.67, 'request_latency_max': 51.99, 'exact_correct': 23, 'exact_accuracy': 0.575, 'group_accuracy': 0.675, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 293, 'completion_tokens_per_crop': 181, 'by_class': {'adventurebike': [2, 4], 'corvette': [0, 3], 'cruiserbike': [3, 4], 'frsbrz86': [4, 4], 'hondacar': [2, 2], 'hyundiacar': [1, 1], 'mopar': [4, 4], 'nissancar': [2, 2], 'pickup': [1, 2], 'sportbike': [3, 4], 'suv': [0, 4], 'touringbike': [0, 2], 'trike': [1, 4]}, 'macro_accuracy': 0.596, 'top_confusions': [{'truth': 'suv', 'model': 'nissancar', 'count': 4}, {'truth': 'touringbike', 'model': 'sportbike', 'count': 2}, {'truth': 'trike', 'model': 'canam', 'count': 2}, {'truth': 'corvette', 'model': 'oldcar', 'count': 1}, {'truth': 'sportbike', 'model': 'motardbike', 'count': 1}, {'truth': 'adventurebike', 'model': 'sidecar', 'count': 1}, {'truth': 'corvette', 'model': 'adventurebike', 'count': 1}, {'truth': 'cruiserbike', 'model': 'oldcar', 'count': 1}]}
+tput lean 16crops x8 in flight: {'per_request': 16, 'workers': 8, 'style': 'lean', 'crops': 40, 'wall_seconds': 51.2, 'crops_per_second': 0.78, 'seconds_per_crop': 1.28, 'request_latency_median': 29.82, 'request_latency_max': 50.83, 'exact_correct': 28, 'exact_accuracy': 0.7, 'group_accuracy': 0.725, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 293, 'completion_tokens_per_crop': 167, 'by_class': {'adventurebike': [3, 4], 'corvette': [1, 3], 'cruiserbike': [3, 4], 'frsbrz86': [4, 4], 'hondacar': [1, 2], 'hyundiacar': [1, 1], 'mopar': [4, 4], 'nissancar': [1, 2], 'pickup': [1, 2], 'sportbike': [3, 4], 'suv': [3, 4], 'touringbike': [0, 2], 'trike': [3, 4]}, 'macro_accuracy': 0.66, 'top_confusions': [{'truth': 'corvette', 'model': 'lotus', 'count': 1}, {'truth': 'pickup', 'model': 'sportbike', 'count': 1}, {'truth': 'sportbike', 'model': 'nissancar', 'count': 1}, {'truth': 'suv', 'model': 'trike', 'count': 1}, {'truth': 'touringbike', 'model': 'adventurebike', 'count': 1}, {'truth': 'trike', 'model': 'lotus', 'count': 1}, {'truth': 'adventurebike', 'model': 'cruiserbike', 'count': 1}, {'truth': 'corvette', 'model': 'nissancar', 'count': 1}]}
+saved docs/test_results/gemma4-12b-qat-20261220-1309-gemma4-12b-qat-1gpu.json
+13:32:33 results saved to docs/test_results/gemma4-12b-qat-20261220-1309-gemma4-12b-qat-1gpu.json
+13:32:33 container log saved to docs/test_results/gemma4-12b-qat-20261220-1309-gemma4-12b-qat-1gpu.container.log
+13:32:33 teardown: stopping vllm-gemma4-12b-qat
+time="2026-12-20T13:32:33-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-12b-qat Stopping 
+ Container vllm-gemma4-12b-qat Stopped 
+time="2026-12-20T13:32:36-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-gemma4-12b-qat
+ Container vllm-gemma4-12b-qat Removing 
+ Container vllm-gemma4-12b-qat Removed 
+13:32:36 GPUs 0 are free

@@ -2,6 +2,8 @@
 
 | Stage | Data | Start | KV tokens | Chat | 1-stream tok/s | Batch 1/4/8 tok/s | Chart | Shapes | COCO recall | Killboy exact (4/req, sequential) |
 |---|---|---|---|---|---|---|---|---|---|---|
+| gemma4-12b-qat-1gpu | clipped-v2 | 231 s | 475,815 | 13/13 | 67.3 | 67/256/480 | pass | pass | 0.729 | 28/40 (70%) |
+| gemma4-31b-qat-1gpu | clipped-v2 | 241 s | 103,190 | 13/13 | 31.5 | 32/120/224 | pass | pass | 0.854 | 33/40 (82%) |
 | llama-inkling-np4 | clipped-v2 | 10 s | n/a | 13/13 | 71.9 | 79/116/166 | pass | pass | 0.854 | 29/40 (72%) |
 | llama-inkling-np8 | clipped-v2 | 10 s | n/a | 13/13 | 73.2 | 80/123/156 | pass | pass | 0.854 | 27/40 (68%) |
 | glimmer-bf16-tp2-drafter | v1-padded | 232 s | 205,315 | 13/13 | 84.4 | 96/193/315 | pass | pass | 0.854 | 36/40 (90%) |
@@ -35,6 +37,8 @@ Config `NcropsxM` = N crops per request, M requests in flight; `4crops_x1` is th
 
 | Stage | 4crops_x1 | 4crops_x4 | 4crops_x8 | 4crops_x16 | 1crops_x16 | 8crops_x8 | 16crops_x4 | lean_8crops_x8 | lean_16crops_x4 | lean_16crops_x8 |
 |---|---|---|---|---|---|---|---|---|---|---|
+| gemma4-12b-qat-1gpu | 0.2 /s (70%) | 0.43 /s (65%) | 0.67 /s (78%) | 1.25 /s (72%) | 0.89 /s (62%) | 0.69 /s (78%) | 0.66 /s (60%) | 0.85 /s (85%) | 0.77 /s (57%) | 0.78 /s (70%) |
+| gemma4-31b-qat-1gpu | 0.22 /s (85%) | 0.95 /s (85%) | 1.37 /s (82%) | 1.53 /s (82%) | 0.63 /s (80%) | 0.62 /s (82%) | 0.64 /s (85%) | 1.09 /s (88%) | 0.97 /s (62%) | 1.01 /s (90%) |
 | llama-inkling-np4 | 0.45 /s (60%) | 0.9 /s (70%) | 0.82 /s (68%) | 0.95 /s (78%) | 0.49 /s (68%) | 0.79 /s (68%) | 0.87 /s (68%) | 0.72 /s (62%) | 1.35 /s (75%) | 1.15 /s (62%) |
 | llama-inkling-np8 | 0.45 /s (68%) | 0.37 /s (78%) | 0.67 /s (70%) | 0.84 /s (80%) | 0.59 /s (62%) | 0.84 /s (62%) | 0.3 /s (78%) | 0.55 /s (68%) | 0.35 /s (57%) | 0.47 /s (78%) |
 | glimmer-bf16-tp2-drafter | 1.38 /s (90%) | 3.62 /s (92%) | 5.0 /s (90%) | 4.89 /s (88%) | 2.14 /s (80%) | 4.9 /s (90%) | 5.65 /s (88%) | n/a | n/a | n/a |
@@ -197,6 +201,34 @@ Config `NcropsxM` = N crops per request, M requests in flight; `4crops_x1` is th
 | llama-glimmer-labels | described catalog | 156 | 41% | 81% | 15/99 | 269 | cruiserbike->touringbike: 84; suv->nissancar: 5; adventurebike->touringbike: 1 |
 
 ## Unscored answers and failed items
+
+### gemma4-12b-qat-1gpu
+
+Failed graded items: none
+
+**open_boss429** (unscored):
+
+> The 1969 Ford Mustang Boss 429 is a legendary muscle car famous for its high-displacement 429-cubic-inch V8 engine. It was specifically engineered as a homologation special to satisfy NASCAR requirements for using the large-block engine in competition. Enthusiasts recognize the car for its aggressive styling, which features prominent hood scoops and unique "Boss" side striping. It remains highly sought after by collectors today due to its limited production run and powerful performance heritage. I am unsure of the precise total number of units manufactured, as different historical records provide slightly different figures.
+
+**open_kv** (unscored):
+
+> * **Constant Memory Growth:** Sliding-window layers restrict the KV cache to a fixed number of preceding tokens, preventing memory usage from scaling linearly as the total sequence length increases.
+* **Reduced Aggregate Footprint:** By applying sliding-window attention to the majority of layers and global attention only to a few, the total KV cache becomes a sum of mostly constant window-sized caches rather than a sum of full-sequence caches.
+* **Selective Dependency Management:** This hybrid approach allows the model to maintain long-range context through sparse global layers while offloading the high-frequency local data to a memory-efficient, fixed-size storage format.
+
+### gemma4-31b-qat-1gpu
+
+Failed graded items: none
+
+**open_boss429** (unscored):
+
+> The 1969 Ford Mustang Boss 429 is primarily known as a homologation special built to qualify Ford for NASCAR stock car racing. It is famous for featuring a massive 429 cubic inch V8 engine that required significant modifications to the car's front suspension and fenders. This vehicle is highly sought after by collectors today because of its extreme rarity. It represents a peak era of the American muscle car movement, combining immense power with classic styling. I am unsure of the precise total number of these cars manufactured in 1969.
+
+**open_kv** (unscored):
+
+> * **Capped Cache Size:** Sliding-window attention limits the KV cache to a fixed window size ($W$) per layer, preventing the memory footprint from growing linearly with the total sequence length ($L$).
+* **Selective Storage:** By restricting full-sequence (global) attention to only a few layers, the model avoids the massive memory overhead of storing the entire history for every single layer in the network.
+* **Layered Receptive Field:** Stacking sliding-window layers allows the model to propagate information from distant tokens through successive layers, achieving a large effective receptive field without requiring a full global cache in every layer.
 
 ### llama-inkling-np4
 
