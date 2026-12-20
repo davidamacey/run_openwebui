@@ -51,3 +51,21 @@ non-Claude models is unsupported, and web search and some beta fields break. Not
 
 Tool-call reliability per model (`SMOKE_TOOLS=1 scripts/smoke_test.sh` first), whether reasoning text from the vLLM parsers shows correctly, and how
 long a session can run before compaction hurts. Results go in `docs/glimmer_inkling_notes.md` and here.
+
+## Bake-off status and how to resume (2026-12-20)
+
+Done: Glimmer INT4 build (record `docs/agent_runs/glimmer-20261220-1332/`), Gemma 31B attempt 1 (stuck loop, `...-attempt1-stuck-loop`). Paused by OpenTranscribe's
+exclusive window on GPUs 1 and 2 (they post an end note by relay; the runner also stops itself on relay mail, a STOP file `.claude/tmp/STOP`, or a repeated-call loop).
+
+Resume, one model at a time on GPU 0, after the end note and with `nvidia-smi` showing the GPUs free:
+
+```
+scripts/run_agent_build.sh gemma31b gemma4-31b/gemma4-31b-qat gemma4 vllm-gemma4-31b-qat 8020 gemma4-31b-qat 0 3
+scripts/run_agent_build.sh qwen38 qwen38/qwen38-27b-fp8 qwen vllm-qwen38-fp8 8019 qwen38-27b-fp8 0 3
+GLIMMER_GPTQ_MAX_LEN=131072 scripts/run_agent_build.sh glimmer glimmer-gptq/muse-glimmer-gptq glimmer-gptq+glimmer-gptq-draft vllm-glimmer-gptq 8018 muse-glimmer-gptq 0 3
+```
+
+A rerun needs a clean repo: `git -C /mnt/nvm/repos/labboard-<tag> reset --hard base && git clean -fd` (the first Glimmer repo already holds that run's commits: tag it
+`run1` and reset, or clone it to `labboard-glimmer2`). Each run writes `docs/agent_runs/<tag>-<stamp>/` (events, tokens, churn, gates on a fresh clone, screenshot). The agent
+leaves a stack running under the default compose project name; `labboard_gates.sh` and the runner clear it. The Glimmer app from run 1 can be started with
+`cd /mnt/nvm/repos/labboard-glimmer && COMPOSE_PROJECT_NAME=labboard-glimmer docker compose up -d` (API docs at http://127.0.0.1:18100/docs; its frontend shows the nginx default page, the known bug).
