@@ -4,6 +4,7 @@
 # vllm/vllm-openai:qwen38 - set VLLM_QWEN38_FP8_IMAGE to it if the Glimmer image's transformers is too old).
 # Qwen4-35B-A3B is archived but has no layer: its recipe needs a 4-bit-float KV cache and indexer built for Blackwell/Hopper.
 # GPU 0 only; cannot run beside the other GPU 0 layers.
+# Defaults are for coding agents: 131072 context, 4 parallel sequences, 16k prefill chunks (the model tests ran at 32768 and 16: override with VLLM_QWEN38_FP8_MAX_LEN and _MAX_SEQS).
 services:
   vllm-qwen38-fp8:
     image: ${VLLM_QWEN38_FP8_IMAGE:-vllm/vllm-openai:muse-glimmer-15-x86_64-cu130}
@@ -28,9 +29,10 @@ services:
       /models/qwen3.8-27b-fp8/c3a462cc3d38cf351f3b26cbd763469eeb74ef81
       --served-model-name qwen38-27b-fp8
       --tensor-parallel-size 1
-      --max-model-len ${VLLM_QWEN38_FP8_MAX_LEN:-32768}
+      --max-model-len ${VLLM_QWEN38_FP8_MAX_LEN:-131072}
       --gpu-memory-utilization ${VLLM_QWEN38_FP8_GPU_UTIL:-0.92}
-      --max-num-seqs ${VLLM_QWEN38_FP8_MAX_SEQS:-16}
+      --max-num-seqs ${VLLM_QWEN38_FP8_MAX_SEQS:-4}
+      --max-num-batched-tokens ${VLLM_QWEN38_FP8_BATCHED:-16384}
       --enable-auto-tool-choice
       --tool-call-parser qwen3_coder
       --reasoning-parser qwen3

@@ -89,7 +89,7 @@
         }
       }
     },
-    // Qwen3.8-27B official FP8, one A6000 (vLLM, port 8019, 32768 context by default: raise the layer max length for agents).
+    // Qwen3.8-27B official FP8, one A6000 (vLLM, port 8019, 131072 context).
     "qwen38": {
       "name": "Qwen3.8-27B FP8 (vLLM, GPU 0)",
       "package": "@opencode/ai/providers/openai-compatible",
@@ -100,11 +100,12 @@
         "qwen38-27b-fp8": {
           "name": "Qwen3.8 27B FP8",
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
-          "limit": { "context": 32768, "output": 8192 }
+          "limit": { "context": 131072, "output": 16384 }
         }
       }
     },
-    // Gemma 4 QAT W4A16, one A6000 each (vLLM, ports 8020 and 8021). Community reports malformed tool calls over long contexts.
+    // Gemma 4 QAT W4A16, one A6000 each (vLLM, ports 8020 and 8021; 98304 and 131072 context). `limit.context` MUST equal the server's max-model-len: OpenCode's own prompt is ~19k tokens,
+    // so a 32768 limit made it compact the conversation on every step (the Gemma loop, suspected). Community reports malformed tool calls over long contexts.
     "gemma4-31b": {
       "name": "Gemma 4 31B QAT (vLLM, GPU 0)",
       "package": "@opencode/ai/providers/openai-compatible",
@@ -115,7 +116,7 @@
         "gemma4-31b-qat": {
           "name": "Gemma 4 31B QAT",
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
-          "limit": { "context": 32768, "output": 8192 }
+          "limit": { "context": 98304, "output": 16384 }
         }
       }
     },
@@ -129,7 +130,7 @@
         "gemma4-12b-qat": {
           "name": "Gemma 4 12B QAT",
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
-          "limit": { "context": 32768, "output": 8192 }
+          "limit": { "context": 131072, "output": 16384 }
         }
       }
     }
