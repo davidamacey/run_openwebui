@@ -1,0 +1,8 @@
+05:30:26 starting vllm-glimmer-fp8 (layer glimmer-fp8) on GPU 0
+time="2026-12-20T05:30:26-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer-fp8 Creating 
+ Container vllm-glimmer-fp8 Created 
+ Container vllm-glimmer-fp8 Starting 
+ Container vllm-glimmer-fp8 Started 
+vllm-glimmer-fp8
+05:30:28 waiting up to 2400s for health

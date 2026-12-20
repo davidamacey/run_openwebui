@@ -95,7 +95,8 @@ differences under about 5 points are noise):
 - Vision: bar chart and shapes images answered exactly (values, highest bar, colors, counts, text). COCO photos: about 0.85 recall
   of large annotated objects (COCO annotations miss small objects, so counts are not scored).
 - Killboy 81-class labeling (the labeling pipeline's own prompt, 4 crops per request): 36/40 (90%) on BF16 and FP8.
-  Errors are near-neighbour classes (cruiserbike vs touringbike, suv vs nissancar).
+  Errors are near-neighbour classes (cruiserbike vs touringbike, suv vs nissancar). On all 156 labeled boxes (63% cruiserbike) accuracy
+  is about 45%, so the 90% above is on a class-balanced sample and overstates the model on the real class mix.
 - Decoding is memory-bandwidth-bound: without the drafter both BF16 on two cards and FP8 on one card give about 22 tokens/s for
   a single stream (weights / memory bandwidth); the DFlash drafter raises it to 84-96 tokens/s.
 - **Removing the drafter for "throughput" made things slower**: 3.2 vs 4.9 crops/s at 16 requests in flight, and 114 vs 315
@@ -118,18 +119,30 @@ differences under about 5 points are noise):
 Time is dominated by decoding the answer. Each crop costs about 178 prompt tokens and 50 generated tokens at 4 per request, and
 550 prompt tokens at 1 per request, because the 81-class list is re-sent every time.
 
-### Crop size and contact sheets (llama.cpp Glimmer INT4, one card; high-sample run on BF16 **pending**)
+### Crop size and contact sheets
 
-- **Size**: accuracy plateaus from 224 px up (88-92%); 112 px loses about 8-10 points. Larger crops cost more and gain nothing
-  measurable: tokens per crop 117 at 224 px, 185 at 336, 280 at 448, 552 at 672, 933 at 896, and throughput falls from 2.7 to
-  0.7 crops/s. Crops cut from the 20 MP originals did no better than crops from the 1280 px export at the same size.
-- **Contact sheets** are not cheaper (a crop costs the same tokens in a sheet) and score worse than separate images at the same
-  cell size: 3x3 sheet of 224 px cells 78%, 4x4 80%, 2x2 88%, against 90% for separate crops. Only a 3x3 sheet of 448 px cells
-  matched (92%), at more tokens than separate 224 px crops.
-- **One answer per cluster** (7 true classes, up to 8 crops each): 5/7 right as separate images and as one sheet; the misses are
-  the same near-neighbour confusions as per-crop answers, so they come from the class definitions, not the format. Very small n.
-- **20 MP originals**: sending the original file costs about 4,541 prompt tokens and 11.6 s; resizing the long side to 1568 px
-  gives the same answers (6/6) in 4.9 s with 24x less to upload; 1024 px 5/6 in 2.4 s; 768 px 4/6.
+Two runs, and the second corrects the first.
+
+- **First run (40 crops, balanced over 13 classes, llama.cpp INT4):** 112 px crops scored 80% against 88-92% for 224 px and up. That
+  gap is **not real**: it did not survive the larger run.
+- **Second run (all 156 labeled boxes, BF16 on two cards):** exact accuracy was 44-47% for every crop size from 112 to 896 px and
+  for crops cut from the 20 MP originals as well as from the 1280 px export (95% intervals of about +-8 points, all overlapping).
+  So **no crop size effect is detectable**; the cost is not in doubt, though: tokens per crop 78 (112 px), 117 (224), 182 (336),
+  274 (448), 537 (672), 904 (896), and throughput 7.3 down to 1.5 crops/s.
+- **Why 45%, not 90%:** the 156 boxes are 63% one class (cruiserbike, 99 boxes). The 40-crop sample spread evenly over 13 classes
+  and so hid how weak that class is. Accuracy on the large sample is mostly cruiserbike recall (section 6.1 below, pending).
+- **Contact sheets** are not cheaper per crop and score a little lower than separate images at the same cell size (38-44% against
+  45-47%), without clearing the noise. Use separate images.
+- **One answer per cluster** (7 classes, up to 8 crops each, 40-crop run): 5/7 right as separate images and as one sheet; the same
+  near-neighbour confusions as per-crop answers. Very small n.
+- **20 MP originals** (6 photos, llama.cpp): the original file costs about 4,541 prompt tokens and 11.6 s; resizing the long side to
+  1568 px gave the same answers (6/6) in 4.9 s with 24x less to upload; 1024 px 5/6 in 2.4 s; 768 px 4/6. Small n.
+
+### 6.1 Class list: flat names vs the pipeline's described catalog
+
+**Pending** (stages `glimmer-bf16-tp2-labels`, `llama-glimmer-labels`): per-class accuracy, balanced accuracy and the top confusions
+with the pipeline's flat class list (what the eval sends today) against its grouped catalog with a description per class. This is the
+most likely lever for the weak class, far larger than image size.
 
 ## 7. Capabilities and limitations seen so far
 

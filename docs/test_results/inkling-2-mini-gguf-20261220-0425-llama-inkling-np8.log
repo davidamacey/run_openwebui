@@ -1,0 +1,147 @@
+04:25:35 starting llama-inkling (layer gguf) on GPU 0
+time="2026-12-20T04:25:36-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-inkling Creating 
+ Container llama-inkling Created 
+ Container llama-inkling Starting 
+ Container llama-inkling Started 
+llama-inkling
+04:25:38 waiting up to 2400s for health
+04:25:48 healthy after 10s
+0, 23342 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+04:25:48 smoke test
+== models
+inkling-2-mini-gguf
+== chat
+{
+  "content": "ready",
+  "reasoning": "The user asked to reply with the single word \"ready\". This is straightforward. Need to ensure final is exactly single word \"ready\" with no extra punctuation? They said single word. So final should be \"ready\". No need to mention anything. Ensure not adding period. Done.",
+  "usage": {
+    "completion_tokens": 68,
+    "prompt_tokens": 22,
+    "total_tokens": 90,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"The chart titled “Quarterly Sales (units)” shows four bars labeled Q1, Q2, Q3, and Q4 with values 12, 30, 21, and 45, respectively. The Q4 bar is purple and the tallest, while a red circle appears above the upper-right area."
+04:25:53 evaluation
+chat/math: passed=True {'reasoning_chars': 153, 'prompt_tokens': 34, 'completion_tokens': 75, 'seconds': 1.14, 'tokens_per_second': 65.6, 'finish': 'stop', 'passed': True, 'detail': 'last number 403.0'}
+chat/train: passed=True {'reasoning_chars': 282, 'prompt_tokens': 56, 'completion_tokens': 142, 'seconds': 1.8, 'tokens_per_second': 78.8, 'finish': 'stop', 'passed': True, 'detail': 'last number 203.0'}
+chat/seconds: passed=True {'reasoning_chars': 156, 'prompt_tokens': 32, 'completion_tokens': 74, 'seconds': 1.01, 'tokens_per_second': 73.0, 'finish': 'stop', 'passed': True, 'detail': 'last number 12600.0'}
+chat/logic: passed=True {'reasoning_chars': 184, 'prompt_tokens': 45, 'completion_tokens': 54, 'seconds': 0.78, 'tokens_per_second': 69.1, 'finish': 'stop', 'passed': True, 'detail': 'Bob'}
+chat/fact_symbol: passed=True {'reasoning_chars': 146, 'prompt_tokens': 30, 'completion_tokens': 44, 'seconds': 0.68, 'tokens_per_second': 65.1, 'finish': 'stop', 'passed': True, 'detail': 'W'}
+chat/fact_apollo: passed=True {'reasoning_chars': 163, 'prompt_tokens': 33, 'completion_tokens': 56, 'seconds': 0.79, 'tokens_per_second': 70.8, 'finish': 'stop', 'passed': True, 'detail': '1969'}
+chat/fact_capital: passed=True {'reasoning_chars': 172, 'prompt_tokens': 27, 'completion_tokens': 45, 'seconds': 0.67, 'tokens_per_second': 67.4, 'finish': 'stop', 'passed': True, 'detail': 'Canberra'}
+chat/fact_author: passed=True {'reasoning_chars': 128, 'prompt_tokens': 33, 'completion_tokens': 43, 'seconds': 0.64, 'tokens_per_second': 66.7, 'finish': 'stop', 'passed': True, 'detail': 'Austen'}
+chat/json: passed=True {'reasoning_chars': 219, 'prompt_tokens': 52, 'completion_tokens': 85, 'seconds': 1.14, 'tokens_per_second': 74.6, 'finish': 'stop', 'passed': True, 'detail': "{'name': 'Ana Ortiz', 'age': 31}"}
+chat/format: passed=True {'reasoning_chars': 528, 'prompt_tokens': 39, 'completion_tokens': 177, 'seconds': 2.2, 'tokens_per_second': 80.6, 'finish': 'stop', 'passed': True, 'detail': '3 lines'}
+chat/code_palindrome: passed=True {'reasoning_chars': 340, 'prompt_tokens': 56, 'completion_tokens': 136, 'seconds': 1.75, 'tokens_per_second': 77.6, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_flatten: passed=True {'reasoning_chars': 621, 'prompt_tokens': 43, 'completion_tokens': 219, 'seconds': 2.72, 'tokens_per_second': 80.7, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_top_words: passed=True {'reasoning_chars': 679, 'prompt_tokens': 58, 'completion_tokens': 296, 'seconds': 3.65, 'tokens_per_second': 81.1, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/open_boss429: passed=None {'reasoning_chars': 1713, 'prompt_tokens': 47, 'completion_tokens': 599, 'seconds': 7.23, 'tokens_per_second': 82.8, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': 'It is known as the high-performance Mustang variant from 1969, associated with street/strip performance rather than everyday touring. Under its hood it used Ford’s large 429 ci V8, giving it a reputation for serious acceleration and an aggressive, race-inspired image. It was a limited Boss-badged model, helping make it distinctive among Mustangs and highly collectible today. Exact peak horsepower and exact production/serial count are details I am unsure of, so I won’t state precise figures. Broadly, it is remembered as one of the iconic, fastest-feeling 1969 Mustangs rather than a mainstream trim level.'}
+chat/open_kv: passed=None {'reasoning_chars': 776, 'prompt_tokens': 39, 'completion_tokens': 263, 'seconds': 3.31, 'tokens_per_second': 79.4, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': '- Sliding-window layers only need to store keys/values for recent tokens, so their cache is bounded by the window size rather than full sequence length.\n- Global layers are kept infrequent, so only a small fraction of layers retain full-context KV entries.\n- Combined, memory scales roughly like “many local caches + few global caches,” instead of every layer caching the entire long context.'}
+chat score: {'passed': 13, 'scored': 13, 'single_stream_tokens_per_second': 73.2}
+batch x1: {'wall_seconds': 3.33, 'completion_tokens': 267, 'aggregate_tokens_per_second': 80.3}
+batch x4: {'wall_seconds': 8.87, 'completion_tokens': 1091, 'aggregate_tokens_per_second': 123.0}
+batch x8: {'wall_seconds': 14.35, 'completion_tokens': 2239, 'aggregate_tokens_per_second': 156.0}
+vision/chart: {'reasoning_chars': 173, 'prompt_tokens': 342, 'completion_tokens': 132, 'seconds': 2.26, 'tokens_per_second': 58.5, 'finish': 'stop', 'seconds_per_image': 2.26, 'passed': True}
+vision/shapes: {'reasoning_chars': 185, 'prompt_tokens': 327, 'completion_tokens': 101, 'seconds': 1.61, 'tokens_per_second': 62.8, 'finish': 'stop', 'seconds_per_image': 1.61, 'passed': True}
+vision/coco: {'image': '000000026097.jpg', 'big_truth': ['car'], 'model': ['bicycle', 'car', 'person', 'traffic light'], 'recall': 1.0, 'not_annotated': ['person'], 'seconds': 4.85, 'prompt_tokens': 284}
+vision/coco: {'image': '000000029962.jpg', 'big_truth': ['handbag', 'person', 'tie'], 'model': ['bus', 'car', 'person'], 'recall': 0.33, 'not_annotated': ['bus'], 'seconds': 4.16, 'prompt_tokens': 268}
+vision/coco: {'image': '000000105252.jpg', 'big_truth': ['car'], 'model': ['car'], 'recall': 1.0, 'not_annotated': [], 'seconds': 3.29, 'prompt_tokens': 284}
+vision/coco: {'image': '000000117644.jpg', 'big_truth': ['truck'], 'model': ['car', 'motorcycle', 'person', 'truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 3.5, 'prompt_tokens': 268}
+vision/coco: {'image': '000000161434.jpg', 'big_truth': ['bus', 'car'], 'model': ['bus', 'car', 'person'], 'recall': 1.0, 'not_annotated': [], 'seconds': 3.07, 'prompt_tokens': 332}
+vision/coco: {'image': '000000181963.jpg', 'big_truth': ['car', 'dog'], 'model': ['car'], 'recall': 0.5, 'not_annotated': [], 'seconds': 1.79, 'prompt_tokens': 284}
+vision/coco: {'image': '000000188522.jpg', 'big_truth': ['truck'], 'model': ['truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 3.09, 'prompt_tokens': 268}
+vision/coco: {'image': '000000231907.jpg', 'big_truth': ['traffic light'], 'model': ['bus', 'person', 'traffic light'], 'recall': 1.0, 'not_annotated': ['bus'], 'seconds': 4.5, 'prompt_tokens': 300}
+killboy: {'per_request': 4, 'workers': 1, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 88.2, 'crops_per_second': 0.45, 'seconds_per_crop': 2.2, 'request_latency_median': 9.22, 'request_latency_max': 14.78, 'exact_correct': 27, 'exact_accuracy': 0.675, 'group_accuracy': 0.75, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 133, 'completion_tokens_per_crop': 161}
+  img_0449.jpg truth=adventurebike model=touringbike
+  img_0326.jpg truth=corvette model=corvette
+  img_0247.jpg truth=cruiserbike model=touringbike
+  img_0427.jpg truth=frsbrz86 model=frsbrz86
+  img_0464.jpg truth=hondacar model=supra
+  img_0338.jpg truth=hyundiacar model=hyundiacar
+  img_0360.jpg truth=mopar model=mopar
+  img_0311.jpg truth=nissancar model=suv
+  img_0302.jpg truth=pickup model=pickup
+  img_0344.jpg truth=sportbike model=sportbike
+  img_0304.jpg truth=suv model=suv
+  img_0257.jpg truth=touringbike model=sportbike
+  img_0285.jpg truth=trike model=trike
+  img_0450.jpg truth=adventurebike model=touringbike
+  img_0327.jpg truth=corvette model=corvette
+  img_0251.jpg truth=cruiserbike model=sidecar
+  img_0428.jpg truth=frsbrz86 model=frsbrz86
+  img_0465.jpg truth=hondacar model=oldcar
+  img_0361.jpg truth=mopar model=mopar
+  img_0332.jpg truth=nissancar model=suv
+  img_0303.jpg truth=pickup model=pickup
+  img_0346.jpg truth=sportbike model=sportbike
+  img_0305.jpg truth=suv model=suv
+  img_0258.jpg truth=touringbike model=sportbike
+  img_0319.jpg truth=trike model=trike
+  img_0451.jpg truth=adventurebike model=adventurebike
+  img_0329.jpg truth=corvette model=corvette
+  img_0254.jpg truth=cruiserbike model=cruiserbike
+  img_0429.jpg truth=frsbrz86 model=frsbrz86
+  img_0362.jpg truth=mopar model=camaro
+  img_0386.jpg truth=sportbike model=sportbike
+  img_0307.jpg truth=suv model=suv
+  img_0320.jpg truth=trike model=trike
+  img_0452.jpg truth=adventurebike model=adventurebike
+  img_0262.jpg truth=cruiserbike model=touringbike
+  img_0430.jpg truth=frsbrz86 model=frsbrz86
+  img_0364.jpg truth=mopar model=mopar
+  img_0389.jpg truth=sportbike model=sportbike
+  img_0308.jpg truth=suv model=nissancar
+  img_0445.jpg truth=trike model=trike
+tput pipeline 4crops x1 in flight: {'per_request': 4, 'workers': 1, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 89.8, 'crops_per_second': 0.45, 'seconds_per_crop': 2.24, 'request_latency_median': 8.56, 'request_latency_max': 12.82, 'exact_correct': 27, 'exact_accuracy': 0.675, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 133, 'completion_tokens_per_crop': 172}
+tput pipeline 4crops x4 in flight: {'per_request': 4, 'workers': 4, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 109.1, 'crops_per_second': 0.37, 'seconds_per_crop': 2.73, 'request_latency_median': 41.67, 'request_latency_max': 49.39, 'exact_correct': 31, 'exact_accuracy': 0.775, 'group_accuracy': 0.85, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 133, 'completion_tokens_per_crop': 152}
+tput pipeline 4crops x8 in flight: {'per_request': 4, 'workers': 8, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 60.1, 'crops_per_second': 0.67, 'seconds_per_crop': 1.5, 'request_latency_median': 40.16, 'request_latency_max': 58.54, 'exact_correct': 28, 'exact_accuracy': 0.7, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 133, 'completion_tokens_per_crop': 152}
+tput pipeline 4crops x16 in flight: {'per_request': 4, 'workers': 16, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 47.8, 'crops_per_second': 0.84, 'seconds_per_crop': 1.19, 'request_latency_median': 27.42, 'request_latency_max': 47.5, 'exact_correct': 32, 'exact_accuracy': 0.8, 'group_accuracy': 0.85, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 133, 'completion_tokens_per_crop': 147}
+tput pipeline 1crops x16 in flight: {'per_request': 1, 'workers': 16, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 68.2, 'crops_per_second': 0.59, 'seconds_per_crop': 1.7, 'request_latency_median': 21.51, 'request_latency_max': 42.57, 'exact_correct': 25, 'exact_accuracy': 0.625, 'group_accuracy': 0.775, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 427, 'completion_tokens_per_crop': 237}
+tput pipeline 8crops x8 in flight: {'per_request': 8, 'workers': 8, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 47.8, 'crops_per_second': 0.84, 'seconds_per_crop': 1.2, 'request_latency_median': 40.92, 'request_latency_max': 47.56, 'exact_correct': 25, 'exact_accuracy': 0.625, 'group_accuracy': 0.7, 'invalid_class_names': 1, 'prompt_tokens_per_crop': 84, 'completion_tokens_per_crop': 121}
+tput pipeline 16crops x4 in flight: {'per_request': 16, 'workers': 4, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 135.5, 'crops_per_second': 0.3, 'seconds_per_crop': 3.39, 'request_latency_median': 123.28, 'request_latency_max': 135.14, 'exact_correct': 31, 'exact_accuracy': 0.775, 'group_accuracy': 0.825, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 64, 'completion_tokens_per_crop': 119}
+tput lean 8crops x8 in flight: {'per_request': 8, 'workers': 8, 'style': 'lean', 'crops': 40, 'wall_seconds': 72.3, 'crops_per_second': 0.55, 'seconds_per_crop': 1.81, 'request_latency_median': 64.23, 'request_latency_max': 72.04, 'exact_correct': 27, 'exact_accuracy': 0.675, 'group_accuracy': 0.775, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 83, 'completion_tokens_per_crop': 142}
+tput lean 16crops x4 in flight: {'per_request': 16, 'workers': 4, 'style': 'lean', 'crops': 40, 'wall_seconds': 114.6, 'crops_per_second': 0.35, 'seconds_per_crop': 2.86, 'request_latency_median': 110.41, 'request_latency_max': 114.21, 'exact_correct': 23, 'exact_accuracy': 0.575, 'group_accuracy': 0.75, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 63, 'completion_tokens_per_crop': 123}
+tput lean 16crops x8 in flight: {'per_request': 16, 'workers': 8, 'style': 'lean', 'crops': 40, 'wall_seconds': 84.2, 'crops_per_second': 0.47, 'seconds_per_crop': 2.11, 'request_latency_median': 73.66, 'request_latency_max': 83.89, 'exact_correct': 31, 'exact_accuracy': 0.775, 'group_accuracy': 0.875, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 63, 'completion_tokens_per_crop': 96}
+imgfmt: 40 crops, 40 with an original photo
+imgfmt crops_112: {'config': 'crops_112', 'kind': 'crops', 'source': 'export', 'size': 112, 'per_request': 8, 'crops': 40, 'wall_seconds': 90.5, 'crops_per_second': 0.44, 'seconds_per_crop': 2.26, 'request_latency_median': 53.04, 'request_latency_max': 90.37, 'exact_correct': 19, 'exact_accuracy': 0.475, 'group_accuracy': 0.6, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 58, 'completion_tokens_per_crop': 149}
+imgfmt crops_224: {'config': 'crops_224', 'kind': 'crops', 'source': 'export', 'size': 224, 'per_request': 8, 'crops': 40, 'wall_seconds': 36.3, 'crops_per_second': 1.1, 'seconds_per_crop': 0.91, 'request_latency_median': 30.32, 'request_latency_max': 36.11, 'exact_correct': 28, 'exact_accuracy': 0.7, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 81, 'completion_tokens_per_crop': 123}
+imgfmt crops_336: {'config': 'crops_336', 'kind': 'crops', 'source': 'export', 'size': 336, 'per_request': 8, 'crops': 40, 'wall_seconds': 54.2, 'crops_per_second': 0.74, 'seconds_per_crop': 1.36, 'request_latency_median': 43.3, 'request_latency_max': 53.99, 'exact_correct': 31, 'exact_accuracy': 0.775, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 118, 'completion_tokens_per_crop': 125}
+imgfmt crops_448: {'config': 'crops_448', 'kind': 'crops', 'source': 'export', 'size': 448, 'per_request': 8, 'crops': 40, 'wall_seconds': 44.7, 'crops_per_second': 0.89, 'seconds_per_crop': 1.12, 'request_latency_median': 32.19, 'request_latency_max': 44.41, 'exact_correct': 34, 'exact_accuracy': 0.85, 'group_accuracy': 0.925, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 170, 'completion_tokens_per_crop': 107}
+imgfmt sheet_2x2_t224: {'config': 'sheet_2x2_t224', 'kind': 'sheet', 'source': 'export', 'size': 224, 'per_request': 4, 'crops': 40, 'wall_seconds': 105.4, 'crops_per_second': 0.38, 'seconds_per_crop': 2.63, 'request_latency_median': 51.21, 'request_latency_max': 105.24, 'exact_correct': 25, 'exact_accuracy': 0.625, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 142, 'completion_tokens_per_crop': 183}
+imgfmt sheet_3x3_t224: {'config': 'sheet_3x3_t224', 'kind': 'sheet', 'source': 'export', 'size': 224, 'per_request': 9, 'crops': 40, 'wall_seconds': 45.5, 'crops_per_second': 0.88, 'seconds_per_crop': 1.14, 'request_latency_median': 42.78, 'request_latency_max': 45.27, 'exact_correct': 22, 'exact_accuracy': 0.55, 'group_accuracy': 0.675, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 87, 'completion_tokens_per_crop': 174}
+imgfmt sheet_3x3_t336: {'config': 'sheet_3x3_t336', 'kind': 'sheet', 'source': 'export', 'size': 336, 'per_request': 9, 'crops': 40, 'wall_seconds': 76.9, 'crops_per_second': 0.52, 'seconds_per_crop': 1.92, 'request_latency_median': 41.23, 'request_latency_max': 76.6, 'exact_correct': 28, 'exact_accuracy': 0.7, 'group_accuracy': 0.775, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 131, 'completion_tokens_per_crop': 184}
+imgfmt sheet_4x4_t224: {'config': 'sheet_4x4_t224', 'kind': 'sheet', 'source': 'export', 'size': 224, 'per_request': 16, 'crops': 40, 'wall_seconds': 56.2, 'crops_per_second': 0.71, 'seconds_per_crop': 1.4, 'request_latency_median': 53.4, 'request_latency_max': 55.84, 'exact_correct': 17, 'exact_accuracy': 0.425, 'group_accuracy': 0.575, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 65, 'completion_tokens_per_crop': 183}
+imgfmt paired_export_224: {'config': 'paired_export_224', 'kind': 'crops', 'source': 'paired', 'size': 224, 'per_request': 8, 'crops': 40, 'wall_seconds': 71.4, 'crops_per_second': 0.56, 'seconds_per_crop': 1.78, 'request_latency_median': 62.13, 'request_latency_max': 71.16, 'exact_correct': 27, 'exact_accuracy': 0.675, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 81, 'completion_tokens_per_crop': 161}
+imgfmt orig_224: {'config': 'orig_224', 'kind': 'crops', 'source': 'orig', 'size': 224, 'per_request': 8, 'crops': 40, 'wall_seconds': 49.1, 'crops_per_second': 0.81, 'seconds_per_crop': 1.23, 'request_latency_median': 37.43, 'request_latency_max': 45.4, 'exact_correct': 27, 'exact_accuracy': 0.675, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 81, 'completion_tokens_per_crop': 159}
+imgfmt orig_336: {'config': 'orig_336', 'kind': 'crops', 'source': 'orig', 'size': 336, 'per_request': 8, 'crops': 40, 'wall_seconds': 49.0, 'crops_per_second': 0.82, 'seconds_per_crop': 1.23, 'request_latency_median': 25.13, 'request_latency_max': 48.91, 'exact_correct': 33, 'exact_accuracy': 0.825, 'group_accuracy': 0.85, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 118, 'completion_tokens_per_crop': 108}
+imgfmt orig_448: {'config': 'orig_448', 'kind': 'crops', 'source': 'orig', 'size': 448, 'per_request': 8, 'crops': 40, 'wall_seconds': 65.7, 'crops_per_second': 0.61, 'seconds_per_crop': 1.64, 'request_latency_median': 49.53, 'request_latency_max': 65.56, 'exact_correct': 28, 'exact_accuracy': 0.7, 'group_accuracy': 0.75, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 170, 'completion_tokens_per_crop': 137}
+imgfmt orig_672: {'config': 'orig_672', 'kind': 'crops', 'source': 'orig', 'size': 672, 'per_request': 8, 'crops': 40, 'wall_seconds': 117.9, 'crops_per_second': 0.34, 'seconds_per_crop': 2.95, 'request_latency_median': 84.11, 'request_latency_max': 117.6, 'exact_correct': 32, 'exact_accuracy': 0.8, 'group_accuracy': 0.825, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 300, 'completion_tokens_per_crop': 138}
+imgfmt orig_896: {'config': 'orig_896', 'kind': 'crops', 'source': 'orig', 'size': 896, 'per_request': 8, 'crops': 40, 'wall_seconds': 111.8, 'crops_per_second': 0.36, 'seconds_per_crop': 2.8, 'request_latency_median': 106.35, 'request_latency_max': 111.5, 'exact_correct': 34, 'exact_accuracy': 0.85, 'group_accuracy': 0.875, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 499, 'completion_tokens_per_crop': 124}
+imgfmt orig_sheet_3x3_t336: {'config': 'orig_sheet_3x3_t336', 'kind': 'sheet', 'source': 'orig', 'size': 336, 'per_request': 9, 'crops': 40, 'wall_seconds': 47.7, 'crops_per_second': 0.84, 'seconds_per_crop': 1.19, 'request_latency_median': 40.83, 'request_latency_max': 47.63, 'exact_correct': 27, 'exact_accuracy': 0.675, 'group_accuracy': 0.775, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 131, 'completion_tokens_per_crop': 170}
+imgfmt orig_sheet_3x3_t448: {'config': 'orig_sheet_3x3_t448', 'kind': 'sheet', 'source': 'orig', 'size': 448, 'per_request': 9, 'crops': 40, 'wall_seconds': 54.1, 'crops_per_second': 0.74, 'seconds_per_crop': 1.35, 'request_latency_median': 50.14, 'request_latency_max': 53.86, 'exact_correct': 24, 'exact_accuracy': 0.6, 'group_accuracy': 0.7, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 175, 'completion_tokens_per_crop': 181}
+cluster crops: {'mode': 'crops', 'clusters': 7, 'crops_covered': 46, 'correct': 4, 'accuracy': 0.571, 'wall_seconds': 34.8, 'crops_covered_per_second': 1.32, 'prompt_tokens_per_cluster': 597, 'completion_tokens_per_cluster': 380, 'wrong': [{'truth': 'adventurebike', 'model': 'touringbike'}, {'truth': 'cruiserbike', 'model': 'touringbike'}, {'truth': 'trike', 'model': 'sidecar'}]}
+cluster sheet: {'mode': 'sheet', 'clusters': 7, 'crops_covered': 46, 'correct': 4, 'accuracy': 0.571, 'wall_seconds': 24.2, 'crops_covered_per_second': 1.9, 'prompt_tokens_per_cluster': 632, 'completion_tokens_per_cluster': 258, 'wrong': [{'truth': 'adventurebike', 'model': 'touringbike'}, {'truth': 'cruiserbike', 'model': 'touringbike'}, {'truth': 'mopar', 'model': 'camaro'}]}
+originals original: {'photos': 6, 'errors': 0, 'mean_seconds': 4.26, 'mean_prompt_tokens': 1389, 'mean_megabytes': 7.49, 'agrees_with_original': 6, 'matches_dataset_name': 4}
+originals long_side_2048: {'photos': 6, 'errors': 0, 'mean_seconds': 3.85, 'mean_prompt_tokens': 1389, 'mean_megabytes': 0.47, 'agrees_with_original': 5, 'matches_dataset_name': 3}
+originals long_side_1568: {'photos': 6, 'errors': 0, 'mean_seconds': 3.05, 'mean_prompt_tokens': 1389, 'mean_megabytes': 0.31, 'agrees_with_original': 6, 'matches_dataset_name': 4}
+originals long_side_1024: {'photos': 6, 'errors': 0, 'mean_seconds': 2.58, 'mean_prompt_tokens': 843, 'mean_megabytes': 0.15, 'agrees_with_original': 5, 'matches_dataset_name': 3}
+originals long_side_768: {'photos': 6, 'errors': 0, 'mean_seconds': 2.21, 'mean_prompt_tokens': 635, 'mean_megabytes': 0.09, 'agrees_with_original': 5, 'matches_dataset_name': 4}
+saved docs/test_results/inkling-2-mini-gguf-20261220-0425-llama-inkling-np8.json
+05:03:18 results saved to docs/test_results/inkling-2-mini-gguf-20261220-0425-llama-inkling-np8.json
+05:03:18 container log saved to docs/test_results/inkling-2-mini-gguf-20261220-0425-llama-inkling-np8.container.log
+05:03:18 teardown: stopping llama-inkling
+time="2026-12-20T05:03:18-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-inkling Stopping 
+ Container llama-inkling Stopped 
+time="2026-12-20T05:03:20-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove llama-inkling
+ Container llama-inkling Removing 
+ Container llama-inkling Removed 
+05:03:21 GPUs 0 are free
