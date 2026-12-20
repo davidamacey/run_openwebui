@@ -1,0 +1,79 @@
+02:14:27 starting vllm-glimmer (layer glimmer) on GPU 0,2
+time="2026-12-20T02:14:28-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Creating 
+ Container vllm-glimmer Created 
+ Container vllm-glimmer Starting 
+ Container vllm-glimmer Started 
+vllm-glimmer
+02:14:31 waiting up to 2400s for health
+2026-12-20T02:22:28-05:00 vllm-glimmer is not running; watchdog done
+02:22:34 container stopped before becoming healthy
+        client_index=client_index,
+    )
+  File "/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/async_llm.py", line 212, in __init__
+    self.engine_core = EngineCoreClient.make_async_mp_client(
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        vllm_config=vllm_config,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        renderer=renderer,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/lib/python3.14/contextlib.py", line 85, in inner
+    return func(*args, **kwds)
+  File "/usr/local/lib/python3.14/dist-packages/vllm/tracing/otel.py", line 172, in sync_wrapper
+    return func(*args, **kwargs)
+  File "/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py", line 185, in make_async_mp_client
+    return AsyncMPClient(
+        *client_args,
+        renderer=renderer,
+    )
+  File "/usr/lib/python3.14/contextlib.py", line 85, in inner
+    return func(*args, **kwds)
+  File "/usr/local/lib/python3.14/dist-packages/vllm/tracing/otel.py", line 172, in sync_wrapper
+    return func(*args, **kwargs)
+  File "/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py", line 1233, in __init__
+    super().__init__(
+    ~~~~~~~~~~~~~~~~^
+        asyncio_mode=True,
+        ^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        renderer=renderer,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/core_client.py", line 751, in __init__
+    with launch_core_engines(
+         ~~~~~~~~~~~~~~~~~~~^
+        vllm_config, executor_class, collect_stats, addresses
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as engine_launch:
+    ^
+  File "/usr/lib/python3.14/contextlib.py", line 148, in __exit__
+    next(self.gen)
+    ~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py", line 1427, in launch_core_engines
+    wait_for_engine_startup(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        handshake_socket,
+        ^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        launch,
+        ^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/dist-packages/vllm/v1/engine/utils.py", line 1511, in wait_for_engine_startup
+    raise RuntimeError(
+    ...<8 lines>...
+    )
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}
+02:22:34 teardown: stopping vllm-glimmer
+time="2026-12-20T02:22:34-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Stopping 
+ Container vllm-glimmer Stopped 
+time="2026-12-20T02:22:34-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-glimmer
+ Container vllm-glimmer Removing 
+ Container vllm-glimmer Removed 
+02:22:35 GPUs 0,2 are free

@@ -1,0 +1,60 @@
+03:43:18 starting llama-glimmer (layer gguf) on GPU 0
+time="2026-12-20T03:43:18-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Creating 
+ Container llama-glimmer Created 
+ Container llama-glimmer Starting 
+ Container llama-glimmer Started 
+llama-glimmer
+03:43:20 waiting up to 2400s for health
+03:43:31 healthy after 11s
+0, 22918 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+03:43:31 smoke test
+== models
+muse-glimmer-gguf
+== chat
+{
+  "content": "ready",
+  "reasoning": "Reply with the single word: ready\n\nWe need to parse instruction.\n\nUser: \"Reply with the single word: ready\"\n\nWe need to reply with the single word: ready\n\nProbably exactly: ready\n\nNo punctuation? Single word: ready\n\nProbably lower case.\n\nThe assistant should just output \"ready\"\n\nCheck system? There's no system instruction conflicting.\n\nWe are Meta AI. The user wants single word.\n\nWe should comply.\n\nPotential trap? Could be a test of instruction following. Probably just output ready.\n\nMake sure no extra whitespace? Probably newline okay. Single word.\n\nOutput: ready",
+  "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 159,
+    "total_tokens": 287,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"The image is a bar chart titled \"Quarterly Sales (units)\" that displays sales for four quarters: Q1 with 12 units, Q2 with 30 units, Q3 with 21 units, and Q4 with 45 units. The bars are colored blue, green, mustard-yellow, and purple from left to right above a black baseline, and a solid red circle is positioned in the upper-right corner of the white background."
+03:43:41 evaluation
+chat/math: passed=True {'reasoning_chars': 103, 'prompt_tokens': 171, 'completion_tokens': 50, 'seconds': 0.59, 'tokens_per_second': 84.7, 'finish': 'stop', 'passed': True, 'detail': 'last number 403.0'}
+chat/train: passed=True {'reasoning_chars': 339, 'prompt_tokens': 193, 'completion_tokens': 159, 'seconds': 1.07, 'tokens_per_second': 149.1, 'finish': 'stop', 'passed': True, 'detail': 'last number 203.0'}
+chat/seconds: passed=True {'reasoning_chars': 220, 'prompt_tokens': 169, 'completion_tokens': 75, 'seconds': 0.95, 'tokens_per_second': 79.4, 'finish': 'stop', 'passed': True, 'detail': 'last number 12600.0'}
+chat/logic: passed=True {'reasoning_chars': 186, 'prompt_tokens': 181, 'completion_tokens': 55, 'seconds': 0.43, 'tokens_per_second': 127.6, 'finish': 'stop', 'passed': True, 'detail': 'Bob'}
+chat/fact_symbol: passed=True {'reasoning_chars': 97, 'prompt_tokens': 166, 'completion_tokens': 33, 'seconds': 0.32, 'tokens_per_second': 102.3, 'finish': 'stop', 'passed': True, 'detail': 'W'}
+chat/fact_apollo: passed=True {'reasoning_chars': 64, 'prompt_tokens': 170, 'completion_tokens': 32, 'seconds': 0.33, 'tokens_per_second': 96.4, 'finish': 'stop', 'passed': True, 'detail': '1969'}
+chat/fact_capital: passed=True {'reasoning_chars': 101, 'prompt_tokens': 164, 'completion_tokens': 33, 'seconds': 0.44, 'tokens_per_second': 74.6, 'finish': 'stop', 'passed': True, 'detail': 'Canberra'}
+chat/fact_author: passed=True {'reasoning_chars': 72, 'prompt_tokens': 169, 'completion_tokens': 28, 'seconds': 0.33, 'tokens_per_second': 86.0, 'finish': 'stop', 'passed': True, 'detail': 'Austen'}
+chat/json: passed=True {'reasoning_chars': 206, 'prompt_tokens': 186, 'completion_tokens': 78, 'seconds': 0.52, 'tokens_per_second': 150.3, 'finish': 'stop', 'passed': True, 'detail': "{'name': 'Ana Ortiz', 'age': 31}"}
+chat/format: passed=True {'reasoning_chars': 275, 'prompt_tokens': 173, 'completion_tokens': 113, 'seconds': 1.21, 'tokens_per_second': 93.3, 'finish': 'stop', 'passed': True, 'detail': '3 lines'}
+chat/code_palindrome: passed=True {'reasoning_chars': 294, 'prompt_tokens': 185, 'completion_tokens': 112, 'seconds': 0.74, 'tokens_per_second': 152.2, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_flatten: passed=True {'reasoning_chars': 247, 'prompt_tokens': 177, 'completion_tokens': 169, 'seconds': 1.37, 'tokens_per_second': 123.3, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_top_words: passed=True {'reasoning_chars': 445, 'prompt_tokens': 189, 'completion_tokens': 203, 'seconds': 1.65, 'tokens_per_second': 122.8, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/open_boss429: passed=None {'reasoning_chars': 360, 'prompt_tokens': 181, 'completion_tokens': 230, 'seconds': 3.65, 'tokens_per_second': 63.0, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': "The 1969 Ford Mustang Boss 429 is known for being Ford's homologation special, built to meet NASCAR rules requiring a certain number of street cars with a 429 cubic-inch big-block V8. It was not the fastest Mustang in normal driving because its large engine limited handling and the hood scoop was mostly cosmetic, but it was prized for its massive torque and rarity. Only a few thousand were produced for 1969, making surviving examples highly collectible. I am unsure of the exact production number, as published figures vary by source and by whether Canadian cars are included. I am also unsure of the exact factory-rated horsepower figure, since contemporary ratings and later revised estimates do not agree."}
+chat/open_kv: passed=None {'reasoning_chars': 733, 'prompt_tokens': 175, 'completion_tokens': 268, 'seconds': 3.91, 'tokens_per_second': 68.5, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': '- Sliding-window layers only cache keys and values for the most recent fixed number of tokens, so their KV cache stays bounded by the window size rather than growing with total context length.\n- Global attention layers still cache keys and values for the full context, but mixing means only a minority of layers pay this full-context cost, reducing the average cache size per layer.\n- Combined, total KV memory scales as a small number of full-length layers plus a larger number of constant-size windowed layers, instead of every layer storing the entire long context.'}
+chat score: {'passed': 13, 'scored': 13, 'single_stream_tokens_per_second': 110.9}
+batch x1: {'wall_seconds': 1.96, 'completion_tokens': 218, 'aggregate_tokens_per_second': 111.4}
+batch x4: {'wall_seconds': 4.45, 'completion_tokens': 819, 'aggregate_tokens_per_second': 184.1}
+batch x8: {'wall_seconds': 8.7, 'completion_tokens': 1567, 'aggregate_tokens_per_second': 180.2}
+vision/chart: {'reasoning_chars': 295, 'prompt_tokens': 728, 'completion_tokens': 172, 'seconds': 1.76, 'tokens_per_second': 97.8, 'finish': 'stop', 'seconds_per_image': 1.76, 'passed': True}
+vision/shapes: {'reasoning_chars': 204, 'prompt_tokens': 719, 'completion_tokens': 107, 'seconds': 1.27, 'tokens_per_second': 84.1, 'finish': 'stop', 'seconds_per_image': 1.27, 'passed': True}
+vision/coco: {'image': '000000026097.jpg', 'big_truth': ['car'], 'model': ['bicycle', 'car', 'person', 'traffic light'], 'recall': 1.0, 'not_annotated': ['person'], 'seconds': 3.18, 'prompt_tokens': 615}
+vision/coco: {'image': '000000029962.jpg', 'big_truth': ['handbag', 'person', 'tie'], 'model': ['person'], 'recall': 0.33, 'not_annotated': [], 'seconds': 2.87, 'prompt_tokens': 569}
+vision/coco: {'image': '000000105252.jpg', 'big_truth': ['car'], 'model': ['car'], 'recall': 1.0, 'not_annotated': [], 'seconds': 2.17, 'prompt_tokens': 615}
+vision/coco: {'image': '000000117644.jpg', 'big_truth': ['truck'], 'model': ['car', 'person', 'truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 3.1, 'prompt_tokens': 569}
+vision/coco: {'image': '000000161434.jpg', 'big_truth': ['bus', 'car'], 'model': ['bus', 'car', 'truck'], 'recall': 1.0, 'not_annotated': ['truck'], 'seconds': 3.48, 'prompt_tokens': 686}
+vision/coco: {'image': '000000181963.jpg', 'big_truth': ['car', 'dog'], 'model': ['car'], 'recall': 0.5, 'not_annotated': [], 'seconds': 1.63, 'prompt_tokens': 615}
+vision/coco: {'image': '000000188522.jpg', 'big_truth': ['truck'], 'model': ['truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 1.39, 'prompt_tokens': 569}
+vision/coco: {'image': '000000231907.jpg', 'big_truth': ['traffic light'], 'model': ['person', 'traffic light', 'truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 4.84, 'prompt_tokens': 620}

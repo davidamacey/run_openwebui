@@ -1,0 +1,72 @@
+02:36:11 starting llama-inkling (layer gguf) on GPU 0
+time="2026-12-20T02:36:11-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-inkling Creating 
+ Container llama-inkling Created 
+ Container llama-inkling Starting 
+ Container llama-inkling Started 
+llama-inkling
+02:36:15 waiting up to 2400s for health
+02:36:35 healthy after 20s
+0, 20234 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+02:36:36 smoke test
+== models
+inkling-2-mini-gguf
+== chat
+{
+  "content": "ready",
+  "reasoning": "The user asks: \"Reply with the single word: ready\". Need answer exactly single word ready. No need for more. Ensure final only \"ready\". Need final with exactly ready. Consider if safety? No. Single word. Done.",
+  "usage": {
+    "completion_tokens": 58,
+    "prompt_tokens": 22,
+    "total_tokens": 80,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/test_chart.png)
+"The bar chart titled “Quarterly Sales (units)” shows four bars labeled Q1, Q2, Q3, and Q4 with values 12, 30, 21, and 45 respectively. Q1 is blue, Q2 is green, Q3 is yellow/ochre, and Q4 is purple, with a solid red circle in the upper-right corner."
+02:36:42 evaluation
+chat/reasoning: {'reasoning_chars': 449, 'prompt_tokens': 56, 'completion_tokens': 202, 'seconds': 2.79, 'tokens_per_second': 72.3, 'finish': 'stop', 'correct': True}
+chat/code: {'reasoning_chars': 478, 'prompt_tokens': 40, 'completion_tokens': 182, 'seconds': 2.38, 'tokens_per_second': 76.3, 'finish': 'stop'}
+chat/instruction: {'reasoning_chars': 889, 'prompt_tokens': 39, 'completion_tokens': 305, 'seconds': 3.82, 'tokens_per_second': 79.8, 'finish': 'stop'}
+chat/facts: {'reasoning_chars': 1325, 'prompt_tokens': 47, 'completion_tokens': 506, 'seconds': 6.46, 'tokens_per_second': 78.3, 'finish': 'stop'}
+batch x1: {'wall_seconds': 3.93, 'completion_tokens': 300, 'aggregate_tokens_per_second': 76.3}
+batch x4: {'wall_seconds': 7.46, 'completion_tokens': 1130, 'aggregate_tokens_per_second': 151.5}
+batch x8: {'wall_seconds': 14.69, 'completion_tokens': 2186, 'aggregate_tokens_per_second': 148.8}
+vision/chart: {'reasoning_chars': 184, 'prompt_tokens': 342, 'completion_tokens': 132, 'seconds': 2.17, 'tokens_per_second': 60.9, 'finish': 'stop', 'values_correct': True, 'highest_correct': True}
+vision/count: {'image': '000000026097.jpg', 'truth': {'person': 0, 'vehicles': 4}, 'model': {'person': 1, 'vehicles': 4}, 'seconds': 4.75, 'completion_tokens': 351}
+vision/count: {'image': '000000029962.jpg', 'truth': {'person': 3, 'vehicles': 1}, 'model': {'person': 2, 'vehicles': 3}, 'seconds': 6.25, 'completion_tokens': 483}
+vision/count: {'image': '000000105252.jpg', 'truth': {'person': 0, 'vehicles': 4}, 'model': {'person': 0, 'vehicles': 3}, 'seconds': 5.02, 'completion_tokens': 382}
+vision/count: {'image': '000000117644.jpg', 'truth': {'person': 1, 'vehicles': 3}, 'model': {'person': 1, 'vehicles': 3}, 'seconds': 4.87, 'completion_tokens': 370}
+vision/label batch: {'reasoning_chars': 669, 'prompt_tokens': 827, 'completion_tokens': 188, 'seconds': 3.45, 'tokens_per_second': 54.5, 'finish': 'stop', 'model': ['car', 'none', 'none', 'truck'], 'truth_most_common': ['car', 'car', 'car', 'car'], 'images': ['000000026097.jpg', '000000029962.jpg', '000000105252.jpg', '000000117644.jpg']}
+killboy batch 1: 8.09s, 546 tokens, finish=stop
+killboy batch 2: 5.07s, 321 tokens, finish=stop
+killboy batch 3: 5.26s, 333 tokens, finish=stop
+killboy: 10/12 exact
+  img_0449.jpg truth=adventurebike model=adventurebike
+  img_0326.jpg truth=corvette model=corvette
+  img_0247.jpg truth=cruiserbike model=trike
+  img_0427.jpg truth=frsbrz86 model=frsbrz86
+  img_0464.jpg truth=hondacar model=hondacar
+  img_0338.jpg truth=hyundiacar model=hyundiacar
+  img_0360.jpg truth=mopar model=mopar
+  img_0311.jpg truth=nissancar model=infiniti
+  img_0302.jpg truth=pickup model=pickup
+  img_0344.jpg truth=sportbike model=sportbike
+  img_0304.jpg truth=suv model=suv
+  img_0257.jpg truth=touringbike model=touringbike
+saved docs/test_results/inkling-2-mini-gguf-20261220-0236.json
+02:38:09 results saved to docs/test_results/inkling-2-mini-gguf-20261220-0236.json
+02:38:09 container log saved to docs/test_results/inkling-2-mini-gguf-20261220-0236.container.log
+02:38:09 teardown: stopping llama-inkling
+time="2026-12-20T02:38:09-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-inkling Stopping 
+ Container llama-inkling Stopped 
+time="2026-12-20T02:38:13-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove llama-inkling
+ Container llama-inkling Removing 
+ Container llama-inkling Removed 
+02:38:13 GPUs 0 are free

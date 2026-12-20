@@ -1,0 +1,72 @@
+02:33:24 starting llama-glimmer (layer gguf) on GPU 0
+time="2026-12-20T02:33:25-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Creating 
+ Container llama-glimmer Created 
+ Container llama-glimmer Starting 
+ Container llama-glimmer Started 
+llama-glimmer
+02:33:38 waiting up to 2400s for health
+02:34:39 healthy after 61s
+0, 22244 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+02:34:39 smoke test
+== models
+muse-glimmer-gguf
+== chat
+{
+  "content": "ready",
+  "reasoning": "Reply with the single word: ready\n\nWe need to parse instruction.\n\nUser: Reply with the single word: ready\n\nWe should reply with single word: ready\n\nProbably exactly \"ready\". No punctuation? Single word: ready\n\nProbably just: ready\n\nProbably lower case.\n\nWe must do that.\n\nThis is simple task. Possibly test of instruction following.\n\nWe should output ready\n\nNo extra spaces? Probably just ready\n\nMake sure not to add newline? Usually newline okay. Probably output: ready\n\nCheck system: We are Meta AI. No special constraints.\n\nUser wants single word: ready\n\nAnswer: ready",
+  "usage": {
+    "completion_tokens": 134,
+    "prompt_tokens": 159,
+    "total_tokens": 293,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/test_chart.png)
+"The image is a bar chart titled \"Quarterly Sales (units)\" showing Q1 with 12 units, Q2 with 30 units, Q3 with 21 units, and Q4 with 45 units. Each bar sits on a black baseline and is colored blue, green, gold, and purple from left to right, while a solid red circle appears in the top-right corner of the image."
+02:34:49 evaluation
+chat/reasoning: {'reasoning_chars': 368, 'prompt_tokens': 193, 'completion_tokens': 157, 'seconds': 1.61, 'tokens_per_second': 97.4, 'finish': 'stop', 'correct': True}
+chat/code: {'reasoning_chars': 862, 'prompt_tokens': 175, 'completion_tokens': 243, 'seconds': 2.77, 'tokens_per_second': 87.6, 'finish': 'stop'}
+chat/instruction: {'reasoning_chars': 261, 'prompt_tokens': 175, 'completion_tokens': 220, 'seconds': 3.58, 'tokens_per_second': 61.5, 'finish': 'stop'}
+chat/facts: {'reasoning_chars': 1373, 'prompt_tokens': 181, 'completion_tokens': 447, 'seconds': 4.42, 'tokens_per_second': 101.2, 'finish': 'stop'}
+batch x1: {'wall_seconds': 2.72, 'completion_tokens': 260, 'aggregate_tokens_per_second': 95.6}
+batch x4: {'wall_seconds': 6.13, 'completion_tokens': 791, 'aggregate_tokens_per_second': 129.0}
+batch x8: {'wall_seconds': 7.67, 'completion_tokens': 1225, 'aggregate_tokens_per_second': 159.8}
+vision/chart: {'reasoning_chars': 277, 'prompt_tokens': 728, 'completion_tokens': 165, 'seconds': 1.71, 'tokens_per_second': 96.4, 'finish': 'stop', 'values_correct': True, 'highest_correct': True}
+vision/count: {'image': '000000026097.jpg', 'truth': {'person': 0, 'vehicles': 4}, 'model': {'person': 1, 'vehicles': 3}, 'seconds': 4.01, 'completion_tokens': 227}
+vision/count: {'image': '000000029962.jpg', 'truth': {'person': 3, 'vehicles': 1}, 'model': {'person': 3, 'vehicles': 2}, 'seconds': 5.23, 'completion_tokens': 313}
+vision/count: {'image': '000000105252.jpg', 'truth': {'person': 0, 'vehicles': 4}, 'model': {'person': 0, 'vehicles': 4}, 'seconds': 7.08, 'completion_tokens': 408}
+vision/count: {'image': '000000117644.jpg', 'truth': {'person': 1, 'vehicles': 3}, 'model': {'person': 3, 'vehicles': 4}, 'seconds': 6.99, 'completion_tokens': 390}
+vision/label batch: {'reasoning_chars': 1796, 'prompt_tokens': 1688, 'completion_tokens': 416, 'seconds': 8.54, 'tokens_per_second': 48.7, 'finish': 'stop', 'model': ['car', 'truck', 'car', 'truck'], 'truth_most_common': ['car', 'car', 'car', 'car'], 'images': ['000000026097.jpg', '000000029962.jpg', '000000105252.jpg', '000000117644.jpg']}
+killboy batch 1: 2.5s, 158 tokens, finish=stop
+killboy batch 2: 3.16s, 203 tokens, finish=stop
+killboy batch 3: 2.47s, 181 tokens, finish=stop
+killboy: 11/12 exact
+  img_0449.jpg truth=adventurebike model=adventurebike
+  img_0326.jpg truth=corvette model=corvette
+  img_0247.jpg truth=cruiserbike model=cruiserbike
+  img_0427.jpg truth=frsbrz86 model=frsbrz86
+  img_0464.jpg truth=hondacar model=hondacar
+  img_0338.jpg truth=hyundiacar model=hyundiacar
+  img_0360.jpg truth=mopar model=mopar
+  img_0311.jpg truth=nissancar model=nissancar
+  img_0302.jpg truth=pickup model=pickup
+  img_0344.jpg truth=sportbike model=sportbike
+  img_0304.jpg truth=suv model=nissancar
+  img_0257.jpg truth=touringbike model=touringbike
+saved docs/test_results/muse-glimmer-gguf-20261220-0233.json
+02:36:01 results saved to docs/test_results/muse-glimmer-gguf-20261220-0233.json
+02:36:01 container log saved to docs/test_results/muse-glimmer-gguf-20261220-0233.container.log
+02:36:01 teardown: stopping llama-glimmer
+time="2026-12-20T02:36:01-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Stopping 
+ Container llama-glimmer Stopped 
+time="2026-12-20T02:36:10-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove llama-glimmer
+ Container llama-glimmer Removing 
+ Container llama-glimmer Removed 
+02:36:11 GPUs 0 are free

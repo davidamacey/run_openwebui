@@ -1,0 +1,130 @@
+02:52:57 starting vllm-glimmer (layer glimmer+glimmer-tput) on GPU 0,2
+time="2026-12-20T02:52:57-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Creating 
+ Container vllm-glimmer Created 
+ Container vllm-glimmer Starting 
+ Container vllm-glimmer Started 
+vllm-glimmer
+02:53:01 waiting up to 2400s for health
+02:58:33 healthy after 332s
+(Worker_TP0 pid=352) INFO 12-20 02:54:17 [model_runner.py:486] Model loading took 28.27 GiB memory and 14.261045 seconds
+(Worker_TP1 pid=353) INFO 12-20 02:54:17 [model_runner.py:486] Model loading took 28.27 GiB memory and 14.596073 seconds
+(Worker_TP1 pid=353) INFO 12-20 02:57:00 [monitor.py:74] [backbone] torch.compile took 59.84 s in total
+(Worker_TP0 pid=352) INFO 12-20 02:57:00 [monitor.py:74] [backbone] torch.compile took 60.01 s in total
+(Worker_TP0 pid=352) INFO 12-20 02:58:18 [model_runner.py:1325] Graph capturing finished in 6 secs, took 0.26 GiB
+(Worker_TP1 pid=353) INFO 12-20 02:58:18 [model_runner.py:1325] Graph capturing finished in 6 secs, took 0.26 GiB
+(EngineCore pid=224) INFO 12-20 02:58:20 [kv_cache_utils.py:1200] GPU KV cache size: 345,450 tokens, Maximum concurrency for 65,536 tokens per request: 5.27x
+0, 35690 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 35689 MiB, 49140 MiB
+02:58:33 smoke test
+== models
+muse-glimmer
+== chat
+{
+  "content": "ready",
+  "reasoning": "We need to respond with single word: ready\n\nWe must consider instruction. The user says: Reply with the single word: ready\n\nWe should reply: ready\n\nProbably lower case? The prompt: ready\n\nProbably exactly \"ready\"\n\nShould we include punctuation? No. Single word: ready\n\nThus output: ready\n\nThat's it.\n\nBut is there trick? This might be test. Possibly system wants just ready.\n\nWe must do that.\n\nMake sure no extra whitespace? Probably newline okay.\n\nOutput exactly: ready",
+  "usage": {
+    "prompt_tokens": 159,
+    "total_tokens": 273,
+    "completion_tokens": 114,
+    "completion_tokens_details": {
+      "reasoning_tokens": 103
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"This bar chart, titled \"Quarterly Sales (units),\" shows sales of 12 units in Q1 (blue bar), 30 units in Q2 (green bar), 21 units in Q3 (gold bar), and 45 units in Q4 (purple bar). A solid red circle appears in the upper-right corner of the image, above and to the right of the tallest Q4 bar."
+02:59:19 evaluation
+chat/math: passed=True {'reasoning_chars': 113, 'prompt_tokens': 171, 'completion_tokens': 54, 'seconds': 2.5, 'tokens_per_second': 21.6, 'finish': 'stop', 'passed': True, 'detail': 'last number 403.0'}
+chat/train: passed=True {'reasoning_chars': 309, 'prompt_tokens': 193, 'completion_tokens': 128, 'seconds': 5.73, 'tokens_per_second': 22.3, 'finish': 'stop', 'passed': True, 'detail': 'last number 203.0'}
+chat/seconds: passed=True {'reasoning_chars': 180, 'prompt_tokens': 169, 'completion_tokens': 64, 'seconds': 2.93, 'tokens_per_second': 21.8, 'finish': 'stop', 'passed': True, 'detail': 'last number 12600.0'}
+chat/logic: passed=True {'reasoning_chars': 294, 'prompt_tokens': 181, 'completion_tokens': 79, 'seconds': 3.6, 'tokens_per_second': 21.9, 'finish': 'stop', 'passed': True, 'detail': 'Bob'}
+chat/fact_symbol: passed=True {'reasoning_chars': 116, 'prompt_tokens': 166, 'completion_tokens': 37, 'seconds': 1.73, 'tokens_per_second': 21.4, 'finish': 'stop', 'passed': True, 'detail': 'W'}
+chat/fact_apollo: passed=True {'reasoning_chars': 124, 'prompt_tokens': 170, 'completion_tokens': 44, 'seconds': 2.04, 'tokens_per_second': 21.6, 'finish': 'stop', 'passed': True, 'detail': '1969'}
+chat/fact_capital: passed=True {'reasoning_chars': 101, 'prompt_tokens': 164, 'completion_tokens': 34, 'seconds': 1.59, 'tokens_per_second': 21.4, 'finish': 'stop', 'passed': True, 'detail': 'Canberra'}
+chat/fact_author: passed=True {'reasoning_chars': 145, 'prompt_tokens': 169, 'completion_tokens': 45, 'seconds': 2.08, 'tokens_per_second': 21.7, 'finish': 'stop', 'passed': True, 'detail': 'Austen'}
+chat/json: passed=True {'reasoning_chars': 144, 'prompt_tokens': 186, 'completion_tokens': 60, 'seconds': 2.76, 'tokens_per_second': 21.8, 'finish': 'stop', 'passed': True, 'detail': "{'name': 'Ana Ortiz', 'age': 31}"}
+chat/format: passed=True {'reasoning_chars': 351, 'prompt_tokens': 173, 'completion_tokens': 112, 'seconds': 5.07, 'tokens_per_second': 22.1, 'finish': 'stop', 'passed': True, 'detail': '3 lines'}
+chat/code_palindrome: passed=True {'reasoning_chars': 316, 'prompt_tokens': 185, 'completion_tokens': 111, 'seconds': 5.04, 'tokens_per_second': 22.0, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_flatten: passed=True {'reasoning_chars': 139, 'prompt_tokens': 177, 'completion_tokens': 77, 'seconds': 3.48, 'tokens_per_second': 22.1, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_top_words: passed=True {'reasoning_chars': 551, 'prompt_tokens': 189, 'completion_tokens': 206, 'seconds': 9.22, 'tokens_per_second': 22.3, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/open_boss429: passed=None {'reasoning_chars': 1104, 'prompt_tokens': 181, 'completion_tokens': 416, 'seconds': 18.73, 'tokens_per_second': 22.2, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': "The 1969 Ford Mustang Boss 429 is known as Ford's NASCAR-homologation muscle car, built to legitimize a massive big-block engine in a production Mustang. It was powered by a 429-cubic-inch V8, commonly called the Boss 429, that was larger and more specialized than the engines in most other Mustangs of the era. Its most distinctive feature was a reshaped front end with a fiberglass hood and fenders to clear the tall engine, giving it a unique look compared with regular 1969 Mustangs. It is remembered as a high-performance, limited-production car with strong collector value today, rather than as a practical daily driver. I am unsure of the exact original production numbers, precise horsepower ratings, and exact pricing for different trim or option combinations, so I am not stating specific figures for those."}
+chat/open_kv: passed=None {'reasoning_chars': 659, 'prompt_tokens': 175, 'completion_tokens': 298, 'seconds': 13.43, 'tokens_per_second': 22.2, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': '- Sliding-window layers only attend to the most recent $W$ tokens, so their keys and values for older tokens can be evicted once they leave the window, capping their cache at $O(W)$ per layer instead of $O(L)$ for sequence length $L$.\n- Global attention layers must retain keys and values for the entire context to preserve long-range dependencies, but using them only in a minority of layers means only those few layers incur the full $O(L)$ cost.\n- Mixing the two makes total KV cache size proportional to the number of global layers times $L$ plus the number of sliding-window layers times $W$, which is much smaller than $O(\\text{all layers} \\times L)$ when $W \\ll L$ and most layers use local attention.'}
+chat score: {'passed': 13, 'scored': 13, 'single_stream_tokens_per_second': 21.8}
+batch x1: {'wall_seconds': 5.66, 'completion_tokens': 125, 'aggregate_tokens_per_second': 22.1}
+batch x4: {'wall_seconds': 11.29, 'completion_tokens': 803, 'aggregate_tokens_per_second': 71.2}
+batch x8: {'wall_seconds': 14.98, 'completion_tokens': 1708, 'aggregate_tokens_per_second': 114.0}
+vision/chart: {'reasoning_chars': 312, 'prompt_tokens': 728, 'completion_tokens': 179, 'seconds': 8.37, 'tokens_per_second': 21.4, 'finish': 'stop', 'seconds_per_image': 8.37, 'passed': True}
+vision/shapes: {'reasoning_chars': 204, 'prompt_tokens': 719, 'completion_tokens': 107, 'seconds': 5.31, 'tokens_per_second': 20.2, 'finish': 'stop', 'seconds_per_image': 5.31, 'passed': True}
+vision/coco: {'image': '000000026097.jpg', 'big_truth': ['car'], 'model': ['bicycle', 'car', 'person', 'traffic light'], 'recall': 1.0, 'not_annotated': ['person'], 'seconds': 12.08, 'prompt_tokens': 615}
+vision/coco: {'image': '000000029962.jpg', 'big_truth': ['handbag', 'person', 'tie'], 'model': ['car', 'person', 'truck'], 'recall': 0.33, 'not_annotated': ['truck'], 'seconds': 8.1, 'prompt_tokens': 569}
+vision/coco: {'image': '000000105252.jpg', 'big_truth': ['car'], 'model': ['car'], 'recall': 1.0, 'not_annotated': [], 'seconds': 4.09, 'prompt_tokens': 615}
+vision/coco: {'image': '000000117644.jpg', 'big_truth': ['truck'], 'model': ['car', 'motorcycle', 'person', 'truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 12.66, 'prompt_tokens': 569}
+vision/coco: {'image': '000000161434.jpg', 'big_truth': ['bus', 'car'], 'model': ['bus', 'car', 'person', 'truck'], 'recall': 1.0, 'not_annotated': ['truck'], 'seconds': 8.12, 'prompt_tokens': 686}
+vision/coco: {'image': '000000181963.jpg', 'big_truth': ['car', 'dog'], 'model': ['car'], 'recall': 0.5, 'not_annotated': [], 'seconds': 5.93, 'prompt_tokens': 615}
+vision/coco: {'image': '000000188522.jpg', 'big_truth': ['truck'], 'model': ['truck'], 'recall': 1.0, 'not_annotated': [], 'seconds': 3.47, 'prompt_tokens': 569}
+vision/coco: {'image': '000000231907.jpg', 'big_truth': ['traffic light'], 'model': ['traffic light'], 'recall': 1.0, 'not_annotated': [], 'seconds': 12.41, 'prompt_tokens': 620}
+killboy: {'per_request': 4, 'workers': 1, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 86.4, 'crops_per_second': 0.46, 'seconds_per_crop': 2.16, 'request_latency_median': 8.09, 'request_latency_max': 12.41, 'exact_correct': 36, 'exact_accuracy': 0.9, 'group_accuracy': 0.9, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 178, 'completion_tokens_per_crop': 46}
+  img_0449.jpg truth=adventurebike model=adventurebike
+  img_0326.jpg truth=corvette model=corvette
+  img_0247.jpg truth=cruiserbike model=cruiserbike
+  img_0427.jpg truth=frsbrz86 model=frsbrz86
+  img_0464.jpg truth=hondacar model=hondacar
+  img_0338.jpg truth=hyundiacar model=hyundiacar
+  img_0360.jpg truth=mopar model=mopar
+  img_0311.jpg truth=nissancar model=nissancar
+  img_0302.jpg truth=pickup model=pickup
+  img_0344.jpg truth=sportbike model=sportbike
+  img_0304.jpg truth=suv model=nissancar
+  img_0257.jpg truth=touringbike model=touringbike
+  img_0285.jpg truth=trike model=trike
+  img_0450.jpg truth=adventurebike model=adventurebike
+  img_0327.jpg truth=corvette model=corvette
+  img_0251.jpg truth=cruiserbike model=cruiserbike
+  img_0428.jpg truth=frsbrz86 model=frsbrz86
+  img_0465.jpg truth=hondacar model=hondacar
+  img_0361.jpg truth=mopar model=mopar
+  img_0332.jpg truth=nissancar model=nissancar
+  img_0303.jpg truth=pickup model=pickup
+  img_0346.jpg truth=sportbike model=sportbike
+  img_0305.jpg truth=suv model=nissancar
+  img_0258.jpg truth=touringbike model=touringbike
+  img_0319.jpg truth=trike model=trike
+  img_0451.jpg truth=adventurebike model=adventurebike
+  img_0329.jpg truth=corvette model=corvette
+  img_0254.jpg truth=cruiserbike model=cruiserbike
+  img_0429.jpg truth=frsbrz86 model=frsbrz86
+  img_0362.jpg truth=mopar model=mopar
+  img_0386.jpg truth=sportbike model=sportbike
+  img_0307.jpg truth=suv model=nissancar
+  img_0320.jpg truth=trike model=trike
+  img_0452.jpg truth=adventurebike model=adventurebike
+  img_0262.jpg truth=cruiserbike model=cruiserbike
+  img_0430.jpg truth=frsbrz86 model=frsbrz86
+  img_0364.jpg truth=mopar model=mopar
+  img_0389.jpg truth=sportbike model=sportbike
+  img_0308.jpg truth=suv model=nissancar
+  img_0445.jpg truth=trike model=trike
+tput pipeline 4crops x1 in flight: {'per_request': 4, 'workers': 1, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 94.5, 'crops_per_second': 0.42, 'seconds_per_crop': 2.36, 'request_latency_median': 9.48, 'request_latency_max': 13.58, 'exact_correct': 36, 'exact_accuracy': 0.9, 'group_accuracy': 0.9, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 178, 'completion_tokens_per_crop': 51}
+tput pipeline 4crops x4 in flight: {'per_request': 4, 'workers': 4, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 25.4, 'crops_per_second': 1.58, 'seconds_per_crop': 0.63, 'request_latency_median': 8.45, 'request_latency_max': 13.93, 'exact_correct': 35, 'exact_accuracy': 0.875, 'group_accuracy': 0.875, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 178, 'completion_tokens_per_crop': 46}
+tput pipeline 4crops x8 in flight: {'per_request': 4, 'workers': 8, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 18.0, 'crops_per_second': 2.22, 'seconds_per_crop': 0.45, 'request_latency_median': 9.67, 'request_latency_max': 13.45, 'exact_correct': 36, 'exact_accuracy': 0.9, 'group_accuracy': 0.9, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 178, 'completion_tokens_per_crop': 48}
+tput pipeline 4crops x16 in flight: {'per_request': 4, 'workers': 16, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 12.7, 'crops_per_second': 3.15, 'seconds_per_crop': 0.32, 'request_latency_median': 11.69, 'request_latency_max': 12.54, 'exact_correct': 36, 'exact_accuracy': 0.9, 'group_accuracy': 0.9, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 178, 'completion_tokens_per_crop': 49}
+tput pipeline 1crops x16 in flight: {'per_request': 1, 'workers': 16, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 18.4, 'crops_per_second': 2.18, 'seconds_per_crop': 0.46, 'request_latency_median': 5.97, 'request_latency_max': 10.04, 'exact_correct': 33, 'exact_accuracy': 0.825, 'group_accuracy': 0.825, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 550, 'completion_tokens_per_crop': 101}
+tput pipeline 8crops x8 in flight: {'per_request': 8, 'workers': 8, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 19.2, 'crops_per_second': 2.08, 'seconds_per_crop': 0.48, 'request_latency_median': 15.65, 'request_latency_max': 19.0, 'exact_correct': 35, 'exact_accuracy': 0.875, 'group_accuracy': 0.875, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 116, 'completion_tokens_per_crop': 39}
+tput pipeline 16crops x4 in flight: {'per_request': 16, 'workers': 4, 'style': 'pipeline', 'crops': 40, 'wall_seconds': 27.7, 'crops_per_second': 1.44, 'seconds_per_crop': 0.69, 'request_latency_median': 27.13, 'request_latency_max': 27.39, 'exact_correct': 32, 'exact_accuracy': 0.8, 'group_accuracy': 0.8, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 91, 'completion_tokens_per_crop': 35}
+tput lean 8crops x8 in flight: {'per_request': 8, 'workers': 8, 'style': 'lean', 'crops': 40, 'wall_seconds': 16.1, 'crops_per_second': 2.48, 'seconds_per_crop': 0.4, 'request_latency_median': 9.82, 'request_latency_max': 15.84, 'exact_correct': 36, 'exact_accuracy': 0.9, 'group_accuracy': 0.9, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 116, 'completion_tokens_per_crop': 25}
+tput lean 16crops x4 in flight: {'per_request': 16, 'workers': 4, 'style': 'lean', 'crops': 40, 'wall_seconds': 15.7, 'crops_per_second': 2.56, 'seconds_per_crop': 0.39, 'request_latency_median': 11.16, 'request_latency_max': 15.29, 'exact_correct': 37, 'exact_accuracy': 0.925, 'group_accuracy': 0.925, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 91, 'completion_tokens_per_crop': 18}
+tput lean 16crops x8 in flight: {'per_request': 16, 'workers': 8, 'style': 'lean', 'crops': 40, 'wall_seconds': 13.7, 'crops_per_second': 2.91, 'seconds_per_crop': 0.34, 'request_latency_median': 13.06, 'request_latency_max': 13.46, 'exact_correct': 36, 'exact_accuracy': 0.9, 'group_accuracy': 0.9, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 91, 'completion_tokens_per_crop': 18}
+saved docs/test_results/muse-glimmer-20261220-0252-glimmer-bf16-tp2-tput.json
+03:08:19 results saved to docs/test_results/muse-glimmer-20261220-0252-glimmer-bf16-tp2-tput.json
+03:08:19 container log saved to docs/test_results/muse-glimmer-20261220-0252-glimmer-bf16-tp2-tput.container.log
+03:08:19 teardown: stopping vllm-glimmer
+time="2026-12-20T03:08:19-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Stopping 
+ Container vllm-glimmer Stopped 
+time="2026-12-20T03:08:22-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-glimmer
+ Container vllm-glimmer Removing 
+ Container vllm-glimmer Removed 
+03:08:22 GPUs 0,2 are free

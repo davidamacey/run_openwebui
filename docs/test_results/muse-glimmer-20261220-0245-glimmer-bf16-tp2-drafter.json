@@ -1,0 +1,800 @@
+{
+  "model": "muse-glimmer",
+  "effort": "low",
+  "chat": {
+    "summary": {
+      "passed": 13,
+      "scored": 13,
+      "single_stream_tokens_per_second": 84.4
+    },
+    "cases": {
+      "math": {
+        "content": "403",
+        "reasoning_chars": 129,
+        "prompt_tokens": 171,
+        "completion_tokens": 64,
+        "seconds": 0.59,
+        "tokens_per_second": 108.9,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 403.0"
+      },
+      "train": {
+        "content": "203\n(17:45 \u2212 14:10) = 215 minutes; 215 \u2212 (2 \u00d7 6) = 203",
+        "reasoning_chars": 436,
+        "prompt_tokens": 193,
+        "completion_tokens": 192,
+        "seconds": 1.77,
+        "tokens_per_second": 108.6,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 203.0"
+      },
+      "seconds": {
+        "content": "12600",
+        "reasoning_chars": 104,
+        "prompt_tokens": 169,
+        "completion_tokens": 47,
+        "seconds": 0.53,
+        "tokens_per_second": 87.9,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 12600.0"
+      },
+      "logic": {
+        "content": "Bob",
+        "reasoning_chars": 190,
+        "prompt_tokens": 181,
+        "completion_tokens": 56,
+        "seconds": 1.15,
+        "tokens_per_second": 48.8,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Bob"
+      },
+      "fact_symbol": {
+        "content": "W",
+        "reasoning_chars": 88,
+        "prompt_tokens": 166,
+        "completion_tokens": 30,
+        "seconds": 0.54,
+        "tokens_per_second": 55.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": "W"
+      },
+      "fact_apollo": {
+        "content": "1969",
+        "reasoning_chars": 95,
+        "prompt_tokens": 170,
+        "completion_tokens": 38,
+        "seconds": 0.35,
+        "tokens_per_second": 108.2,
+        "finish": "stop",
+        "passed": true,
+        "detail": "1969"
+      },
+      "fact_capital": {
+        "content": "Canberra",
+        "reasoning_chars": 154,
+        "prompt_tokens": 164,
+        "completion_tokens": 45,
+        "seconds": 0.71,
+        "tokens_per_second": 63.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Canberra"
+      },
+      "fact_author": {
+        "content": "Austen",
+        "reasoning_chars": 106,
+        "prompt_tokens": 169,
+        "completion_tokens": 37,
+        "seconds": 0.53,
+        "tokens_per_second": 69.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Austen"
+      },
+      "json": {
+        "content": "{\"name\": \"Ana Ortiz\", \"age\": 31}",
+        "reasoning_chars": 288,
+        "prompt_tokens": 186,
+        "completion_tokens": 96,
+        "seconds": 1.15,
+        "tokens_per_second": 83.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": "{'name': 'Ana Ortiz', 'age': 31}"
+      },
+      "format": {
+        "content": "- Backups protect your data from accidental deletion, corruption, and hardware failure.\n- Backups allow you to recover quickly from ransomware, malware, or other cyberattacks.\n- Backups provide peace of mind by ensuring important files can be restored after disasters.",
+        "reasoning_chars": 208,
+        "prompt_tokens": 173,
+        "completion_tokens": 102,
+        "seconds": 1.76,
+        "tokens_per_second": 58.1,
+        "finish": "stop",
+        "passed": true,
+        "detail": "3 lines"
+      },
+      "code_palindrome": {
+        "content": "def is_palindrome(s):\n    cleaned = [c.lower() for c in s if c.isalnum()]\n    return cleaned == cleaned[::-1]",
+        "reasoning_chars": 374,
+        "prompt_tokens": 185,
+        "completion_tokens": 124,
+        "seconds": 1.39,
+        "tokens_per_second": 89.1,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_flatten": {
+        "content": "def flatten(lst):\n    result = []\n    for item in lst:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result",
+        "reasoning_chars": 362,
+        "prompt_tokens": 177,
+        "completion_tokens": 123,
+        "seconds": 0.82,
+        "tokens_per_second": 150.4,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_top_words": {
+        "content": "```python\nimport re\nfrom collections import Counter\n\n\ndef top_words(text, n):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    return sorted(counts, key=lambda w: (-counts[w], w))[:n]\n```",
+        "reasoning_chars": 753,
+        "prompt_tokens": 189,
+        "completion_tokens": 241,
+        "seconds": 3.69,
+        "tokens_per_second": 65.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "open_boss429": {
+        "content": "The 1969 Ford Mustang Boss 429 is known as a high-performance homologation special built to meet NASCAR requirements. It featured a large 429 cubic-inch V8 engine designed for racing, with a distinctive hood and unique front fenders to accommodate its size. Ford produced only a limited number for the street to satisfy rules, making it a rare and collectible car today. I am unsure of the exact production numbers, horsepower ratings, and specific performance statistics for this model. I am also unsure about the precise details of its racing history and how many units remain in existence.",
+        "reasoning_chars": 896,
+        "prompt_tokens": 181,
+        "completion_tokens": 308,
+        "seconds": 4.95,
+        "tokens_per_second": 62.2,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "The 1969 Ford Mustang Boss 429 is known as a high-performance homologation special built to meet NASCAR requirements. It featured a large 429 cubic-inch V8 engine designed for racing, with a distinctive hood and unique front fenders to accommodate its size. Ford produced only a limited number for the street to satisfy rules, making it a rare and collectible car today. I am unsure of the exact production numbers, horsepower ratings, and specific performance statistics for this model. I am also unsure about the precise details of its racing history and how many units remain in existence."
+      },
+      "open_kv": {
+        "content": "- Sliding-window layers only cache keys and values for the most recent $W$ tokens, so their cache stays fixed at $O(W)$ instead of growing with total context length $n$.\n- Only a small subset of layers use global attention and retain the full $O(n)$ cache, while the majority of layers use the bounded window.\n- The total KV cache therefore scales as $O(L_{\\text{global}} \\cdot n + L_{\\text{window}} \\cdot W)$ rather than $O(L \\cdot n)$ for all layers, dramatically reducing memory for long contexts.",
+        "reasoning_chars": 803,
+        "prompt_tokens": 175,
+        "completion_tokens": 296,
+        "seconds": 5.18,
+        "tokens_per_second": 57.2,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "- Sliding-window layers only cache keys and values for the most recent $W$ tokens, so their cache stays fixed at $O(W)$ instead of growing with total context length $n$.\n- Only a small subset of layers use global attention and retain the full $O(n)$ cache, while the majority of layers use the bounded window.\n- The total KV cache therefore scales as $O(L_{\\text{global}} \\cdot n + L_{\\text{window}} \\cdot W)$ rather than $O(L \\cdot n)$ for all layers, dramatically reducing memory for long contexts."
+      }
+    }
+  },
+  "batch": {
+    "1": {
+      "wall_seconds": 1.7,
+      "completion_tokens": 162,
+      "aggregate_tokens_per_second": 95.6
+    },
+    "4": {
+      "wall_seconds": 4.7,
+      "completion_tokens": 908,
+      "aggregate_tokens_per_second": 193.0
+    },
+    "8": {
+      "wall_seconds": 5.17,
+      "completion_tokens": 1629,
+      "aggregate_tokens_per_second": 315.1
+    }
+  },
+  "vision": {
+    "chart": {
+      "content": "{\"title\": \"Quarterly Sales (units)\", \"values\": {\"Q1\": 12, \"Q2\": 30, \"Q3\": 21, \"Q4\": 45}, \"highest\": \"Q4\", \"circle_color\": \"red\"}",
+      "reasoning_chars": 261,
+      "prompt_tokens": 728,
+      "completion_tokens": 162,
+      "seconds": 1.41,
+      "tokens_per_second": 115.2,
+      "finish": "stop",
+      "seconds_per_image": 1.41,
+      "passed": true
+    },
+    "shapes": {
+      "content": "{\"red_squares\": 3, \"blue_circles\": 4, \"green_triangles\": 2, \"text\": \"ORDER 4821\"}",
+      "reasoning_chars": 175,
+      "prompt_tokens": 719,
+      "completion_tokens": 95,
+      "seconds": 1.37,
+      "tokens_per_second": 69.4,
+      "finish": "stop",
+      "seconds_per_image": 1.37,
+      "passed": true
+    },
+    "coco_presence": {
+      "mean_recall_of_large_objects": 0.854,
+      "images": [
+        {
+          "image": "000000026097.jpg",
+          "big_truth": [
+            "car"
+          ],
+          "model": [
+            "bicycle",
+            "car",
+            "traffic light"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 5.1,
+          "prompt_tokens": 615
+        },
+        {
+          "image": "000000029962.jpg",
+          "big_truth": [
+            "handbag",
+            "person",
+            "tie"
+          ],
+          "model": [
+            "car",
+            "person",
+            "truck"
+          ],
+          "recall": 0.33,
+          "not_annotated": [
+            "truck"
+          ],
+          "seconds": 5.32,
+          "prompt_tokens": 569
+        },
+        {
+          "image": "000000105252.jpg",
+          "big_truth": [
+            "car"
+          ],
+          "model": [
+            "car"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 1.9,
+          "prompt_tokens": 615
+        },
+        {
+          "image": "000000117644.jpg",
+          "big_truth": [
+            "truck"
+          ],
+          "model": [
+            "car",
+            "person",
+            "truck"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 4.08,
+          "prompt_tokens": 569
+        },
+        {
+          "image": "000000161434.jpg",
+          "big_truth": [
+            "bus",
+            "car"
+          ],
+          "model": [
+            "bus",
+            "car",
+            "person",
+            "truck"
+          ],
+          "recall": 1.0,
+          "not_annotated": [
+            "truck"
+          ],
+          "seconds": 4.42,
+          "prompt_tokens": 686
+        },
+        {
+          "image": "000000181963.jpg",
+          "big_truth": [
+            "car",
+            "dog"
+          ],
+          "model": [
+            "car"
+          ],
+          "recall": 0.5,
+          "not_annotated": [],
+          "seconds": 1.7,
+          "prompt_tokens": 615
+        },
+        {
+          "image": "000000188522.jpg",
+          "big_truth": [
+            "truck"
+          ],
+          "model": [
+            "truck"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 1.55,
+          "prompt_tokens": 569
+        },
+        {
+          "image": "000000231907.jpg",
+          "big_truth": [
+            "traffic light"
+          ],
+          "model": [
+            "traffic light"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 6.13,
+          "prompt_tokens": 620
+        }
+      ],
+      "note": "not_annotated lists claims with no COCO annotation at all: possible false positives or objects COCO missed; read, do not score"
+    }
+  },
+  "killboy": {
+    "per_request": 4,
+    "workers": 1,
+    "crops": 40,
+    "wall_seconds": 30.8,
+    "crops_per_second": 1.3,
+    "seconds_per_crop": 0.77,
+    "request_latency_median": 2.72,
+    "request_latency_max": 4.06,
+    "exact_correct": 36,
+    "exact_accuracy": 0.9,
+    "group_accuracy": 0.9,
+    "invalid_class_names": 0,
+    "prompt_tokens_per_crop": 178,
+    "completion_tokens_per_crop": 47,
+    "rows": [
+      {
+        "image": "img_0449.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0326.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0247.jpg",
+        "truth": "cruiserbike",
+        "model": "cruiserbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0427.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0464.jpg",
+        "truth": "hondacar",
+        "model": "hondacar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0338.jpg",
+        "truth": "hyundiacar",
+        "model": "hyundiacar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0360.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0311.jpg",
+        "truth": "nissancar",
+        "model": "nissancar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0302.jpg",
+        "truth": "pickup",
+        "model": "pickup",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0344.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0304.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0257.jpg",
+        "truth": "touringbike",
+        "model": "touringbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0285.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0450.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0327.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0251.jpg",
+        "truth": "cruiserbike",
+        "model": "cruiserbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0428.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0465.jpg",
+        "truth": "hondacar",
+        "model": "hondacar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0361.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0332.jpg",
+        "truth": "nissancar",
+        "model": "nissancar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0303.jpg",
+        "truth": "pickup",
+        "model": "pickup",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0346.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0305.jpg",
+        "truth": "suv",
+        "model": "suv",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0258.jpg",
+        "truth": "touringbike",
+        "model": "touringbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0319.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0451.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0329.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0254.jpg",
+        "truth": "cruiserbike",
+        "model": "cruiserbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0429.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0362.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0386.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0307.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0320.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0452.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0262.jpg",
+        "truth": "cruiserbike",
+        "model": "touringbike",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0430.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0364.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0389.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0308.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0445.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      }
+    ]
+  },
+  "tput": {
+    "4crops_x1": {
+      "per_request": 4,
+      "workers": 1,
+      "crops": 40,
+      "wall_seconds": 29.0,
+      "crops_per_second": 1.38,
+      "seconds_per_crop": 0.72,
+      "request_latency_median": 2.67,
+      "request_latency_max": 4.91,
+      "exact_correct": 36,
+      "exact_accuracy": 0.9,
+      "group_accuracy": 0.9,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 178,
+      "completion_tokens_per_crop": 50
+    },
+    "4crops_x4": {
+      "per_request": 4,
+      "workers": 4,
+      "crops": 40,
+      "wall_seconds": 11.1,
+      "crops_per_second": 3.62,
+      "seconds_per_crop": 0.28,
+      "request_latency_median": 4.12,
+      "request_latency_max": 6.73,
+      "exact_correct": 37,
+      "exact_accuracy": 0.925,
+      "group_accuracy": 0.925,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 178,
+      "completion_tokens_per_crop": 50
+    },
+    "4crops_x8": {
+      "per_request": 4,
+      "workers": 8,
+      "crops": 40,
+      "wall_seconds": 8.0,
+      "crops_per_second": 5.0,
+      "seconds_per_crop": 0.2,
+      "request_latency_median": 5.22,
+      "request_latency_max": 6.91,
+      "exact_correct": 36,
+      "exact_accuracy": 0.9,
+      "group_accuracy": 0.9,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 178,
+      "completion_tokens_per_crop": 49
+    },
+    "4crops_x16": {
+      "per_request": 4,
+      "workers": 16,
+      "crops": 40,
+      "wall_seconds": 8.2,
+      "crops_per_second": 4.89,
+      "seconds_per_crop": 0.2,
+      "request_latency_median": 5.57,
+      "request_latency_max": 7.99,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 178,
+      "completion_tokens_per_crop": 49
+    },
+    "1crops_x16": {
+      "per_request": 1,
+      "workers": 16,
+      "crops": 40,
+      "wall_seconds": 18.7,
+      "crops_per_second": 2.14,
+      "seconds_per_crop": 0.47,
+      "request_latency_median": 6.46,
+      "request_latency_max": 11.87,
+      "exact_correct": 32,
+      "exact_accuracy": 0.8,
+      "group_accuracy": 0.8,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 550,
+      "completion_tokens_per_crop": 99
+    },
+    "8crops_x8": {
+      "per_request": 8,
+      "workers": 8,
+      "crops": 40,
+      "wall_seconds": 8.2,
+      "crops_per_second": 4.9,
+      "seconds_per_crop": 0.2,
+      "request_latency_median": 5.34,
+      "request_latency_max": 7.87,
+      "exact_correct": 36,
+      "exact_accuracy": 0.9,
+      "group_accuracy": 0.9,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 116,
+      "completion_tokens_per_crop": 41
+    },
+    "16crops_x4": {
+      "per_request": 16,
+      "workers": 4,
+      "crops": 40,
+      "wall_seconds": 7.1,
+      "crops_per_second": 5.65,
+      "seconds_per_crop": 0.18,
+      "request_latency_median": 6.65,
+      "request_latency_max": 6.86,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 91,
+      "completion_tokens_per_crop": 35
+    }
+  }
+}

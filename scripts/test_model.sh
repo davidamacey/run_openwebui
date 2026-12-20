@@ -7,7 +7,7 @@
 #   scripts/test_model.sh glimmer vllm-glimmer 8013 muse-glimmer 0,2
 #   TEST_TAG=tput scripts/test_model.sh glimmer+glimmer-tput vllm-glimmer 8013 muse-glimmer 0,2
 # TEST_TAG is added to the result file names so tuned runs are kept apart. EVAL_ONLY=imgfmt,cluster limits
-# the evaluation to those groups. TEST_CPUS / TEST_CPU_SHARES set the container CPU cap and weight
+# the evaluation to those groups; EVAL_CROPS sets how many labeled crops the crop groups use (default 40). TEST_CPUS / TEST_CPU_SHARES set the container CPU cap and weight
 # (defaults 8 and 128: low priority, so other projects keep the machine).
 set -eEuo pipefail
 
@@ -95,5 +95,5 @@ say "smoke test"
 scripts/smoke_test.sh "$port" "$model" "$tmp/eval_images/chart.png" 2>&1 | tee -a "$log"
 say "evaluation"
 timeout 3600 python3 -B scripts/model_eval.py --port "$port" --model "$model" \
-  --images "$tmp/eval_images" ${EVAL_ONLY:+--only ${EVAL_ONLY//,/ }} --out "$out/$model-$stamp.json" 2>&1 | tee -a "$log"
+  --images "$tmp/eval_images" ${EVAL_ONLY:+--only ${EVAL_ONLY//,/ }} ${EVAL_CROPS:+--crops $EVAL_CROPS} --out "$out/$model-$stamp.json" 2>&1 | tee -a "$log"
 say "results saved to $out/$model-$stamp.json"
