@@ -1,0 +1,86 @@
+# Single-A6000 route: Glimmer 1.5 INT4 and Inkling 2 Mini IQ4_NL as GGUF files on llama.cpp.
+#
+#   scripts/stack.sh gguf up -d llama-glimmer open-webui
+#   scripts/stack.sh gguf up -d llama-inkling open-webui
+#
+# Why this exists: the official Inkling weights need a Hopper-class GPU in vLLM (compute capability 9.0+;
+# the A6000 is 8.6), and Glimmer's FP4 and packed-INT4 checkpoints are not loadable on Ampere. GGUF on
+# llama.cpp runs on one A6000 and leaves the other GPU free.
+# Both services use GPU 0 and cannot run together or beside the vLLM layers. Weights are read-only
+# from the NAS model store, pinned by Hugging Face commit; nothing downloads at start.
+services:
+  llama-glimmer:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: llama-glimmer
+    # Not restarted on boot, so a reboot never starts competing GPU services.
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    runtime: nvidia
+    environment:
+      TZ: America/New_York
+      CUDA_VISIBLE_DEVICES: "0"
+    # Flags are Meta's recommended set for the INT4 GGUF (GETTING_STARTED.md in the model repo):
+    # vision projector, DFlash-2 drafter, flash attention, everything on the GPU. Sampling per the card.
+    command: >
+      -m /models/gguf-int4/916bf4e6737f6e99751310a7d4c569f21da516aa/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+      --mmproj /models/gguf-int4/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf
+      --image-max-tokens 4096
+      --model-draft /models/gguf-int4/916bf4e6737f6e99751310a7d4c569f21da516aa/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
+      --spec-type draft-dflash --spec-draft-n-max 15 -ngld 999
+      -ngl 999 -fa on
+      -c ${LLAMA_GLIMMER_CTX:-131072}
+      --jinja --alias muse-glimmer-gguf
+      --temp 1.0 --top-p 0.95 --top-k 64
+      --host 0.0.0.0 --port 8080
+    ports:
+      # Localhost only: the API has no authentication. Open WebUI reaches it over oi_net.
+      - 127.0.0.1:8015:8080
+    volumes:
+      - /mnt/nas/ai/models/muse-glimmer-1.5:/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 300s
+    networks:
+      - oi_net
+
+  llama-inkling:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: llama-inkling
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    runtime: nvidia
+    environment:
+      TZ: America/New_York
+      CUDA_VISIBLE_DEVICES: "0"
+    # IQ4_NL (17.6 GB) is imatrix-calibrated, 95.5% top-token agreement with BF16 on the GGUF author's
+    # check; swap in Inkling-2-Mini-Q8_0.gguf (27.8 GB, 97.6%) if quality matters more than memory.
+    command: >
+      -m /models/gguf-ggml-org/0bdc580634ceac4c4d921f452777bf44228de9af/Inkling-2-Mini-IQ4_NL.gguf
+      --mmproj /models/gguf-ggml-org/0bdc580634ceac4c4d921f452777bf44228de9af/mmproj-Inkling-2-Mini-Q8_0.gguf
+      -ngl 999 -fa on
+      -c ${LLAMA_INKLING_CTX:-65536}
+      --jinja --alias inkling-2-mini-gguf
+      --host 0.0.0.0 --port 8080
+    ports:
+      - 127.0.0.1:8016:8080
+    volumes:
+      - /mnt/nas/ai/models/inkling-2-mini:/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 300s
+    networks:
+      - oi_net

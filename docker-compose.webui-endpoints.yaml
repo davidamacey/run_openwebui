@@ -4,5 +4,5 @@
 services:
   open-webui:
     environment:
-      - OPENAI_API_BASE_URLS=http://vllm-gemma4-e4b:8000/v1;http://vllm-glimmer:8000/v1;http://vllm-inkling:8000/v1
-      - OPENAI_API_KEYS=EMPTY;EMPTY;EMPTY
+      - OPENAI_API_BASE_URLS=http://vllm-gemma4-e4b:8000/v1;http://vllm-glimmer:8000/v1;http://vllm-inkling:8000/v1;http://llama-glimmer:8080/v1;http://llama-inkling:8080/v1
+      - OPENAI_API_KEYS=EMPTY;EMPTY;EMPTY;EMPTY;EMPTY

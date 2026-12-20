@@ -16,6 +16,11 @@ services:
     container_name: vllm-inkling
     # Not restarted on boot, so a reboot never starts competing GPU services.
     restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     runtime: nvidia
     ipc: host
     shm_size: "64g"

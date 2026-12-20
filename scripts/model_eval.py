@@ -25,6 +25,7 @@ import logging
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -81,8 +82,13 @@ def post(base: str, body: dict[str, Any], timeout: int = 900) -> tuple[dict, flo
         headers={"Content-Type": "application/json"},
     )
     start = time.monotonic()
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        reply = json.load(resp)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            reply = json.load(resp)
+    except urllib.error.HTTPError as exc:
+        # The response body holds the server's actual reason; a bare status code hides it.
+        detail = exc.read().decode(errors="replace")[:600]
+        raise RuntimeError(f"HTTP {exc.code} from {base}: {detail}") from exc
     return reply, time.monotonic() - start
 
 
@@ -372,17 +378,27 @@ def main() -> None:
     base = f"http://127.0.0.1:{args.port}"
     groups = args.only or ["chat", "batch", "vision", "killboy"]
     results: dict[str, Any] = {"model": args.model, "effort": args.effort}
-    if "chat" in groups:
-        results["chat"] = run_chat(base, args.model, args.effort)
-    if "batch" in groups:
-        results["batch"] = run_batch(base, args.model, args.effort, args.widths)
-    if "vision" in groups:
-        results["vision"] = run_vision(base, args.model, args.effort, args.chart)
-    if "killboy" in groups:
-        results["killboy"] = run_killboy(base, args.model, args.effort, args.crops)
+    runs = {
+        "chat": lambda: run_chat(base, args.model, args.effort),
+        "batch": lambda: run_batch(base, args.model, args.effort, args.widths),
+        "vision": lambda: run_vision(base, args.model, args.effort, args.chart),
+        "killboy": lambda: run_killboy(base, args.model, args.effort, args.crops),
+    }
+    failed = []
+    for name in groups:
+        # One failing group is recorded and the others still run.
+        try:
+            results[name] = runs[name]()
+        except Exception as exc:  # noqa: BLE001
+            LOG.error("group %s FAILED: %s", name, exc)
+            results[name] = {"error": str(exc)}
+            failed.append(name)
     if args.out:
         args.out.write_text(json.dumps(results, indent=2, default=str))
         LOG.info("saved %s", args.out)
+    if failed:
+        LOG.error("failed groups: %s", ", ".join(failed))
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,11 @@ services:
     container_name: vllm-glimmer
     # Not restarted on boot: it needs GPU 2, which vllm-gemma4-e4b also claims.
     restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     runtime: nvidia
     ipc: host
     shm_size: "64g"
@@ -34,9 +39,9 @@ services:
       --served-model-name muse-glimmer
       --generation-config auto
       --tensor-parallel-size 2
-      --max-model-len ${GLIMMER_MAX_LEN:-131072}
-      --gpu-memory-utilization ${GLIMMER_GPU_UTIL:-0.90}
-      --max-num-seqs 16
+      --max-model-len ${GLIMMER_MAX_LEN:-65536}
+      --gpu-memory-utilization ${GLIMMER_GPU_UTIL:-0.94}
+      --max-num-seqs ${GLIMMER_MAX_SEQS:-8}
       --enable-auto-tool-choice
       --tool-call-parser muse_glimmer
       --reasoning-parser muse_glimmer
