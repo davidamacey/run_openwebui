@@ -24,7 +24,7 @@ Additional services are preserved as commented-out YAML blocks.
 ```bash
 scripts/stack.sh glimmer up -d vllm-glimmer open-webui   # always name the services
 scripts/stack.sh inkling up -d vllm-inkling open-webui
-scripts/smoke_test.sh 8013 muse-glimmer [photo.jpg]       # models, chat, tool call, optional vision
+scripts/smoke_test.sh 8013 muse-glimmer [photo.jpg]       # models, chat, optional vision (SMOKE_TOOLS=1 adds a tool call)
 ```
 
 - Always name the services on `up`: with no names compose also starts `vllm-gemma4-e4b`, which holds GPU 2.
@@ -33,7 +33,7 @@ scripts/smoke_test.sh 8013 muse-glimmer [photo.jpg]       # models, chat, tool c
 - Weights are read-only from `/mnt/nas/ai/models/{muse-glimmer-1.5,inkling-2-mini}/<variant>/<hf-commit>/` (cards and `<commit>.sha256` beside them). Nothing downloads at container start.
 - Images: `vllm/vllm-openai:muse-glimmer-15-x86_64-cu130` (vLLM >= 0.36 nightly) and `vllm/vllm-openai:inkling-2-mini`. The Gemma image is too old (vLLM 0.19) for either.
 - Glimmer parsers are `muse_glimmer` (underscore). Sampling: temp 1.0, top_p 0.95, top_k 64 via `--generation-config auto`; `reasoning_effort` low/medium/high/xhigh.
-- Inkling on A6000 (Ampere SM86) is documented by vLLM but not in its verified-hardware list; the `inkling` tool-call parser flag is unverified. Fallback: the ggml-org GGUFs on llama.cpp.
+- Inkling on A6000 (Ampere SM86) is documented by vLLM but not in its verified-hardware list; tool calling is left off for Inkling until its parser flag is verified. Fallback: the ggml-org GGUFs on llama.cpp.
 - GPU 0 and GPU 2 are on different CPU sockets with no NVLink, so Glimmer's tensor-parallel traffic crosses PCIe/QPI.
 
 ### Model archive (`scripts/archive_models.sh`)
