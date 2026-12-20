@@ -27,6 +27,7 @@
 | glimmer-gptq-1gpu | clipped-v2 | 272 s | 557,835 | 13/13 | 36.2 | 37/114/200 | pass | pass | 0.854 | 34/40 (85%) |
 | glimmer-gptq-draft-1gpu | clipped-v2 | 321 s | 228,978 | 13/13 | 121.4 | 180/207/299 | pass | pass | 0.854 | 35/40 (88%) |
 | glimmer-gptq-draft-video | clipped-v2 | 231 s | 228,069 | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| qwen38-fp8-1gpu | clipped-v2 | 332 s | 167,852 | 13/13 | 22.6 | 23/84/166 | pass | pass | 0.854 | 20/40 (50%) |
 
 ## Image labeling throughput: crops per second (exact-class accuracy)
 
@@ -59,6 +60,7 @@ Config `NcropsxM` = N crops per request, M requests in flight; `4crops_x1` is th
 | glimmer-gptq-1gpu | 0.73 /s (92%) | 2.43 /s (85%) | 3.73 /s (88%) | 4.98 /s (88%) | 2.87 /s (78%) | 3.83 /s (88%) | 2.11 /s (88%) | 5.2 /s (88%) | 4.36 /s (85%) | 4.02 /s (98%) |
 | glimmer-gptq-draft-1gpu | 2.33 /s (90%) | 4.71 /s (92%) | 6.34 /s (88%) | 4.19 /s (88%) | 2.23 /s (82%) | 7.74 /s (95%) | 7.01 /s (90%) | 6.5 /s (92%) | 7.97 /s (90%) | 8.56 /s (88%) |
 | glimmer-gptq-draft-video | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| qwen38-fp8-1gpu | 0.14 /s (48%) | 0.6 /s (50%) | 0.67 /s (60%) | 0.3 /s (48%) | 0.84 /s (60%) | 0.42 /s (50%) | 0.53 /s (52%) | 0.66 /s (52%) | 0.27 /s (42%) | 0.49 /s (52%) |
 
 ## Crop size and contact sheets: accuracy, tokens per crop, crops/s (8 crops or tiles per request, 8 in flight)
 
@@ -485,4 +487,20 @@ Failed graded items: none
 ### glimmer-gptq-draft-video
 
 Failed graded items: none
+
+### qwen38-fp8-1gpu
+
+Failed graded items: none
+
+**open_boss429** (unscored):
+
+> The 1969 Ford Mustang Boss 429 was a high-performance variant built with the express purpose of qualifying Ford's entry in the NASCAR Grand National Series. It featured a 429 cubic-inch (approximately 7.0-liter) V8 engine that gave it a dramatic power advantage over most contemporary production cars. After successfully qualifying, NASCAR banned the car, ruling it did not meet production volume requirements to be eligible. Because of that ban and its premium pricing, Ford produced a very limited run—commonly cited as around 847 units, though I am not fully certain of the exact production figure. Today it is regarded as one of the most iconic and valuable American muscle cars of the 1960s and a highly sought-after collector's item.
+
+**open_kv** (unscored):
+
+> - **Window layers contribute a constant-size cache.** A sliding-window layer only retains KV pairs for the most recent *W* tokens, so its footprint is O(W) regardless of sequence length. This replaces what would otherwise be an O(L) allocation in that layer, directly shaving memory proportional to (L − W) per window layer.
+
+- **Fewer layers need to be global.** Because window layers already capture local patterns (syntax, n-grams, short-range coherence), a small number of global layers suffice for long-range dependencies. Since total KV memory scales as *N_global × L*, reducing the count of global layers is the single largest lever for cutting memory on long contexts.
+
+- **The growth rate becomes tunable.** The combined cache is *(N_g · L + N_w · W) · d · h* instead of *(N_g + N_w) · L · d · h*. As *L* grows, only the *N_g* term is unbounded, so the per-token marginal cost of KV memory d
 
