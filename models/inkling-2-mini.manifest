@@ -1,0 +1,8 @@
+# Thinking Machines Lab Inkling 2 Mini (26.4B MoE, 3.4B active, Apache-2.0). All repos ungated.
+# The official weights are NVFP4 experts + FP8/BF16 rest (Blackwell-oriented); GGUFs are the Ampere route.
+# GGUFs come from ggml-org (the llama.cpp project); third-party uncensored/abliterated builds are not archived.
+# name|repo|revision|dest under /mnt/nas/ai/models|includes
+official|thinkingmachines/Inkling-2-Mini|5703cc202c340ac1bfcaa761345d5fd4cfc1d21c|inkling-2-mini/official|
+varloop-research|thinkingmachines/TML-d24-varloop-research|422ff4f8301c1e26ffbc3ec999a16f4bb450e78c|inkling-2-mini/varloop-research|
+base|thinkingmachines/Inkling-2-Mini-Base|b733a3f3232b24bf3f8015d80ca16705d972d40a|inkling-2-mini/base|
+gguf-ggml-org|ggml-org/Inkling-2-Mini-GGUF|0bdc580634ceac4c4d921f452777bf44228de9af|inkling-2-mini/gguf-ggml-org|Inkling-2-Mini-Q8_0.gguf,Inkling-2-Mini-IQ4_NL.gguf,Inkling-2-Mini-BF16.gguf,Inkling-2-Mini-NVFP4.gguf,mmproj-Inkling-2-Mini-BF16.gguf,mmproj-Inkling-2-Mini-Q8_0.gguf,imatrix.gguf,README.md
