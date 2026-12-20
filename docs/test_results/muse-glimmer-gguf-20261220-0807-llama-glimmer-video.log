@@ -1,0 +1,48 @@
+08:07:18 starting llama-glimmer (layer gguf) on GPU 0
+time="2026-12-20T08:07:18-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Creating 
+ Container llama-glimmer Created 
+ Container llama-glimmer Starting 
+ Container llama-glimmer Started 
+llama-glimmer
+08:07:21 waiting up to 2400s for health
+08:07:41 healthy after 20s
+0, 21886 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+08:07:42 smoke test
+== models
+muse-glimmer-gguf
+== chat
+{
+  "content": "ready",
+  "reasoning": "Reply with the single word: ready\n\nWe need to respond with single word: ready\n\nProbably lower case? The instruction: Reply with the single word: ready\n\nWe must output exactly \"ready\"\n\nNo punctuation? Single word. Probably just ready\n\nMake sure no extra spaces? Probably just ready\n\nWe must obey.\n\nThus final answer: ready",
+  "usage": {
+    "completion_tokens": 80,
+    "prompt_tokens": 159,
+    "total_tokens": 239,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"The image is a bar chart titled \"Quarterly Sales (units)\" showing Q1 at 12 units, Q2 at 30 units, Q3 at 21 units, and Q4 at 45 units. The bars are blue, green, gold, and purple from left to right, with a solid red circle in the top-right corner."
+08:07:53 evaluation
+video colors: {'reasoning_chars': 859, 'prompt_tokens': 1080, 'completion_tokens': 327, 'seconds': 8.53, 'tokens_per_second': 38.4, 'finish': 'stop', 'shape': 'video_url', 'clip_bytes': 17149, 'order_ok': True, 'stated_starts': {'red': 0.0, 'green': 4.0, 'blue': 8.0}, 'times_within_1s': True}
+video 480p: 3214 tokens, 16.6s, shape video_url
+video 720p: 5374 tokens, 23.3s, shape video_url
+video 1080p: 5374 tokens, 28.1s, shape video_url
+video as 20 images: 24150 tokens, 42.0s
+saved docs/test_results/muse-glimmer-gguf-20261220-0807-llama-glimmer-video.json
+08:10:16 results saved to docs/test_results/muse-glimmer-gguf-20261220-0807-llama-glimmer-video.json
+08:10:16 container log saved to docs/test_results/muse-glimmer-gguf-20261220-0807-llama-glimmer-video.container.log
+08:10:16 teardown: stopping llama-glimmer
+time="2026-12-20T08:10:17-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Stopping 
+ Container llama-glimmer Stopped 
+time="2026-12-20T08:10:20-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove llama-glimmer
+ Container llama-glimmer Removing 
+ Container llama-glimmer Removed 
+08:10:20 GPUs 0 are free

@@ -1,0 +1,72 @@
+{
+  "model": "muse-glimmer-gptq",
+  "effort": "low",
+  "data_version": "clipped-v2",
+  "video": {
+    "source_name": "7280269188167566686_-_2023_09_18_20_42_41.mp4",
+    "clip_seconds": 20,
+    "colors": {
+      "content": "red: 0\ngreen: 4\nblue: 8",
+      "reasoning_chars": 771,
+      "prompt_tokens": 1080,
+      "completion_tokens": 303,
+      "seconds": 15.89,
+      "tokens_per_second": 19.1,
+      "finish": "stop",
+      "shape": "video_url",
+      "clip_bytes": 17149,
+      "order_ok": true,
+      "stated_starts": {
+        "red": 0.0,
+        "green": 4.0,
+        "blue": 8.0
+      },
+      "times_within_1s": true
+    },
+    "sizes": {
+      "480p": {
+        "content": "The video shows a mostly still, daytime view from a wooden porch looking out over a gravel driveway, with two parked vehicles \u2014 a dark blue pickup truck and a silver car \u2014 in the background between trees and outbuildings. At the very beginning, around 16:42:55, two small figures can be seen standing near the rear of the pickup truck on the left side of the driveway. By the next second, those figures have disappeared from view, likely walking out of frame or behind the truck. For the remainder of the roughly 15-second clip, nothing else moves noticeably; the vehicles, porch, buildings, and trees remain still in bright sunlight.",
+        "reasoning_chars": 801,
+        "prompt_tokens": 3214,
+        "completion_tokens": 310,
+        "seconds": 11.81,
+        "tokens_per_second": 26.2,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 1069572
+      },
+      "720p": {
+        "content": "The video shows a static, high-angle view from a wooden porch overlooking a gravel driveway, with a house on the left, a small shed with a yellow winding-road sign on the right, and two parked vehicles \u2014 a blue pickup truck and a silver car \u2014 in the background.\n\nAt the very beginning, around 16:42:50, two people are visible standing near the rear of the blue pickup on the far left side of the driveway. They quickly walk away to the left and out of the frame by about 16:42:51.\n\nAfter that, no people, animals, or vehicles move for the remainder of the clip, which runs to about 16:43:10. The only subtle change is in the lighting and tree shadows across the gravel and porch as sunlight shifts slightly during the roughly 20-second recording.",
+        "reasoning_chars": 572,
+        "prompt_tokens": 5374,
+        "completion_tokens": 302,
+        "seconds": 17.72,
+        "tokens_per_second": 17.0,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 2440796
+      },
+      "1080p": {
+        "content": "The video shows a static Ring camera view of a wooden porch overlooking a gravel driveway, with a blue pickup truck and a silver car parked in the background between houses and trees. At the start, around 16:42:50 on 09/18/2023, two people are standing near the rear of the blue truck, with one appearing to hold a red object. Within the first second or two, the people walk away toward the upper left and disappear behind the truck and out of frame. After that, nothing else moves for the remaining roughly 20 seconds \u2014 the vehicles, porch, sheds, and surroundings remain still, with only faint shifts in sunlight and tree shadows.",
+        "reasoning_chars": 993,
+        "prompt_tokens": 5374,
+        "completion_tokens": 360,
+        "seconds": 20.31,
+        "tokens_per_second": 17.7,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 3792875
+      }
+    },
+    "frames_as_images": {
+      "content": "The video is a static, wide-angle Ring camera view looking down from a wooden deck toward a gravel driveway, with a house on the left, a small shed with a yellow winding-road sign on the right, and two parked vehicles \u2014 a dark blue pickup truck and a silver car \u2014 in the distance among trees.\n\nIn the first frame, at 16:42:51, a person in dark clothing with a red lower garment is visible standing just to the left of the blue truck. In the next frame, one second later, the person is moving leftward away from the truck toward the road in the background.\n\nBy the third frame, at about 16:42:52, the person has disappeared behind the truck / out of view, and no other movement occurs for the remaining roughly 18 seconds. The vehicles, buildings, deck, trees, and lighting remain completely still until the end of the clip at 16:43:10.",
+      "reasoning_chars": 928,
+      "prompt_tokens": 24150,
+      "completion_tokens": 403,
+      "seconds": 26.95,
+      "tokens_per_second": 15.0,
+      "finish": "stop",
+      "frames": 20
+    }
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "model": "muse-glimmer-gguf",
+  "effort": "low",
+  "data_version": "clipped-v2",
+  "chat": {
+    "summary": {
+      "passed": 13,
+      "scored": 13,
+      "single_stream_tokens_per_second": 96.4
+    },
+    "cases": {
+      "math": {
+        "content": "403",
+        "reasoning_chars": 109,
+        "prompt_tokens": 171,
+        "completion_tokens": 52,
+        "seconds": 0.69,
+        "tokens_per_second": 75.7,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 403.0"
+      },
+      "train": {
+        "content": "203\nTotal time $17{:}45-14{:}10=3\\text{h }35\\text{m}=215$ min, minus $2 \\times 6=12$ min stops $=203$ min moving",
+        "reasoning_chars": 336,
+        "prompt_tokens": 193,
+        "completion_tokens": 156,
+        "seconds": 1.51,
+        "tokens_per_second": 103.6,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 203.0"
+      },
+      "seconds": {
+        "content": "12600",
+        "reasoning_chars": 117,
+        "prompt_tokens": 169,
+        "completion_tokens": 50,
+        "seconds": 0.54,
+        "tokens_per_second": 92.6,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 12600.0"
+      },
+      "logic": {
+        "content": "Bob",
+        "reasoning_chars": 192,
+        "prompt_tokens": 181,
+        "completion_tokens": 55,
+        "seconds": 0.47,
+        "tokens_per_second": 118.1,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Bob"
+      },
+      "fact_symbol": {
+        "content": "W",
+        "reasoning_chars": 76,
+        "prompt_tokens": 166,
+        "completion_tokens": 27,
+        "seconds": 0.36,
+        "tokens_per_second": 74.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": "W"
+      },
+      "fact_apollo": {
+        "content": "1969",
+        "reasoning_chars": 40,
+        "prompt_tokens": 170,
+        "completion_tokens": 22,
+        "seconds": 0.32,
+        "tokens_per_second": 69.2,
+        "finish": "stop",
+        "passed": true,
+        "detail": "1969"
+      },
+      "fact_capital": {
+        "content": "Canberra",
+        "reasoning_chars": 71,
+        "prompt_tokens": 164,
+        "completion_tokens": 29,
+        "seconds": 0.33,
+        "tokens_per_second": 89.1,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Canberra"
+      },
+      "fact_author": {
+        "content": "Austen",
+        "reasoning_chars": 108,
+        "prompt_tokens": 169,
+        "completion_tokens": 39,
+        "seconds": 0.67,
+        "tokens_per_second": 58.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Austen"
+      },
+      "json": {
+        "content": "{\"name\": \"Ana Ortiz\", \"age\": 31}",
+        "reasoning_chars": 171,
+        "prompt_tokens": 186,
+        "completion_tokens": 69,
+        "seconds": 0.53,
+        "tokens_per_second": 130.0,
+        "finish": "stop",
+        "passed": true,
+        "detail": "{'name': 'Ana Ortiz', 'age': 31}"
+      },
+      "format": {
+        "content": "- Backups protect against data loss from hardware failures, software crashes, and accidental deletions.\n- Backups provide recovery from ransomware, malware attacks, and other security incidents.\n- Backups ensure business continuity by allowing systems and files to be restored quickly after disasters or outages.",
+        "reasoning_chars": 298,
+        "prompt_tokens": 173,
+        "completion_tokens": 125,
+        "seconds": 1.66,
+        "tokens_per_second": 75.1,
+        "finish": "stop",
+        "passed": true,
+        "detail": "3 lines"
+      },
+      "code_palindrome": {
+        "content": "def is_palindrome(s):\n    filtered = [c.lower() for c in s if c.isalnum()]\n    return filtered == filtered[::-1]",
+        "reasoning_chars": 308,
+        "prompt_tokens": 185,
+        "completion_tokens": 114,
+        "seconds": 0.77,
+        "tokens_per_second": 147.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_flatten": {
+        "content": "def flatten(lst):\n    result = []\n    for item in lst:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result",
+        "reasoning_chars": 270,
+        "prompt_tokens": 177,
+        "completion_tokens": 101,
+        "seconds": 0.94,
+        "tokens_per_second": 106.9,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_top_words": {
+        "content": "```python\nimport re\nfrom collections import Counter\n\ndef top_words(text, n):\n    if n <= 0:\n        return []\n    words = re.findall(r'[a-z]+', text.lower())\n    counts = Counter(words)\n    sorted_words = sorted(counts.items(), key=lambda x: (-x[1], x[0]))\n    return [word for word, _ in sorted_words[:n]]\n```",
+        "reasoning_chars": 329,
+        "prompt_tokens": 189,
+        "completion_tokens": 163,
+        "seconds": 1.45,
+        "tokens_per_second": 112.2,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "open_boss429": {
+        "content": "The 1969 Ford Mustang Boss 429 is known as Ford's homologation special built to race in NASCAR. It was fitted with a massive 7.0-liter (429 cubic-inch) big-block V8 derived from Ford's FE engine. The car is also noted for its distinctive hood scoop with twin openings and its limited production run. I am unsure of the exact number of units produced, with estimates varying between sources. I am also unsure of the precise factory horsepower rating, as official figures differed from independent testing.",
+        "reasoning_chars": 755,
+        "prompt_tokens": 181,
+        "completion_tokens": 279,
+        "seconds": 3.11,
+        "tokens_per_second": 89.6,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "The 1969 Ford Mustang Boss 429 is known as Ford's homologation special built to race in NASCAR. It was fitted with a massive 7.0-liter (429 cubic-inch) big-block V8 derived from Ford's FE engine. The car is also noted for its distinctive hood scoop with twin openings and its limited production run. I am unsure of the exact number of units produced, with estimates varying between sources. I am also unsure of the precise factory horsepower rating, as official figures differed from independent testing."
+      },
+      "open_kv": {
+        "content": "- Sliding-window layers only retain keys and values for the most recent $W$ tokens, so their KV cache grows as $O(W)$ per layer instead of $O(\\text{sequence length})$, capping memory use regardless of context length.\n- Global attention layers retain the full history to preserve long-range dependencies, but using them sparingly \u2014 rather than in every layer \u2014 means only a small fraction of layers incur the full $O(\\text{sequence length})$ cost.\n- Mixing the two types lowers the average KV cache size across the model to roughly $O(\\text{global layers} \\times \\text{sequence length} + \\text{window layers} \\times W)$, enabling much longer contexts within the same memory budget.",
+        "reasoning_chars": 745,
+        "prompt_tokens": 175,
+        "completion_tokens": 311,
+        "seconds": 4.64,
+        "tokens_per_second": 67.1,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "- Sliding-window layers only retain keys and values for the most recent $W$ tokens, so their KV cache grows as $O(W)$ per layer instead of $O(\\text{sequence length})$, capping memory use regardless of context length.\n- Global attention layers retain the full history to preserve long-range dependencies, but using them sparingly \u2014 rather than in every layer \u2014 means only a small fraction of layers incur the full $O(\\text{sequence length})$ cost.\n- Mixing the two types lowers the average KV cache size across the model to roughly $O(\\text{global layers} \\times \\text{sequence length} + \\text{window layers} \\times W)$, enabling much longer contexts within the same memory budget."
+      }
+    }
+  },
+  "video": {
+    "source_name": "7280269188167566686_-_2023_09_18_20_42_41.mp4",
+    "clip_seconds": 20,
+    "colors": {
+      "content": "red: 0.0\ngreen: 4.0\nblue: 8.0",
+      "reasoning_chars": 1407,
+      "prompt_tokens": 1080,
+      "completion_tokens": 512,
+      "seconds": 9.26,
+      "tokens_per_second": 55.3,
+      "finish": "stop",
+      "shape": "video_url",
+      "clip_bytes": 17149,
+      "order_ok": true,
+      "stated_starts": {
+        "red": 0.0,
+        "green": 4.0,
+        "blue": 8.0
+      },
+      "times_within_1s": true
+    },
+    "sizes": {
+      "480p": {
+        "content": "The video shows a static Ring camera view of a wooden porch overlooking a gravel parking area with a blue pickup truck and a silver truck parked in the background, between two buildings on a sunny day. At the very beginning, around 16:42:55 EDT, two small figures can be seen standing near the rear of the blue truck on the left side of the lot. Those figures quickly move out of frame to the left and disappear from view by the next second. For the remainder of the clip, from about 16:42:56 to 16:43:10 EDT, nothing else moves \u2014 both vehicles remain parked, the porch and buildings are still, and only minor, steady shadows from the trees are visible.",
+        "reasoning_chars": 775,
+        "prompt_tokens": 3214,
+        "completion_tokens": 329,
+        "seconds": 17.12,
+        "tokens_per_second": 19.2,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 1069572
+      },
+      "720p": {
+        "content": "At the start of the clip, around 16:42:50, two people are visible standing near the front of the blue pickup truck parked in the gravel driveway in the upper left. Within the next second or so, they walk leftward away from the truck and out of the frame, leaving no other people in view. For the remainder of the approximately 20-second video, the porch, vehicles, buildings, and driveway remain essentially still, with only very slight natural movement in the tree foliage and dappled sunlight.",
+        "reasoning_chars": 669,
+        "prompt_tokens": 5374,
+        "completion_tokens": 256,
+        "seconds": 24.23,
+        "tokens_per_second": 10.6,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 2440796
+      },
+      "1080p": {
+        "content": "The video shows a static high-angle view of a wooden front porch overlooking a gravel driveway, with a blue pickup truck and a silver car parked near the trees in the background. At the very beginning, around 16:42:50 EDT, two people are briefly visible standing beside the rear of the blue truck. They quickly move out of sight behind the truck by about 16:42:52, after which no people or other moving objects are visible. For the remaining approximately 18 seconds, until 16:43:10, the parked vehicles, buildings, porch, and trees remain completely still in the sunlight.",
+        "reasoning_chars": 597,
+        "prompt_tokens": 5374,
+        "completion_tokens": 282,
+        "seconds": 26.9,
+        "tokens_per_second": 10.5,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 3792875
+      }
+    },
+    "frames_as_images": {
+      "content": "The video shows a static Ring doorbell view of a wooden front porch overlooking a gravel driveway, with a blue pickup truck and a silver car parked in the background, a shed on the right, and trees beyond. In the first frame, at 16:42:51, a person in dark clothing with a red top is visible standing on the left side of the blue truck. Over the next second, the person walks toward and behind the truck, becoming mostly obscured, and is no longer visible by the third frame at 16:42:52. For the remaining 18 seconds, through 16:43:10, the scene is completely still, with no people, vehicles, or other objects moving.",
+      "reasoning_chars": 572,
+      "prompt_tokens": 24150,
+      "completion_tokens": 275,
+      "seconds": 40.13,
+      "tokens_per_second": 6.9,
+      "finish": "stop",
+      "frames": 20
+    }
+  }
+}

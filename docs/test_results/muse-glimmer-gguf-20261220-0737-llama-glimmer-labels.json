@@ -1,0 +1,200 @@
+{
+  "model": "muse-glimmer-gguf",
+  "effort": "low",
+  "data_version": "clipped-v2",
+  "catalog": {
+    "pipeline": {
+      "per_request": 4,
+      "workers": 8,
+      "style": "pipeline",
+      "crops": 156,
+      "wall_seconds": 68.0,
+      "crops_per_second": 2.29,
+      "seconds_per_crop": 0.44,
+      "request_latency_median": 12.54,
+      "request_latency_max": 20.57,
+      "exact_correct": 67,
+      "exact_accuracy": 0.429,
+      "group_accuracy": 0.429,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 179,
+      "completion_tokens_per_crop": 43,
+      "by_class": {
+        "adventurebike": [
+          5,
+          5
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          17,
+          99
+        ],
+        "frsbrz86": [
+          5,
+          5
+        ],
+        "hondacar": [
+          1,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          7,
+          7
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          6,
+          6
+        ],
+        "suv": [
+          1,
+          7
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          15,
+          15
+        ]
+      },
+      "macro_accuracy": 0.832,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 74
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "policebike",
+          "count": 8
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 6
+        },
+        {
+          "truth": "hondacar",
+          "model": "s2000",
+          "count": 1
+        }
+      ]
+    },
+    "catalog": {
+      "per_request": 4,
+      "workers": 8,
+      "style": "catalog",
+      "crops": 156,
+      "wall_seconds": 74.3,
+      "crops_per_second": 2.1,
+      "seconds_per_crop": 0.48,
+      "request_latency_median": 13.49,
+      "request_latency_max": 27.0,
+      "exact_correct": 64,
+      "exact_accuracy": 0.41,
+      "group_accuracy": 0.417,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 269,
+      "completion_tokens_per_crop": 48,
+      "by_class": {
+        "adventurebike": [
+          4,
+          5
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          15,
+          99
+        ],
+        "frsbrz86": [
+          5,
+          5
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          7,
+          7
+        ],
+        "nissancar": [
+          1,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          5,
+          6
+        ],
+        "suv": [
+          2,
+          7
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          15,
+          15
+        ]
+      },
+      "macro_accuracy": 0.813,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 84
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 5
+        },
+        {
+          "truth": "adventurebike",
+          "model": "touringbike",
+          "count": 1
+        },
+        {
+          "truth": "nissancar",
+          "model": "suv",
+          "count": 1
+        },
+        {
+          "truth": "sportbike",
+          "model": "motardbike",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

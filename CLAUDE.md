@@ -21,6 +21,7 @@ Pick the layer by what fits the GPUs. Results, speeds and limits are in [`docs/g
 |---|---|---|---|---|---|
 | `glimmer` | `vllm-glimmer` | Glimmer 1.5 BF16 (Meta, 60 GB), vLLM, DFlash drafter | 0 + 2 (TP 2) | 8013 | works |
 | `glimmer` + `glimmer-tput` | `vllm-glimmer` | same weights, no drafter, more requests in flight | 0 + 2 | 8013 | throughput profile for batch work |
+| `glimmer-gptq` (+ `glimmer-gptq-draft`) | `vllm-glimmer-gptq` | Glimmer 1.5 community GPTQ INT4 W4A16 (21 GB), vLLM, one card, optional Meta drafter | 0 | 8018 | best single card: 121 tok/s and 6-8.6 crops/s with the drafter; vetted, see notes |
 | `glimmer-fp8` | `vllm-glimmer-fp8` | Glimmer 1.5 community FP8 (34 GB), vLLM, one card | 0 | 8017 | vetted, see notes |
 | `gguf` | `llama-glimmer` | Glimmer 1.5 INT4 GGUF (Meta, 17 GB), llama.cpp, DFlash drafter | 0 | 8015 | works |
 | `gguf` | `llama-inkling` | Inkling 2 Mini IQ4_NL GGUF (ggml-org, 17.6 GB), llama.cpp | 0 | 8016 | works |
@@ -31,6 +32,7 @@ Pick the layer by what fits the GPUs. Results, speeds and limits are in [`docs/g
 scripts/stack.sh glimmer up -d vllm-glimmer open-webui                  # always name the services
 scripts/stack.sh glimmer+glimmer-tput up -d vllm-glimmer open-webui     # stacked layers: later ones override
 scripts/stack.sh gguf up -d llama-glimmer open-webui
+scripts/stack.sh glimmer-gptq+glimmer-gptq-draft up -d vllm-glimmer-gptq open-webui   # one card, vLLM, fastest measured
 scripts/smoke_test.sh 8015 muse-glimmer-gguf [photo.jpg]                # models, chat, optional vision
 scripts/test_model.sh gguf llama-glimmer 8015 muse-glimmer-gguf 0       # full cycle: start, test, save results, tear down
 scripts/run_model_matrix.sh                                              # every setup, one at a time, idle priority
@@ -51,7 +53,7 @@ scripts/run_model_matrix.sh                                              # every
 
 ### Model archive (`scripts/archive_models.sh`)
 
-`scripts/archive_models.sh models/<family>.manifest` downloads pinned Hugging Face revisions straight into the NAS model store (`/mnt/nas/ai/models/<family>/<variant>/<revision>/`). Nothing is staged on `/mnt/nvm`. Only missing or wrong-size files are fetched, so an interrupted run can simply be repeated. Every file is hashed and compared with the sha256 Hugging Face publishes, and the checksums go to `<revision>.sha256` beside the folder; a mismatch stops the run. `hf` leaves a small `.cache/` folder inside each revision folder (excluded from checksums). Manifests: `muse-glimmer-1.5`, `muse-glimmer-1.0` (archive only), `inkling-2-mini`. Add a model by adding a line. Downloads work without a token for these ungated repos.
+Manifests also list the community builds (`fp8-community`, `gptq-community`), each vetted before use (notes sections 4 and 4.1). `scripts/archive_models.sh models/<family>.manifest` downloads pinned Hugging Face revisions straight into the NAS model store (`/mnt/nas/ai/models/<family>/<variant>/<revision>/`). Nothing is staged on `/mnt/nvm`. Only missing or wrong-size files are fetched, so an interrupted run can simply be repeated. Every file is hashed and compared with the sha256 Hugging Face publishes, and the checksums go to `<revision>.sha256` beside the folder; a mismatch stops the run. `hf` leaves a small `.cache/` folder inside each revision folder (excluded from checksums). Manifests: `muse-glimmer-1.5`, `muse-glimmer-1.0` (archive only), `inkling-2-mini`. Add a model by adding a line. Downloads work without a token for these ungated repos.
 
 ## Commands
 
@@ -101,6 +103,7 @@ curl http://localhost:8009        # Tika
 | 8015 | llama-glimmer (gguf layer) |
 | 8016 | llama-inkling (gguf layer) |
 | 8017 | vllm-glimmer-fp8 (layer) |
+| 8018 | vllm-glimmer-gptq (layer) |
 | 5001 | Docling |
 | 8009 | Apache Tika |
 

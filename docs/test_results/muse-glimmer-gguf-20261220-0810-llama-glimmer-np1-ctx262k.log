@@ -1,0 +1,64 @@
+08:10:20 starting llama-glimmer (layer gguf) on GPU 0
+time="2026-12-20T08:10:20-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Creating 
+ Container llama-glimmer Created 
+ Container llama-glimmer Starting 
+ Container llama-glimmer Started 
+llama-glimmer
+08:10:23 waiting up to 2400s for health
+08:10:33 healthy after 10s
+0, 23550 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+08:10:33 smoke test
+== models
+muse-glimmer-gguf
+== chat
+{
+  "content": "ready",
+  "reasoning": "Reply with single word: ready\n\nWe need to respond with the single word: ready\n\nProbably lower case? The user said: ready\n\nSo output: ready\n\nNo period? Single word: ready\n\nProbably just \"ready\".",
+  "usage": {
+    "completion_tokens": 57,
+    "prompt_tokens": 159,
+    "total_tokens": 216,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"The image is a bar chart titled \"Quarterly Sales (units)\" displaying four vertical bars for Q1 (blue, 12), Q2 (green, 30), Q3 (gold, 21), and Q4 (purple, 45). The Q4 bar is the tallest, and a solid red circle is positioned in the upper right corner of the image."
+08:10:45 evaluation
+chat/math: passed=True {'reasoning_chars': 109, 'prompt_tokens': 171, 'completion_tokens': 52, 'seconds': 0.69, 'tokens_per_second': 75.7, 'finish': 'stop', 'passed': True, 'detail': 'last number 403.0'}
+chat/train: passed=True {'reasoning_chars': 336, 'prompt_tokens': 193, 'completion_tokens': 156, 'seconds': 1.51, 'tokens_per_second': 103.6, 'finish': 'stop', 'passed': True, 'detail': 'last number 203.0'}
+chat/seconds: passed=True {'reasoning_chars': 117, 'prompt_tokens': 169, 'completion_tokens': 50, 'seconds': 0.54, 'tokens_per_second': 92.6, 'finish': 'stop', 'passed': True, 'detail': 'last number 12600.0'}
+chat/logic: passed=True {'reasoning_chars': 192, 'prompt_tokens': 181, 'completion_tokens': 55, 'seconds': 0.47, 'tokens_per_second': 118.1, 'finish': 'stop', 'passed': True, 'detail': 'Bob'}
+chat/fact_symbol: passed=True {'reasoning_chars': 76, 'prompt_tokens': 166, 'completion_tokens': 27, 'seconds': 0.36, 'tokens_per_second': 74.3, 'finish': 'stop', 'passed': True, 'detail': 'W'}
+chat/fact_apollo: passed=True {'reasoning_chars': 40, 'prompt_tokens': 170, 'completion_tokens': 22, 'seconds': 0.32, 'tokens_per_second': 69.2, 'finish': 'stop', 'passed': True, 'detail': '1969'}
+chat/fact_capital: passed=True {'reasoning_chars': 71, 'prompt_tokens': 164, 'completion_tokens': 29, 'seconds': 0.33, 'tokens_per_second': 89.1, 'finish': 'stop', 'passed': True, 'detail': 'Canberra'}
+chat/fact_author: passed=True {'reasoning_chars': 108, 'prompt_tokens': 169, 'completion_tokens': 39, 'seconds': 0.67, 'tokens_per_second': 58.5, 'finish': 'stop', 'passed': True, 'detail': 'Austen'}
+chat/json: passed=True {'reasoning_chars': 171, 'prompt_tokens': 186, 'completion_tokens': 69, 'seconds': 0.53, 'tokens_per_second': 130.0, 'finish': 'stop', 'passed': True, 'detail': "{'name': 'Ana Ortiz', 'age': 31}"}
+chat/format: passed=True {'reasoning_chars': 298, 'prompt_tokens': 173, 'completion_tokens': 125, 'seconds': 1.66, 'tokens_per_second': 75.1, 'finish': 'stop', 'passed': True, 'detail': '3 lines'}
+chat/code_palindrome: passed=True {'reasoning_chars': 308, 'prompt_tokens': 185, 'completion_tokens': 114, 'seconds': 0.77, 'tokens_per_second': 147.3, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_flatten: passed=True {'reasoning_chars': 270, 'prompt_tokens': 177, 'completion_tokens': 101, 'seconds': 0.94, 'tokens_per_second': 106.9, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/code_top_words: passed=True {'reasoning_chars': 329, 'prompt_tokens': 189, 'completion_tokens': 163, 'seconds': 1.45, 'tokens_per_second': 112.2, 'finish': 'stop', 'passed': True, 'detail': ''}
+chat/open_boss429: passed=None {'reasoning_chars': 755, 'prompt_tokens': 181, 'completion_tokens': 279, 'seconds': 3.11, 'tokens_per_second': 89.6, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': "The 1969 Ford Mustang Boss 429 is known as Ford's homologation special built to race in NASCAR. It was fitted with a massive 7.0-liter (429 cubic-inch) big-block V8 derived from Ford's FE engine. The car is also noted for its distinctive hood scoop with twin openings and its limited production run. I am unsure of the exact number of units produced, with estimates varying between sources. I am also unsure of the precise factory horsepower rating, as official figures differed from independent testing."}
+chat/open_kv: passed=None {'reasoning_chars': 745, 'prompt_tokens': 175, 'completion_tokens': 311, 'seconds': 4.64, 'tokens_per_second': 67.1, 'finish': 'stop', 'passed': None, 'detail': '', 'answer': '- Sliding-window layers only retain keys and values for the most recent $W$ tokens, so their KV cache grows as $O(W)$ per layer instead of $O(\\text{sequence length})$, capping memory use regardless of context length.\n- Global attention layers retain the full history to preserve long-range dependencies, but using them sparingly — rather than in every layer — means only a small fraction of layers incur the full $O(\\text{sequence length})$ cost.\n- Mixing the two types lowers the average KV cache size across the model to roughly $O(\\text{global layers} \\times \\text{sequence length} + \\text{window layers} \\times W)$, enabling much longer contexts within the same memory budget.'}
+chat score: {'passed': 13, 'scored': 13, 'single_stream_tokens_per_second': 96.4}
+video colors: {'reasoning_chars': 1407, 'prompt_tokens': 1080, 'completion_tokens': 512, 'seconds': 9.26, 'tokens_per_second': 55.3, 'finish': 'stop', 'shape': 'video_url', 'clip_bytes': 17149, 'order_ok': True, 'stated_starts': {'red': 0.0, 'green': 4.0, 'blue': 8.0}, 'times_within_1s': True}
+video 480p: 3214 tokens, 17.1s, shape video_url
+video 720p: 5374 tokens, 24.2s, shape video_url
+video 1080p: 5374 tokens, 26.9s, shape video_url
+video as 20 images: 24150 tokens, 40.1s
+saved docs/test_results/muse-glimmer-gguf-20261220-0810-llama-glimmer-np1-ctx262k.json
+08:13:47 results saved to docs/test_results/muse-glimmer-gguf-20261220-0810-llama-glimmer-np1-ctx262k.json
+08:13:47 container log saved to docs/test_results/muse-glimmer-gguf-20261220-0810-llama-glimmer-np1-ctx262k.container.log
+08:13:47 teardown: stopping llama-glimmer
+time="2026-12-20T08:13:48-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Stopping 
+ Container llama-glimmer Stopped 
+time="2026-12-20T08:13:50-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove llama-glimmer
+ Container llama-glimmer Removing 
+ Container llama-glimmer Removed 
+08:13:50 GPUs 0 are free

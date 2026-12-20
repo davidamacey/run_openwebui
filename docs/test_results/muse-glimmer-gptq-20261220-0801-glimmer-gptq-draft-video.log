@@ -1,0 +1,54 @@
+08:01:12 starting vllm-glimmer-gptq (layer glimmer-gptq+glimmer-gptq-draft) on GPU 0
+time="2026-12-20T08:01:12-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer-gptq Creating 
+ Container vllm-glimmer-gptq Created 
+ Container vllm-glimmer-gptq Starting 
+ Container vllm-glimmer-gptq Started 
+vllm-glimmer-gptq
+08:01:15 waiting up to 2400s for health
+08:05:06 healthy after 231s
+(EngineCore pid=219) INFO 12-20 08:02:24 [model_runner.py:486] Model loading took 26.56 GiB memory and 22.140975 seconds
+(EngineCore pid=219) INFO 12-20 08:04:06 [monitor.py:74] [backbone] torch.compile took 1.70 s in total
+(EngineCore pid=219) INFO 12-20 08:04:10 [monitor.py:74] [dflash_head] torch.compile took 0.36 s in total
+(EngineCore pid=219) INFO 12-20 08:04:11 [monitor.py:74] [dflash2_candidate_selector] torch.compile took 0.04 s in total
+(EngineCore pid=219) INFO 12-20 08:04:49 [model_runner.py:1325] Graph capturing finished in 24 secs, took 1.08 GiB
+(EngineCore pid=219) INFO 12-20 08:04:52 [kv_cache_utils.py:1200] GPU KV cache size: 228,069 tokens, Maximum concurrency for 65,536 tokens per request: 3.48x
+0, 35734 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+08:05:07 smoke test
+== models
+muse-glimmer-gptq
+== chat
+{
+  "content": "ready",
+  "reasoning": "We need to reply with single word: ready\n\nProbably just output: ready\n\nNo extra punctuation? Single word: ready\n\nProbably lower case? Prompt: Reply with the single word: ready\n\nSo output exactly: ready\n\nProbably that's it.\n\nWe must consider context: This is likely a test. The user wants single word ready.\n\nWe should comply.\n\nProbably no period.\n\nMake sure not add extra whitespace? Typically newline ok.\n\nJust output ready.\n\nProbably system expects exact.\n\nDo that.",
+  "usage": {
+    "prompt_tokens": 159,
+    "total_tokens": 268,
+    "completion_tokens": 109,
+    "completion_tokens_details": {
+      "reasoning_tokens": 98
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"The image is a bar chart titled \"Quarterly Sales (units)\" showing Q1 at 12 units, Q2 at 30 units, Q3 at 21 units, and Q4 at 45 units. The bars are colored blue, green, gold, and purple from left to right, with a solid red circle in the upper-right corner."
+08:05:17 evaluation
+video colors: {'reasoning_chars': 771, 'prompt_tokens': 1080, 'completion_tokens': 303, 'seconds': 15.89, 'tokens_per_second': 19.1, 'finish': 'stop', 'shape': 'video_url', 'clip_bytes': 17149, 'order_ok': True, 'stated_starts': {'red': 0.0, 'green': 4.0, 'blue': 8.0}, 'times_within_1s': True}
+video 480p: 3214 tokens, 11.8s, shape video_url
+video 720p: 5374 tokens, 17.7s, shape video_url
+video 1080p: 5374 tokens, 20.3s, shape video_url
+video as 20 images: 24150 tokens, 26.9s
+saved docs/test_results/muse-glimmer-gptq-20261220-0801-glimmer-gptq-draft-video.json
+08:07:12 results saved to docs/test_results/muse-glimmer-gptq-20261220-0801-glimmer-gptq-draft-video.json
+08:07:12 container log saved to docs/test_results/muse-glimmer-gptq-20261220-0801-glimmer-gptq-draft-video.container.log
+08:07:12 teardown: stopping vllm-glimmer-gptq
+time="2026-12-20T08:07:12-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer-gptq Stopping 
+ Container vllm-glimmer-gptq Stopped 
+time="2026-12-20T08:07:18-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-glimmer-gptq
+ Container vllm-glimmer-gptq Removing 
+ Container vllm-glimmer-gptq Removed 
+08:07:18 GPUs 0 are free

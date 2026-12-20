@@ -1,0 +1,72 @@
+{
+  "model": "muse-glimmer-gguf",
+  "effort": "low",
+  "data_version": "clipped-v2",
+  "video": {
+    "source_name": "7280269188167566686_-_2023_09_18_20_42_41.mp4",
+    "clip_seconds": 20,
+    "colors": {
+      "content": "red: 0.0\ngreen: 4.0\nblue: 8.0",
+      "reasoning_chars": 859,
+      "prompt_tokens": 1080,
+      "completion_tokens": 327,
+      "seconds": 8.53,
+      "tokens_per_second": 38.4,
+      "finish": "stop",
+      "shape": "video_url",
+      "clip_bytes": 17149,
+      "order_ok": true,
+      "stated_starts": {
+        "red": 0.0,
+        "green": 4.0,
+        "blue": 8.0
+      },
+      "times_within_1s": true
+    },
+    "sizes": {
+      "480p": {
+        "content": "The video shows a mostly static Ring camera view from a wooden porch overlooking a gravel driveway, with two pickup trucks parked near the trees in the background and a yellow winding-road sign on a small outbuilding to the right. At the very beginning, around 16:42:50 EDT, two people are visible standing near the blue truck on the left side of the driveway. They quickly move out of frame to the left, and for the remaining roughly 20 seconds no other people, animals, or vehicles appear or move. Apart from very slight movement in the trees and shadows in the sunlight, the scene remains unchanged through 16:43:10 EDT.",
+        "reasoning_chars": 677,
+        "prompt_tokens": 3214,
+        "completion_tokens": 288,
+        "seconds": 16.63,
+        "tokens_per_second": 17.3,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 1069572
+      },
+      "720p": {
+        "content": "The video shows a mostly static, high-angle Ring camera view of a wooden porch overlooking a gravel parking area, with a house on the left, a small shed on the right, and two parked vehicles \u2014 a dark blue pickup truck and a silver car \u2014 in the background. At the very beginning, around 16:42:50 EDT, two people are visible standing near the front of the blue truck, and one figure in red remains briefly at 16:42:51 before both disappear behind the truck and out of sight. After that, from about 16:42:52 through 16:43:10, no people, animals, or vehicles move, and the scene remains still except for very subtle shifts in sunlight and tree shadows across the porch and gravel.",
+        "reasoning_chars": 584,
+        "prompt_tokens": 5374,
+        "completion_tokens": 293,
+        "seconds": 23.34,
+        "tokens_per_second": 12.6,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 2440796
+      },
+      "1080p": {
+        "content": "At 16:42:50 EDT, at the start of the clip, two small figures are visible standing near the front of the blue pickup truck parked in the gravel driveway at the upper left. They quickly walk leftward and disappear behind the trees and out of the frame by about 16:42:51. For the remainder of the roughly 20-second clip, the scene is essentially static, with the two parked vehicles, wooden porch, sheds, and house remaining in place. The only other movement is a very subtle shifting of sunlight and tree shadows across the driveway and deck.",
+        "reasoning_chars": 956,
+        "prompt_tokens": 5374,
+        "completion_tokens": 330,
+        "seconds": 28.1,
+        "tokens_per_second": 11.7,
+        "finish": "stop",
+        "shape": "video_url",
+        "clip_bytes": 3792875
+      }
+    },
+    "frames_as_images": {
+      "content": "The video is a fixed, high-angle Ring camera view of a wooden porch overlooking a gravel driveway, with a blue pickup truck and a silver car parked in the background, a brown shed, and a small gray shed with a yellow winding-road sign in the foreground. At the start, around 16:42:51, a person in dark clothing is standing near the rear of the blue pickup truck. Over the next second, the person walks leftward away from the truck toward the paved area in the background and disappears from view behind the trees and truck by about 16:42:52. For the remaining ~18 seconds, until 16:43:10, the scene is otherwise completely static, with no people, animals, or vehicles moving.",
+      "reasoning_chars": 791,
+      "prompt_tokens": 24150,
+      "completion_tokens": 333,
+      "seconds": 42.01,
+      "tokens_per_second": 7.9,
+      "finish": "stop",
+      "frames": 20
+    }
+  }
+}

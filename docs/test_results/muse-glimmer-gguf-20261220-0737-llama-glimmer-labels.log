@@ -1,0 +1,45 @@
+07:37:22 starting llama-glimmer (layer gguf) on GPU 0
+time="2026-12-20T07:37:22-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Creating 
+ Container llama-glimmer Created 
+ Container llama-glimmer Starting 
+ Container llama-glimmer Started 
+llama-glimmer
+07:37:25 waiting up to 2400s for health
+07:37:45 healthy after 20s
+0, 22328 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 11 MiB, 49140 MiB
+07:37:45 smoke test
+== models
+muse-glimmer-gguf
+== chat
+{
+  "content": "ready",
+  "reasoning": "We need to reason: User says \"Reply with the single word: ready\"\n\nWe must reply with the single word: ready\n\nProbably just output: ready\n\nNo punctuation? Single word: ready\n\nProbably lower case.\n\nInstruction: Reply with the single word: ready\n\nThus output: ready\n\nThat's it.\n\nBut maybe there's hidden trap? This is typical prompt? Could be testing? The user just wants ready.\n\nWe should comply.\n\nProbably no extra whitespace? Just ready\n\nWe must ensure we output exactly that.\n\nThe system? We are Meta AI. No constraints.\n\nProbably answer: ready\n\nDone.\n\nPotential nuance: The instruction says reply with single word: ready. So output ready.\n\nEnsure no period.\n\nProceed.",
+  "usage": {
+    "completion_tokens": 156,
+    "prompt_tokens": 159,
+    "total_tokens": 315,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"The image shows a bar chart titled \"Quarterly Sales (units)\" with four bars — blue for Q1 at 12, green for Q2 at 30, gold for Q3 at 21, and purple for Q4 at 45. Q4 is the tallest bar indicating the highest quarterly sales, and a solid red circle is positioned in the upper right corner outside the chart."
+07:37:56 evaluation
+catalog study pipeline: {'per_request': 4, 'workers': 8, 'style': 'pipeline', 'crops': 156, 'wall_seconds': 68.0, 'crops_per_second': 2.29, 'seconds_per_crop': 0.44, 'request_latency_median': 12.54, 'request_latency_max': 20.57, 'exact_correct': 67, 'exact_accuracy': 0.429, 'group_accuracy': 0.429, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 179, 'completion_tokens_per_crop': 43, 'by_class': {'adventurebike': [5, 5], 'corvette': [3, 3], 'cruiserbike': [17, 99], 'frsbrz86': [5, 5], 'hondacar': [1, 2], 'hyundiacar': [1, 1], 'mopar': [7, 7], 'nissancar': [2, 2], 'pickup': [2, 2], 'sportbike': [6, 6], 'suv': [1, 7], 'touringbike': [2, 2], 'trike': [15, 15]}, 'macro_accuracy': 0.832, 'top_confusions': [{'truth': 'cruiserbike', 'model': 'touringbike', 'count': 74}, {'truth': 'cruiserbike', 'model': 'policebike', 'count': 8}, {'truth': 'suv', 'model': 'nissancar', 'count': 6}, {'truth': 'hondacar', 'model': 's2000', 'count': 1}]}
+catalog study catalog: {'per_request': 4, 'workers': 8, 'style': 'catalog', 'crops': 156, 'wall_seconds': 74.3, 'crops_per_second': 2.1, 'seconds_per_crop': 0.48, 'request_latency_median': 13.49, 'request_latency_max': 27.0, 'exact_correct': 64, 'exact_accuracy': 0.41, 'group_accuracy': 0.417, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 269, 'completion_tokens_per_crop': 48, 'by_class': {'adventurebike': [4, 5], 'corvette': [3, 3], 'cruiserbike': [15, 99], 'frsbrz86': [5, 5], 'hondacar': [2, 2], 'hyundiacar': [1, 1], 'mopar': [7, 7], 'nissancar': [1, 2], 'pickup': [2, 2], 'sportbike': [5, 6], 'suv': [2, 7], 'touringbike': [2, 2], 'trike': [15, 15]}, 'macro_accuracy': 0.813, 'top_confusions': [{'truth': 'cruiserbike', 'model': 'touringbike', 'count': 84}, {'truth': 'suv', 'model': 'nissancar', 'count': 5}, {'truth': 'adventurebike', 'model': 'touringbike', 'count': 1}, {'truth': 'nissancar', 'model': 'suv', 'count': 1}, {'truth': 'sportbike', 'model': 'motardbike', 'count': 1}]}
+saved docs/test_results/muse-glimmer-gguf-20261220-0737-llama-glimmer-labels.json
+07:40:19 results saved to docs/test_results/muse-glimmer-gguf-20261220-0737-llama-glimmer-labels.json
+07:40:19 container log saved to docs/test_results/muse-glimmer-gguf-20261220-0737-llama-glimmer-labels.container.log
+07:40:19 teardown: stopping llama-glimmer
+time="2026-12-20T07:40:19-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container llama-glimmer Stopping 
+ Container llama-glimmer Stopped 
+time="2026-12-20T07:40:21-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove llama-glimmer
+ Container llama-glimmer Removing 
+ Container llama-glimmer Removed 
+07:40:21 GPUs 0 are free
