@@ -13,7 +13,7 @@ Everything runs in Docker Compose. Tested on one RTX A6000 (48 GB) per model wit
 
 | Path | Contents |
 |---|---|
-| `docker-compose.yaml` | the chat stack: Open WebUI, vLLM (Gemma 4 E4B), Docling, Tika |
+| `docker-compose.yaml` | the chat stack: Open WebUI (Hearth build), Docling, Tika; Glimmer and the Hearth settings come from `compose/glimmer-gptq.yaml` and `compose/hearth.yaml`, Gemma 4 E4B is the optional `compose/gemma4-e4b.yaml` |
 | `compose/<layer>.yaml` | one model per layer (Glimmer, Gemma 4, Qwen3.8, Qwen4, GGUF/llama.cpp, Inkling, Ollama); run with `scripts/stack.sh <layer> up -d <service>` |
 | `scripts/` | stack helper, smoke tests, model archive and test matrix, agent runner, bake-off queue, report and walkthrough tools |
 | `models/` | manifests for downloading pinned model revisions into a model store |
@@ -114,9 +114,10 @@ Additional model services are available as commented-out blocks (see [Optional S
 | Service | Port | Description |
 |---------|------|-------------|
 | Open WebUI | 8010 | Chat interface |
-| vllm-gemma4-e4b | 8012 | Gemma4 4B — text + vision + audio, 128K context |
-| Docling | 5001 | GPU-accelerated document extraction (primary) |
+| Docling | 5001 | GPU-accelerated document extraction (primary), GPU 0 |
 | Apache Tika | 8009 | CPU document extraction (fallback) |
+
+The chat model is started from a layer (`scripts/stack.sh glimmer-gptq up -d vllm-glimmer-gptq open-webui`); `vllm-gemma4-e4b` (port 8012) is the optional overlay `compose/gemma4-e4b.yaml`. For the household setup (accounts, LAN, images, video, gallery) see [`docs/HEARTH.md`](docs/HEARTH.md).
 
 ### Optional Services (Commented Out — Uncomment to Enable)
 

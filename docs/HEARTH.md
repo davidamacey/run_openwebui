@@ -1,0 +1,91 @@
+# Hearth: one Open WebUI for the household
+
+Hearth is the family chat on the home server: one Open WebUI that everyone on the home network reaches from a phone or laptop. Glimmer answers chat and looks at photos, Docling reads uploaded documents, and image, video and speech models are started on demand and stopped again. Nothing leaves the house. The design is in [`design/hearth_lanes/`](design/hearth_lanes/) (the contract is `00_contract.md`); the model serving side is in `HEARTH_SERVING.md`, the chat tools in `hearth_chat_tools.md`.
+
+## What runs
+
+| Service | Container | Role |
+|---|---|---|
+| Open WebUI | `hearth-webui` | the only service reachable from the LAN (`HEARTH_BIND_ADDR`, `HEARTH_PORT`); built from our Open WebUI v0.14.3 branch `feat/media-gallery` |
+| Glimmer GPTQ | `vllm-glimmer-gptq` | chat, vision and coding help on GPU 0 (layer `compose/glimmer-gptq.yaml`); OpenCode on the host uses the same server on port 8018 |
+| Docling | `docling` | document parsing on GPU 0 (`docling-serve-cu13`, one worker), Tika is the fallback engine |
+| Tika | `tika` | CPU extraction fallback |
+| `hearth-swap`, `hearth-gateway` | | image, video and speech models on demand, from `compose/hearth-studio.yaml` (see `HEARTH_SERVING.md`) |
+
+Everything except Open WebUI binds `127.0.0.1` on the host and is reached by container name on the `oi_net` network. The compose project name is pinned to `run_openwebui`, so the network is `run_openwebui_oi_net`.
+
+Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `compose/gemma4-e4b.yaml` (GPU from `GEMMA4_E4B_GPU`, default 2, no restart policy).
+
+## First-time setup
+
+1. Copy `.env.example` to `.env` and fill in the secrets (see the table below). Never commit `.env`.
+2. Build the Open WebUI image once, and again after the branch changes: `scripts/hearth_webui_build.sh` (reads `HEARTH_WEBUI_REF` and `HEARTH_WEBUI_IMAGE`; the compose file never pulls it).
+3. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services). The first Glimmer start takes several minutes while vLLM compiles.
+4. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `permissions`, `tools`, `models`). It is safe to run again.
+5. Sign in with the admin account from `.env`, open the Admin Panel and approve the family accounts.
+
+## Settings in `.env`
+
+| Name | What |
+|---|---|
+| `WEBUI_SECRET_KEY`, `WEBUI_ADMIN_EMAIL`, `WEBUI_ADMIN_PASSWORD`, `WEBUI_ADMIN_NAME` | the admin account, created on the first boot |
+| `HEARTH_API_KEY` | one key for llama-swap, the gateway, the Open WebUI connections and the tool valve |
+| `HEARTH_PUBLIC_URL` | the address family members type, used by `WEBUI_URL`, the configure script and the family test |
+| `HEARTH_BIND_ADDR`, `HEARTH_PORT` | where Open WebUI listens (`127.0.0.1` and `8010` until you set the server's LAN address) |
+| `HEARTH_WEBUI_IMAGE`, `HEARTH_WEBUI_REF` | the image tag and the git ref the build script uses |
+| `HEARTH_DATA`, `HEARTH_MODELS_ROOT`, `HEARTH_CACHE_ROOT` | where Open WebUI data, model weights and the vLLM caches live |
+| `HEARTH_PROFILE` | `one-card` (default) or a larger profile from the registry |
+| `DOCKER_GID` | the host's `docker` group id for `hearth-swap` |
+| `GEMMA4_E4B_GPU`, `HUGGING_TOKEN` | only for the optional Gemma overlay |
+
+Open WebUI reads the env settings of `compose/hearth.yaml` on the first boot only and keeps them in its database afterwards. Change an existing setting in the Admin Panel (or re-run `hearth_configure.py` for images, videos, speech, permissions, tools and presets).
+
+## Accounts and approval
+
+`ENABLE_SIGNUP` is on and `DEFAULT_USER_ROLE` is `pending`: a family member opens the address, signs up, and the admin approves the account in Admin Panel, Users. Approved users can use chat, documents, image and video generation (default permissions are set by the configure script) and see only their own media.
+
+## How a family member uses it
+
+- **Chat and photos:** pick nothing, the default model is Glimmer. Attach a photo to ask about it.
+- **Documents:** attach a PDF or office file to a chat; Docling parses it and Glimmer answers from the text.
+- **Images and video:** just ask ("a watercolour of our dog on a beach", "a 5 second video of waves"). The first request after a quiet period loads the model, which takes longer; the chat shows that it is loading. A video can take several minutes.
+- **Read aloud:** the speaker button on a reply uses the speech models (see below).
+- **The gallery:** menu, Library, Media shows everything you made, with filters, the prompt, "Open chat" and "Make again".
+
+Better retrieval (RAG) comes later; for now the chat uses Open WebUI's own document pipeline.
+
+## Speech
+
+Read aloud works like images and video: the configure script points Open WebUI's text-to-speech at the speech entry of the model registry (`AUDIO_TTS_ENGINE=openai`). Open WebUI lists the models by asking that server for `/audio/models`, then `/models`, so the list comes from the registry and is never typed into Open WebUI by hand. The default model and voice are saved in Open WebUI's audio settings by `hearth_configure.py --only speech` (read from `hearth/generated/webui-connections.json`, section `speech`).
+
+## Where data lives and backup
+
+Open WebUI data (database, uploads, generated media) is `${HEARTH_DATA}/webui`. Back up that folder while the container is stopped, or copy it with `sqlite3 .backup` for the database. Model weights are read-only under `${HEARTH_MODELS_ROOT}` and are not part of the backup.
+
+## OpenCode on the same Glimmer
+
+OpenCode on the host calls `http://127.0.0.1:8018/v1`, the same vLLM server Open WebUI uses. Both share the server's request slots, so a long agent prompt can slow chat for a moment. Set OpenCode's `limit.context` to the server's `--max-model-len` (see [`serving_for_coding_agents.md`](serving_for_coding_agents.md) and [`local_coding_agent.md`](local_coding_agent.md)).
+
+## After a reboot
+
+Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Glimmer, Docling, Tika and the studio services. Nothing to type, provided that Docker is enabled at boot (`systemctl is-enabled docker`), `.env` is in place, and the Open WebUI image was built earlier (compose never pulls it). Open WebUI waits for Docling to be healthy. Model containers start on the first request. The overlay list that was running is kept in the containers, so `docker compose up` is not needed.
+
+## Keeping the fork current
+
+`scripts/hearth_fork_check.sh <new-tag>` tries to rebase our branch onto a newer Open WebUI tag in a throwaway worktree and lists any conflicted files, then removes everything it created. A real update is: rebase the branch, rebuild with `hearth_webui_build.sh`, run the family test.
+
+## Testing
+
+`scripts/hearth_family_test.py "${HEARTH_PUBLIC_URL}" <out-dir>` drives a phone-sized browser through the two family prompts and the gallery and saves screenshots and `result.json` (needs `HEARTH_TEST_EMAIL` and `HEARTH_TEST_PASSWORD` of a non-admin account). It runs in the test wave, not in lane checks. Unit tests: `.venv/bin/pytest -v tests/hearth/unit`.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Open WebUI container not found after boot | the image was never built: `scripts/hearth_webui_build.sh`; `pull_policy: never` means compose will not fetch it |
+| Open WebUI is up but not healthy | Docling still loading (`docker compose logs docling`); Open WebUI waits for it |
+| Phone cannot reach the address | `HEARTH_BIND_ADDR` is still `127.0.0.1`; set the server's LAN address and `HEARTH_PUBLIC_URL`, then recreate Open WebUI |
+| No image or video tool in chat | run `scripts/hearth.sh configure`; check Admin Panel, Users, default permissions |
+| Image request waits a long time during a video | one card: the swap server queues it behind the running video |
+| `configure` says a placeholder has no value | `HEARTH_API_KEY` is missing from the environment |
+| Docling out of memory | it shares GPU 0 with Glimmer; lower `GLIMMER_GPTQ_GPU_UTIL` or the image pool |

@@ -2,7 +2,7 @@
 
 ## Chatbot (Open WebUI)
 
-The setup guide is the top-level [`README.md`](../README.md) (Quick Start, services, switching models, vLLM settings, document extraction, troubleshooting).
+The household setup (one Open WebUI on the home network, accounts, documents, images, video, speech, gallery) is [`HEARTH.md`](HEARTH.md). The basic setup guide is the top-level [`README.md`](../README.md) (Quick Start, services, switching models, vLLM settings, document extraction, troubleshooting).
 
 ## Models and what they are good for
 
