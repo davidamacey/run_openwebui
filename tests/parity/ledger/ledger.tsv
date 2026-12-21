@@ -1,1 +1,4 @@
 # Parity ledger: one row per deleted or renamed test. <test id><TAB><replacement id or reason>
+tests/hearth/unit/test_switchboard_tool.py::test_public_methods_are_exactly_the_three_tools	tests/hearth/unit/test_switchboard_tool.py::test_public_methods_are_exactly_the_four_tools
+tests/hearth/unit/test_switchboard_tool.py::test_public_methods_are_exactly_the_four_tools	tests/hearth/unit/test_switchboard_tool.py::test_public_methods_are_exactly_the_documented_tools
+tests/hearth/unit/test_switchboard_tool.py::test_generate_speech_posts_openai_body_and_returns_playable_audio	tests/hearth/unit/test_switchboard_tool.py::test_generate_speech_stores_a_file_and_returns_a_player_with_its_url
