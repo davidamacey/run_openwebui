@@ -3,8 +3,15 @@
 # Split this tier (unit, integration, e2e, ...) as the suite grows. Globs: ** crosses directories.
 
 [tier.unit]
-description = "All tests, until they are split into tiers. Edit this."
-runs = "<the command that runs these tests>"
+description = "Hearth unit and contract tests: registry, render, gateway (mocked upstreams). No Docker, no GPU."
+runs = ".venv/bin/pytest -v tests/hearth/unit -k 'not configure'"
 needs = []
-paths = []
+paths = ["tests/hearth/unit/**"]
+markers = []
+
+[tier.wave]
+description = "Hearth tests against the running stack (llama-swap, gateway, models). Coordinator only; marked `wave` in pytest.ini."
+runs = ".venv/bin/pytest -v -m wave tests/hearth/wave"
+needs = ["docker", "gpu", "running hearth stack"]
+paths = ["tests/hearth/wave/**"]
 markers = []

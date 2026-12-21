@@ -1,0 +1,115 @@
+"""The only code that talks to llama-swap and to static model servers. Every call has an explicit timeout."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+
+
+class UpstreamError(RuntimeError):
+    """A call to llama-swap failed; the message is safe to show to a user."""
+
+
+class Upstream:
+    def __init__(
+        self,
+        swap_url: str,
+        api_key: str,
+        probe_timeout_s: float,
+        video_timeout: httpx.Timeout,
+        service_token: str = "",
+    ):
+        self._swap = swap_url
+        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self._probe = httpx.Timeout(probe_timeout_s)
+        self._video = video_timeout
+        self._service = (
+            {"Authorization": f"Bearer {service_token}"} if service_token else {}
+        )
+        self._client = httpx.AsyncClient()
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+    async def running(self) -> dict[str, str]:
+        """llama-swap `/running`: model id -> state (starting, ready, stopping, shutdown)."""
+        resp = await self._client.get(
+            f"{self._swap}/running", headers=self._headers, timeout=self._probe
+        )
+        resp.raise_for_status()
+        return {item["model"]: item["state"] for item in resp.json().get("running", [])}
+
+    async def swap_listing(self) -> dict[str, str]:
+        """llama-swap `/v1/models`: model id -> `loaded` or `unloaded`."""
+        resp = await self._client.get(
+            f"{self._swap}/v1/models", headers=self._headers, timeout=self._probe
+        )
+        resp.raise_for_status()
+        return {
+            m["id"]: (m.get("status") or {}).get("value", "unloaded")
+            for m in resp.json().get("data", [])
+        }
+
+    async def probe(self, url: str) -> bool:
+        try:
+            resp = await self._client.get(url, timeout=self._probe)
+        except httpx.HTTPError:
+            return False
+        return resp.status_code < 400
+
+    async def fetch_feed(self, url: str) -> list[dict[str, Any]]:
+        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
+        resp.raise_for_status()
+        body = resp.json()
+        return list(body.get("models", [])) if isinstance(body, dict) else []
+
+    async def get_json(self, url: str) -> Any:
+        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
+        resp.raise_for_status()
+        return resp.json()
+
+    async def warm(self, model_id: str) -> None:
+        """Ask llama-swap to start the model by requesting its upstream health path."""
+        resp = await self._client.get(
+            f"{self._swap}/upstream/{model_id}/health",
+            headers=self._headers,
+            timeout=self._video,
+        )
+        resp.raise_for_status()
+
+    async def unload(self, model_id: str) -> None:
+        resp = await self._client.post(
+            f"{self._swap}/api/models/unload/{model_id}",
+            headers=self._headers,
+            timeout=self._probe,
+        )
+        resp.raise_for_status()
+
+    async def video_sync(
+        self,
+        model_id: str,
+        fields: dict[str, str],
+        reference: tuple[str, bytes, str] | None,
+    ) -> bytes:
+        """One `/v1/videos/sync` through llama-swap's passthrough; stays open for the whole job."""
+        files = {"input_reference": reference} if reference else None
+        try:
+            resp = await self._client.post(
+                f"{self._swap}/upstream/{model_id}/v1/videos/sync",
+                headers=self._headers,
+                data=fields,
+                files=files,
+                timeout=self._video,
+            )
+        except httpx.TimeoutException as err:
+            raise UpstreamError("the video model did not finish in time") from err
+        except httpx.HTTPError as err:
+            raise UpstreamError(
+                f"could not reach the video model: {err.__class__.__name__}"
+            ) from err
+        if resp.status_code >= 400:
+            raise UpstreamError(
+                f"the video model answered {resp.status_code}: {resp.text[:200]}"
+            )
+        return resp.content

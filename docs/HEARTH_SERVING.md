@@ -1,0 +1,104 @@
+# Hearth serving: image, video, speech and transcription models
+
+Lane B of Hearth. One registry file (`hearth/registry.yaml`) drives everything below; `scripts/hearth_render.py` turns it into the files each service reads, and `scripts/hearth.sh` starts and stops the stack. The interface contract is `docs/design/hearth_lanes/00_contract.md`; the model table is `docs/hearth_models.md` (generated).
+
+## How swapping works
+
+```text
+Open WebUI --images--> hearth-swap (llama-swap v285) --docker run--> hearth-m-<id>  (vLLM-Omni, one model)
+           --video---> hearth-gateway --one open POST /upstream/<id>/v1/videos/sync--> hearth-swap --> hearth-m-<id>
+           --speech--> OpenSpeakers (its own loading; Hearth reads its status feed and voice list)
+```
+
+- llama-swap starts a model on the first request, unloads it after `ttl_s` of quiet, and decides which models may share a GPU with the capacity router (`routing.router.use: capacity`, pools such as `gpu0`, per-model `capacities` and `evict_cost`; llama-swap docs `config.example.yaml` and `kb/guides/routing/capacity-and-queues.md`, `kb/guides/model-runtime/ttl-and-unloading.md`).
+- Docker needs `cmdStop` (a plain stop only ends the `docker run` client); `unloadTimeout: 45` gives `docker stop -t 30` time to finish.
+- llama-swap does not route `/v1/videos`. Open WebUI creates a video job and polls it, and between polls llama-swap sees no request, so its planner could evict the model mid-job. The gateway keeps one `/v1/videos/sync` call open through `/upstream/<id>/...` for the whole job, so the model is "in flight".
+- Jobs live in the gateway's memory: the work is one upstream wait, not CPU work, Open WebUI copies the result at once, and a restart fails the open jobs (Open WebUI reports them). Celery would add Redis for no gain. Limits: queue of 4 per model (429 with `Retry-After: 60`), 64 records, files removed after an hour or above 20 files, directory emptied at start.
+
+### The model container command (rendered into `llama-swap.yaml`)
+
+```text
+docker run --rm --init --pull never -e HF_HUB_OFFLINE=1 --name hearth-m-<id> --network run_openwebui_oi_net
+  --gpus "device=<gpu>" --ipc host --log-opt max-size=50m --log-opt max-file=3
+  --label hearth.model=<id> --label com.centurylinklabs.watchtower.enable=false
+  -v <models_root>/<weights>:/model:ro -v ${env.HEARTH_CACHE_ROOT}/<id>:/root/.cache/vllm
+  [extra_mounts] [env]  vllm/vllm-omni@sha256:<digest>
+  vllm serve /model --omni --gpu-memory-utilization <vram_mb / card MiB, rounded up to 0.01>
+  --served-model-name <id> --port 8000 <serve_args> <placement extra_args>
+```
+
+The image is addressed by digest (the one recorded when W0 pulled it); `--pull never` means a missing image fails fast and never downloads at run time.
+
+## What the vLLM-Omni v0.35.0rc1 image contains (read from the image, no GPU)
+
+Paths are inside `/usr/local/lib/python3.12/dist-packages/vllm_omni/`.
+
+- Serve entry: `entrypoints/cli/serve.py` defines `--diffusion-offload-config` (JSON, `mode: module` or layerwise) and `--vae-use-tiling`; `config/stage_config.py` defines `vae_use_tiling`, `enable_cpu_offload`, `enable_layerwise_offload`, `gpu_memory_utilization` and the `--stage-overrides` mapping.
+- Routes: `GET /health` (`entrypoints/openai/api_server.py` line 2328) and `POST /v1/videos/sync` (line 3503).
+- Native `seconds` and `size`: `size` is parsed to width and height by the server, but `seconds` becomes `int(seconds * fps)` (`entrypoints/openai/protocol/videos.py`, `resolve_video_params`), which is not `8k+1`; LTX-2.5 needs `8k+1` frames, so the gateway keeps the seconds-to-`num_frames` conversion and sends `width`, `height`, `fps` too.
+- LTX-2.5 files offline: `diffusion/models/ltx2/ltx2_components.py` looks for each sidecar at `<model dir>/<filename>` first and only then asks the Hub (which fails with `HF_HUB_OFFLINE=1`). The distilled one-stage pipeline needs no `latent_upsampler` (only the two-stage profile lists it). The ConvVAE (`ltx2_use_conv_vae`) is the `vae/` folder that the Diffusers checkpoint already holds; the NATTEN-based DiffVAE is `diffusion_decoder/`. So the registry entry needs no sidecar mount; a two-stage pipeline would add the files of `video/ltx-2.5-sidecars` as `extra_mounts` under the same relative names.
+- Still to measure in the wave: how `--gpu-memory-utilization` applies to diffusion models, each model's peak and cold-load time, and LTX-2.5 on an RTX A6000.
+
+## Profiles and memory
+
+Profiles live in `hearth/registry.yaml`; `HEARTH_PROFILE` picks one (default `one-card`).
+
+| Profile | Chat | Images and video | Speech and transcription |
+|---|---|---|---|
+| `one-card` | Glimmer on GPU 0 (`gpu_util` 0.55, 65536 context) | pool `gpu0` of 16384 MiB, one model at a time | not placed (no GPU), shown as unavailable |
+| `two-card` | Glimmer with drafter on GPU 0 (0.86, 131072) | pool `gpu2` of 46080 MiB | not placed |
+| `home` | as `two-card` | pool `gpu2` | GPU 1 (RTX 3080 Ti), pool `gpu1` of 11264 MiB |
+
+GPU 1 and GPU 2 belong to OpenTranscribe by default (decision D4, D7). The yield rule stays: `scripts/gpu_yield_watchdog.sh <container> <gpus>` stops a container when another project's process appears on its GPUs, and relay mail asking for a GPU also means stop; the wave decides how it is attached to the `hearth-m-*` containers (they are started by llama-swap, so the watchdog is started per container).
+
+All placement numbers are starting values from the contract (`measured: false`); the wave fills `vram_mb`, `expected_load_s` and `measured: true`. A model is `unavailable` in a profile when it has no placement, its memory does not fit the pool, or its weights folder has no `<rev>.sha256` beside it (download unfinished). Video then says "video needs the second GPU" and the gateway fails a job with that text instead of "model not found".
+
+One-card queueing: llama-swap queues a request when serving it would stop a busy model. An image asked during a 5 to 30 minute video waits (Open WebUI times out after `AIOHTTP_CLIENT_TIMEOUT`). The feed marks the video model `busy: true` so the interface can say "busy making a video".
+
+## Docker socket
+
+`hearth-swap` mounts `/var/run/docker.sock` and is in the host's `docker` group (`group_add: DOCKER_GID`): that is root-equivalent on the host. Accepted by the owner (D7). It only runs the commands in its read-only config, listens on `oi_net` and `127.0.0.1`, requires the API key on every request, and is not published to the LAN. `hearth.sh up` removes stale `label=hearth.model` containers because a killed llama-swap leaves its `docker run` children running.
+
+## The status feed and the model fields
+
+`GET /v1/hearth/status` (bearer `HEARTH_API_KEY`, cached 2 s, each source polled with a 2 s timeout):
+
+```json
+{"profile": "home", "updated_at": 1766300000,
+ "pools": [{"name": "gpu2", "gpu": 2, "limit_mb": 46080, "used_mb": 20480}],
+ "models": [{"id": "flux-3-image-klein", "name": "FLUX.3 Image Klein", "kind": "image", "state": "ready",
+             "gpu": 2, "vram_mb": 20480, "expected_load_s": null, "since": 1766299900, "busy": false,
+             "available": true, "reason": null, "source": "llama-swap",
+             "capabilities": ["text-in-image", "editing", "multi-reference"],
+             "summary": "...", "best_for": "Everyday pictures, posters and signs with words in them; the default.",
+             "vram_gb": 19, "licence": "FLUX Kommunity (home use)", "home_use_only": true,
+             "voices_endpoint": null}]}
+```
+
+- `kind`: `chat`, `image`, `video`, `speech`, `transcription`, `document` (and `embedding`). `state`: `stopped`, `loading`, `ready`, `unloading`, `unavailable`, `error`. llama-swap states map `starting` to `loading`, `ready` to `ready`, `stopping` to `unloading`, `shutdown` to `error`, absent to `stopped`.
+- `capabilities` come from one vocabulary defined in `hearth/registry.schema.json` and checked by `hearth_render.py --check`: speech `voice-cloning streaming multilingual expressive multi-speaker long-form low-latency`; image `text-in-image editing multi-reference photoreal fast`; video `text-to-video image-to-video audio long-clip hd`; transcription `timestamps diarization multilingual streaming`. Add a word to the schema, never per model. `best_for` is one line the chat model can quote; `home_use_only` is true for licences that forbid commercial use.
+- Speech and transcription entries use `route: static` and a `status_url`. The gateway reads that feed (OpenSpeakers `GET /v1/status`: `idle`, `loading`, `loaded`, `unloading`, `failed` map to `stopped`, `loading`, `ready`, `unloading`, `error`), matches models by id, and also lists models the service reports that the registry does not know, so the list is never hardcoded. The key for it is `OPENSPEAKERS_API_TOKEN` (the service's own `API_TOKEN`).
+- `GET /v1/hearth/models/<id>/voices` passes the service's live voice list through unchanged (`voices_url`, OpenSpeakers `GET /v1/audio/voices`: built-in and cloned voices).
+- `POST /v1/hearth/models/<id>/load` answers 202 and warms the model through llama-swap; `.../unload` answers 409 while a video job runs on it, and 409 for models Hearth does not start (`static`).
+
+`hearth/generated/webui-connections.json` has `images`, `videos` (bodies for Open WebUI's `/images/config/update` and `/videos/config/update`), and `speech` and `transcription` (`engine`, `url`, `key`, `model_ids`, `default_model`; null when no model of that kind can run in the profile) for the configure script.
+
+## Adding a model
+
+1. Add the weights to the model store with `scripts/archive_models.sh` (a `<rev>.sha256` file appears beside the folder when it is whole).
+2. Add one entry under `models:` in `hearth/registry.yaml`: `kind`, `route`, `engine`, `weights`, `serve_args`, `capabilities`, `summary`, `best_for`, `licence`, `home_use_only`, and a `placement` per profile (a missing profile means "unavailable there"). Speech and transcription entries use `route: static` with `base_url`, `status_url` and, for speech, `voices_url`.
+3. `python3 scripts/hearth_render.py --check`, then `python3 scripts/hearth_render.py --docs` (rewrites `docs/hearth_models.md`), commit both, `scripts/hearth.sh up`. llama-swap watches its config file, so a running stack picks the change up.
+
+Switching profile: set `HEARTH_PROFILE` in `.env` and run `scripts/hearth.sh up`; the glimmer layers, memory settings and pools all change together.
+
+## Troubleshooting
+
+- A model container name is already in use: `docker rm -f hearth-m-<id>`; `hearth.sh up` does it for every labelled container.
+- A cold load is slow (minutes for the large video model): llama-swap waits up to `healthCheckTimeout` (900 s) and Open WebUI up to `AIOHTTP_CLIENT_TIMEOUT`; the feed shows `loading`.
+- The feed says `error` for every started model: the gateway cannot reach llama-swap (`docker compose logs hearth-swap`).
+- `models` says "weights download is not finished": the `<rev>.sha256` file is missing; run the archive script again.
+- The gateway cannot write: `${HEARTH_DATA}/gateway` must belong to the user in `HEARTH_UID`; `hearth.sh up` creates it as the invoking user.
+
+## Sources read
+
+llama-swap v285: README (endpoint list), `docs/config.example.yaml` (apiKeys, capacities, evict_cost, routing capacity, cmdStop, ttl, unloadTimeout, metadata, `${env.X}` macros), `docs/kb/guides/model-runtime/ttl-and-unloading.md`, `routing/capacity-and-queues.md`, `connectivity/upstream-passthrough.md`, `operations/container-security.md`, `internal/server/api.go` (`handleListModels` sends `status.value` of `loaded` or `unloaded`; `handleRunning` returns `running[].state`) and `internal/server/server.go` (route list). vLLM-Omni v0.35.0rc1: `recipes/LTX/LTX-2.5.md`, `docs/serving/videos_api.md` (request fields, sync endpoint), `docs/user_guide/diffusion/cpu_offload.md`, `offloader/module_offload.md`, `docs/configuration/gpu_memory_utilization.md`, and the installed package (paths above). Capability fields: the READMEs of the image and video model folders on the NAS. OpenSpeakers: `configs/models.yaml`, its API routes and a relay note (read only). Not read in full: the FLUX.2 and Qwen-Image recipes, `layerwise_offload.md`, `image_generation_api.md`, `groups-and-matrix.md`; their numbers in the registry are the contract's starting values.

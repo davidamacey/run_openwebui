@@ -1,0 +1,330 @@
+# Hearth model registry: the one saved configuration behind the llama-swap config, the Open WebUI
+# connections, the gateway, the status feed and docs/hearth_models.md (scripts/hearth_render.py).
+# Placement numbers are starting values from docs/design/hearth_lanes/00_contract.md section 7; every entry
+# says `measured: false` until the test wave fills vram_mb and expected_load_s.
+version: 1
+models_root: /mnt/nas/ai/models # HEARTH_MODELS_ROOT overrides
+active_profile_env: HEARTH_PROFILE # one-card (default) | two-card | home
+defaults:
+  image: flux-3-image-klein
+  video: ltx-2.5-distilled
+  speech: kokoro
+  transcription: whisper-1
+
+gpus: # total memory in MiB per GPU index; a gpu_memory_utilization is placement vram_mb over this
+  "0": {name: RTX A6000, total_mb: 49140}
+  "1": {name: RTX 3080 Ti, total_mb: 12288}
+  "2": {name: RTX A6000, total_mb: 49140}
+
+engines:
+  vllm-omni:
+    image: vllm/vllm-omni:v0.35.0rc1
+    digest: sha256:96edb2085619e274ea1453e9b6b20ddbb728cee306fe1a49e510e20ba2aa4caf # RepoDigests of the image pulled in W0
+    port: 8000
+
+profiles:
+  one-card: # everything on GPU 0; the tested starting point
+    description: One RTX A6000 shared by Glimmer, Docling and one image or video model at a time.
+    glimmer: {layers: [glimmer-gptq], gpu: 0, gpu_util: 0.55, max_len: 65536, max_seqs: 8}
+    docling: {gpu: 0, budget_mb: 4096}
+    pools: {gpu0: 16384}
+  two-card: # video and images on the second A6000, Glimmer gets its drafter
+    description: Glimmer on GPU 0, image and video models on GPU 2.
+    glimmer: {layers: [glimmer-gptq, glimmer-gptq-draft], gpu: 0, gpu_util: 0.86, max_len: 131072, max_seqs: 16}
+    docling: {gpu: 0, budget_mb: 4096}
+    pools: {gpu2: 46080}
+  home: # target layout: GPU 1 (3080 Ti) for speech, GPU 2 for images and video
+    description: Glimmer on GPU 0, image and video on GPU 2, speech on GPU 1.
+    glimmer: {layers: [glimmer-gptq, glimmer-gptq-draft], gpu: 0, gpu_util: 0.86, max_len: 131072, max_seqs: 16}
+    docling: {gpu: 0, budget_mb: 4096}
+    pools: {gpu2: 46080, gpu1: 11264}
+
+models:
+  muse-glimmer-gptq:
+    name: Muse Glimmer 1.5 (GPTQ INT4)
+    kind: chat
+    route: static
+    licence: Muse Glimmer licence
+    health_url: http://vllm-glimmer-gptq:8000/health
+    measured: false
+    placement:
+      one-card: {gpu: 0, vram_mb: 27027}
+      two-card: {gpu: 0, vram_mb: 42260}
+      home: {gpu: 0, vram_mb: 42260}
+  docling:
+    name: Docling document parser
+    kind: document
+    route: static
+    licence: MIT
+    health_url: http://docling:5001/health
+    measured: false
+    placement:
+      one-card: {gpu: 0, vram_mb: 4096}
+      two-card: {gpu: 0, vram_mb: 4096}
+      home: {gpu: 0, vram_mb: 4096}
+
+  flux-3-image-klein:
+    name: FLUX.3 Image Klein
+    kind: image
+    route: swap
+    engine: vllm-omni
+    weights: image/flux-3-image-klein/3b767ff9b5261d71645e2ec49d87d298d955238d
+    licence: FLUX Kommunity (home use)
+    capabilities: [text-in-image, editing, multi-reference]
+    summary: 'Distilled 5.6B model that makes and edits pictures from words, with up to 10 reference images and readable text in the picture. Photo edits are switched off in Hearth for now.'
+    best_for: 'Everyday pictures, posters and signs with words in them; the default.'
+    vram_gb: 19
+    home_use_only: true
+    serve_args: []
+    extra_mounts: []
+    env: {}
+    measured: false
+    defaults: {size: 1024x1024}
+    ttl_s: 600
+    evict_cost: 10
+    expected_load_s: null
+    placement:
+      one-card:
+        {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--diffusion-offload-config", '{"mode":"module","components":["text_encoder"]}']}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: []}
+      home: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: []}
+  flux-2-klein-4b:
+    name: FLUX.2 klein 4B
+    kind: image
+    route: swap
+    engine: vllm-omni
+    weights: image/flux-2-klein-4b/e7b7dc27f91deacad38e78976d1f2b499d76a294
+    licence: Apache-2.0
+    capabilities: [fast, editing, multi-reference]
+    summary: 'Small 4B model for very quick pictures; Apache 2.0 licence.'
+    best_for: 'Quick drafts and many tries in a row.'
+    vram_gb: 8
+    home_use_only: false
+    serve_args: []
+    extra_mounts: []
+    env: {}
+    measured: false
+    defaults: {size: 1024x1024}
+    ttl_s: 600
+    evict_cost: 5
+    expected_load_s: null
+    placement:
+      one-card:
+        {pool: gpu0, gpu: 0, vram_mb: 8192, extra_args: ["--diffusion-offload-config", '{"mode":"module","components":["dit","text_encoder"]}']}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 16384, extra_args: []}
+      home: {pool: gpu2, gpu: 2, vram_mb: 16384, extra_args: []}
+  flux-2-klein-9b:
+    name: FLUX.2 klein 9B
+    kind: image
+    route: swap
+    engine: vllm-omni
+    weights: image/flux-2-klein-9b/1498bcb8aaebb230bae82c34b02ecc4087beebac
+    licence: FLUX Non-Commercial (home use)
+    capabilities: [fast, editing, multi-reference]
+    summary: 'Mid-size 9B model: quick like the 4B, better quality.'
+    best_for: 'A step up from the 4B when quality matters and a short wait is fine.'
+    home_use_only: true
+    serve_args: []
+    extra_mounts: []
+    env: {}
+    measured: false
+    defaults: {size: 1024x1024}
+    ttl_s: 600
+    evict_cost: 10
+    expected_load_s: null
+    placement:
+      one-card: {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 24576, extra_args: []}
+      home: {pool: gpu2, gpu: 2, vram_mb: 24576, extra_args: []}
+  flux-2-dev:
+    name: FLUX.2 dev
+    kind: image
+    route: swap
+    engine: vllm-omni
+    weights: image/flux-2-dev/e8af80c9dd820ab07ee4171d024f03e5c4b3024b
+    licence: FLUX Non-Commercial (home use)
+    capabilities: [editing, multi-reference]
+    summary: 'Large 32B model for the best quality in the FLUX.2 family; needs memory offload on one card and is slow.'
+    best_for: 'Final, high quality pictures when waiting is fine.'
+    home_use_only: true
+    serve_args: []
+    extra_mounts: []
+    env: {}
+    measured: false
+    defaults: {size: 1024x1024}
+    ttl_s: 600
+    evict_cost: 20
+    expected_load_s: null
+    placement:
+      one-card: {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 30720, extra_args: ["--enable-layerwise-offload"]}
+      home: {pool: gpu2, gpu: 2, vram_mb: 30720, extra_args: ["--enable-layerwise-offload"]}
+  qwen-image-2512:
+    name: Qwen-Image 2512
+    kind: image
+    route: swap
+    engine: vllm-omni
+    weights: image/qwen-image-2512/25468b98e3276ca6700de15c6628e51b7de54a26
+    licence: Apache-2.0
+    capabilities: [text-in-image, photoreal]
+    summary: 'Qwen-Image December 2512 update: more natural people and better text in the picture, also in Chinese.'
+    best_for: 'Realistic people and pictures with long or Chinese text.'
+    home_use_only: false
+    serve_args: []
+    extra_mounts: []
+    env: {}
+    measured: false
+    defaults: {size: 1328x1328}
+    ttl_s: 600
+    evict_cost: 15
+    expected_load_s: null
+    placement:
+      one-card: {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 30720, extra_args: ["--enable-layerwise-offload"]}
+      home: {pool: gpu2, gpu: 2, vram_mb: 30720, extra_args: ["--enable-layerwise-offload"]}
+
+  ltx-2.5-distilled:
+    name: LTX-2.5 distilled
+    kind: video
+    route: gateway
+    engine: vllm-omni
+    weights: video/ltx-2.5-diffusers/6c8059af7e66620e0c6bab3237cd591e2fdf61b7
+    licence: LTX-2.x Community Licence
+    capabilities: [text-to-video, image-to-video, audio]
+    summary: 'LTX-2.5 distilled, one stage: a short clip with sound from a prompt or a first picture.'
+    best_for: 'Short clips (5 to 10 seconds) with sound; the video wait is minutes.'
+    home_use_only: false
+    # The Diffusers checkpoint carries vae/ (ConvVAE) and the distilled one-stage pipeline needs no upsampler, so no sidecar mount is
+    # required; a two-stage pipeline would add the sidecars as extra_mounts (see docs/HEARTH_SERVING.md).
+    serve_args:
+      - --model-class-name
+      - LTX2DistilledOneStagePipeline
+      - --stage-overrides
+      - '{"0":{"extras":{"ltx2_use_conv_vae":true}}}'
+      - --vae-use-tiling
+    extra_mounts: []
+    env: {}
+    measured: false
+    video: {fps: 24, frame_rule: 8k+1, size_multiple: 32, default_size: 960x544, default_seconds: 5, max_seconds: 10}
+    ttl_s: 900
+    evict_cost: 30
+    expected_load_s: null
+    placement:
+      one-card:
+        {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 40960, extra_args: []}
+      home: {pool: gpu2, gpu: 2, vram_mb: 40960, extra_args: []}
+
+  # Speech: one entry per OpenSpeakers model (ids, licences, VRAM and languages from OpenSpeakers configs/models.yaml). OpenSpeakers does its own
+  # loading; Hearth aggregates its status feed (status_url, matched by model id) and passes through its live voice list (voices_url,
+  # which includes cloned voices). A model it reports that is not listed here still appears in the feed.
+  kokoro:
+    name: Kokoro 82M (OpenSpeakers)
+    kind: speech
+    route: static
+    licence: Apache-2.0
+    capabilities: [multilingual, low-latency]
+    summary: Tiny, fast voice with many preset voices in 10 languages; no voice cloning.
+    best_for: Instant read-aloud replies in chat.
+    vram_gb: 0.5
+    home_use_only: false
+    base_url: http://open_speakers-backend:8080/v1
+    health_url: http://open_speakers-backend:8080/health
+    status_url: http://open_speakers-backend:8080/v1/status
+    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    measured: false
+    expected_load_s: null
+    placement:
+      home: {gpu: 1, vram_mb: 512}
+  vibevoice:
+    name: VibeVoice Realtime 0.5B (OpenSpeakers)
+    kind: speech
+    route: static
+    licence: MIT
+    capabilities: [streaming, multilingual, low-latency]
+    summary: Microsoft real-time streaming voice with 12 preset voices in 12 languages.
+    best_for: Live spoken replies that start while the text is still coming.
+    vram_gb: 4.5
+    home_use_only: false
+    base_url: http://open_speakers-backend:8080/v1
+    health_url: http://open_speakers-backend:8080/health
+    status_url: http://open_speakers-backend:8080/v1/status
+    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    measured: false
+    expected_load_s: null
+    placement:
+      home: {gpu: 1, vram_mb: 4608}
+  f5-tts:
+    name: F5-TTS (OpenSpeakers)
+    kind: speech
+    route: static
+    licence: CC-BY-NC-4.0
+    capabilities: [voice-cloning, multilingual]
+    summary: Flow-matching voice that copies a voice from a 12 second sample; 12 languages.
+    best_for: Cloning a family member's voice for home use.
+    vram_gb: 3
+    home_use_only: true
+    base_url: http://open_speakers-backend:8080/v1
+    health_url: http://open_speakers-backend:8080/health
+    status_url: http://open_speakers-backend:8080/v1/status
+    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    measured: false
+    expected_load_s: null
+    placement:
+      home: {gpu: 1, vram_mb: 3072}
+  qwen3-tts:
+    name: Qwen3 TTS 1.7B (OpenSpeakers)
+    kind: speech
+    route: static
+    licence: Apache-2.0
+    capabilities: [voice-cloning, multilingual]
+    summary: Large multilingual voice with named preset voices and cloning from a 30 second sample.
+    best_for: Natural speech in many languages, with an Apache licence.
+    vram_gb: 10
+    home_use_only: false
+    base_url: http://open_speakers-backend:8080/v1
+    health_url: http://open_speakers-backend:8080/health
+    status_url: http://open_speakers-backend:8080/v1/status
+    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    measured: false
+    expected_load_s: null
+    placement:
+      home: {gpu: 1, vram_mb: 10240}
+  fish-speech-s2:
+    name: Fish Speech S2 Pro (OpenSpeakers)
+    kind: speech
+    route: static
+    licence: Fish Audio Research (non-commercial)
+    capabilities: [voice-cloning, expressive, multilingual]
+    summary: Clones a voice from a 15 second sample and takes emotion tags; 10 languages.
+    best_for: Expressive acting voices and storytelling at home.
+    vram_gb: 8
+    home_use_only: true
+    base_url: http://open_speakers-backend:8080/v1
+    health_url: http://open_speakers-backend:8080/health
+    status_url: http://open_speakers-backend:8080/v1/status
+    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    measured: false
+    expected_load_s: null
+    placement:
+      home: {gpu: 1, vram_mb: 8192}
+
+  # Speech to text (OpenAI POST /v1/audio/transcriptions). OpenSpeakers' own ASR uses faster-whisper for reference audio; the base_url
+  # points at the service that will serve the endpoint (a different service is a one-line change here).
+  whisper-1:
+    name: Whisper (speech to text)
+    kind: transcription
+    route: static
+    licence: MIT
+    capabilities: [timestamps, multilingual]
+    summary: Turns recorded speech into text with segment and word times, in many languages.
+    best_for: Dictating a message or transcribing a voice note or meeting recording.
+    vram_gb: 3
+    home_use_only: false
+    base_url: http://open_speakers-backend:8080/v1
+    health_url: http://open_speakers-backend:8080/health
+    status_url: http://open_speakers-backend:8080/v1/status
+    measured: false
+    expected_load_s: null
+    placement:
+      home: {gpu: 1, vram_mb: 3072}

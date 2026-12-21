@@ -10,3 +10,6 @@ docs/agent_runs/**/server.container.log
 __pycache__/
 *.pyc
 .vscode/
+
+# Hearth: rendered by scripts/hearth_render.py (llama-swap config, connections, availability)
+hearth/generated/
