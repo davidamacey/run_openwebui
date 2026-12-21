@@ -229,3 +229,64 @@ def test_transcription_entry_exists_and_needs_a_service_url(registry):
     del spec["base_url"]
     with pytest.raises(RegistryError, match="base_url"):
         validate(registry)
+
+
+AUDIO_WORDS = {
+    "denoise",
+    "speech-enhancement",
+    "diarization",
+    "speech-detection",
+    "silence-trim",
+    "split-at-pauses",
+    "speaker-embeddings",
+    "overlap-detection",
+    "separation",
+    "text-prompted-isolation",
+    "sound-event-tagging",
+    "labelling",
+    "speech-emotion",
+    "transcription",
+    "word-timestamps",
+    "multilingual",
+}
+
+
+def test_openaudio_is_one_static_entry_that_needs_no_gpu_of_ours(registry):
+    entry = registry["models"]["openaudio"]
+    assert entry["kind"] == "audio-processing" and entry["route"] == "static"
+    assert entry["status_url"] == "http://openaudio-api:8080/v1/status"
+    assert set(entry["capabilities"]) <= AUDIO_WORDS
+    assert {"denoise", "diarization", "separation", "transcription"} <= set(
+        entry["capabilities"]
+    )
+    assert set(entry["placement"]) == {"one-card", "two-card", "home"}
+    assert all(p == {"gpu": None, "vram_mb": 0} for p in entry["placement"].values())
+
+
+def test_openaudio_is_available_in_every_profile(registry):
+    for profile in registry["profiles"]:
+        avail = {a.id: a for a in availability(registry, profile, {})}
+        assert avail["openaudio"].available, profile
+
+
+def test_the_schema_accepts_every_audio_processing_word(registry):
+    registry["models"]["openaudio"]["capabilities"] = sorted(AUDIO_WORDS)
+    assert validate(registry) is None
+
+
+def test_audio_processing_rejects_a_word_of_another_kind(registry):
+    registry["models"]["openaudio"]["capabilities"] = ["voice-cloning"]
+    with pytest.raises(RegistryError, match="voice-cloning"):
+        validate(registry)
+
+
+def test_audio_processing_needs_a_status_url(registry):
+    del registry["models"]["openaudio"]["status_url"]
+    with pytest.raises(RegistryError, match="status_url"):
+        validate(registry)
+
+
+def test_a_placement_without_a_gpu_is_only_for_audio_processing(registry):
+    registry["models"]["kokoro"]["placement"]["home"] = {"gpu": None, "vram_mb": 0}
+    with pytest.raises(RegistryError, match="gpu"):
+        validate(registry)

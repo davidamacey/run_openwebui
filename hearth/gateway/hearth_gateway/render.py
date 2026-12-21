@@ -281,7 +281,9 @@ def models_table(data: dict[str, Any]) -> str:
         for profile in profiles:
             place = placement_for(data, model_id, profile)
             plan = plan_availability(data, model_id, profile)
-            if plan.available:
+            if plan.available and place["gpu"] is None:
+                cells.append("no GPU of ours")
+            elif plan.available:
                 cells.append(f"GPU {place['gpu']} / {place['vram_mb']}")
             else:
                 cells.append("no")

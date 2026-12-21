@@ -116,3 +116,10 @@ def test_every_base_model_is_registered_and_public_read():
             and grants[0]["principal_id"] == "*"
             and grants[0]["permission"] == "read"
         )
+
+
+def test_hearth_prompt_says_when_to_use_the_recording_tools():
+    system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
+    for tool in ("clean_audio", "separate_sound", "who_spoke_when", "transcribe_audio"):
+        assert tool in system
+    assert len(system.split()) < 250

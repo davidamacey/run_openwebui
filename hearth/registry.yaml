@@ -329,3 +329,43 @@ models:
     expected_load_s: null
     placement:
       home: {gpu: 1, vram_mb: 3072}
+
+  # Audio processing (cleaning, separating, diarizing, transcribing, tagging) is one separate service, OpenAudio, which manages its own models
+  # and GPU. This is the service as a whole: ready while its status feed answers; its individual models come from the same feed and are
+  # listed as they are reported. Hearth only calls its /v1/jobs API (the switchboard tool). Licences are per model and live in OpenAudio.
+  openaudio:
+    name: OpenAudio (audio cleaning, separating and analysis)
+    kind: audio-processing
+    route: static
+    licence: Per model, see OpenAudio
+    capabilities:
+      [
+        denoise,
+        speech-enhancement,
+        separation,
+        text-prompted-isolation,
+        diarization,
+        speaker-embeddings,
+        overlap-detection,
+        speech-detection,
+        silence-trim,
+        split-at-pauses,
+        sound-event-tagging,
+        speech-emotion,
+        labelling,
+        transcription,
+        word-timestamps,
+        multilingual,
+      ]
+    summary: Cleans noise out of recordings, pulls one sound out of a mix, finds who spoke when, transcribes with word times and tags sounds; it runs its own models and GPU.
+    best_for: Cleaning, separating or analysing a recording the user attaches to the chat.
+    home_use_only: false
+    base_url: http://openaudio-api:8080/v1
+    health_url: http://openaudio-api:8080/health
+    status_url: http://openaudio-api:8080/v1/status
+    measured: false
+    expected_load_s: null
+    placement:
+      one-card: {gpu: null, vram_mb: 0}
+      two-card: {gpu: null, vram_mb: 0}
+      home: {gpu: null, vram_mb: 0}

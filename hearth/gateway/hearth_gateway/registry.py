@@ -64,6 +64,8 @@ def _check_references(data: dict[str, Any]) -> None:
                 raise RegistryError(
                     f"models.{model_id}.placement: unknown profile {profile!r}"
                 )
+            if place["gpu"] is None:
+                continue
             if str(place["gpu"]) not in data["gpus"]:
                 raise RegistryError(
                     f"models.{model_id}.placement.{profile}: gpu {place['gpu']} is not in gpus"

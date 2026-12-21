@@ -1,1 +1,1 @@
-{"gateway_url": "http://hearth-gateway:8000", "api_key": "${HEARTH_API_KEY}", "timeout_s": 10}
+{"gateway_url": "http://hearth-gateway:8000", "api_key": "${HEARTH_API_KEY}", "timeout_s": 10, "audio_url": "http://openaudio-api:8080"}

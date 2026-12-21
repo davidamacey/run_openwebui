@@ -21,6 +21,7 @@ STATE_MAP = {
 # OpenSpeakers' own words (`GET /api/models/status`): idle, loading, loaded, unloading, failed.
 FOREIGN_STATE = {"idle": "stopped", "loaded": "ready", "failed": "error"}
 FEED_STATES = {"stopped", "loading", "ready", "unloading", "unavailable", "error"}
+SERVICE_KIND = "audio-processing"  # one registry entry stands for a whole service; its models come from the same feed
 META_KEYS = (
     "capabilities",
     "summary",
@@ -146,6 +147,16 @@ class StatusService:
                         "error",
                         False,
                         "its status feed is not reachable",
+                        now,
+                    )
+                ]
+            if spec["kind"] == SERVICE_KIND:
+                return [
+                    self._entry(
+                        model_id,
+                        "ready",
+                        any(bool(i.get("busy")) for i in items),
+                        None,
                         now,
                     )
                 ]

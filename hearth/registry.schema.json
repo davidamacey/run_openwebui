@@ -94,17 +94,21 @@
         "voice-cloning", "streaming", "multilingual", "expressive", "multi-speaker", "long-form", "low-latency",
         "text-in-image", "editing", "multi-reference", "photoreal", "fast",
         "text-to-video", "image-to-video", "audio", "long-clip", "hd",
-        "timestamps", "diarization"
+        "timestamps", "diarization",
+        "denoise", "speech-enhancement", "separation", "text-prompted-isolation", "speaker-embeddings", "overlap-detection",
+        "speech-detection", "silence-trim", "split-at-pauses", "sound-event-tagging", "speech-emotion", "labelling",
+        "transcription", "word-timestamps"
       ]
     },
     "placement": {
       "type": "object",
       "additionalProperties": false,
+      "description": "gpu null and vram_mb 0 mean a service that manages its own GPU (kind audio-processing only).",
       "required": ["gpu", "vram_mb"],
       "properties": {
         "pool": {"type": "string", "pattern": "^gpu[0-9]+$"},
-        "gpu": {"type": "integer", "minimum": 0},
-        "vram_mb": {"type": "integer", "minimum": 1},
+        "gpu": {"type": ["integer", "null"], "minimum": 0},
+        "vram_mb": {"type": "integer", "minimum": 0},
         "extra_args": {"type": "array", "items": {"type": "string"}}
       }
     },
@@ -114,7 +118,7 @@
       "required": ["name", "kind", "route", "licence", "measured", "placement"],
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "kind": {"enum": ["chat", "image", "video", "speech", "transcription", "embedding", "document"]},
+        "kind": {"enum": ["chat", "image", "video", "speech", "transcription", "audio-processing", "embedding", "document"]},
         "route": {"enum": ["swap", "gateway", "static"]},
         "engine": {"type": "string"},
         "weights": {"type": "string", "pattern": "^[A-Za-z0-9._/-]+$"},
@@ -174,7 +178,7 @@
         },
         {"if": {"required": ["kind"], "properties": {"kind": {"const": "video"}}}, "then": {"required": ["video"]}},
         {
-          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["image", "video", "speech", "transcription"]}}},
+          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["image", "video", "speech", "transcription", "audio-processing"]}}},
           "then": {"required": ["capabilities", "summary", "best_for", "home_use_only"]}
         },
         {
@@ -198,6 +202,27 @@
             "required": ["base_url"],
             "properties": {"capabilities": {"items": {"enum": ["timestamps", "diarization", "multilingual", "streaming"]}}}
           }
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "audio-processing"}}},
+          "then": {
+            "required": ["base_url", "status_url"],
+            "properties": {
+              "capabilities": {
+                "items": {
+                  "enum": [
+                    "denoise", "speech-enhancement", "separation", "text-prompted-isolation", "diarization", "speaker-embeddings",
+                    "overlap-detection", "speech-detection", "silence-trim", "split-at-pauses", "sound-event-tagging",
+                    "speech-emotion", "labelling", "transcription", "word-timestamps", "multilingual"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"not": {"const": "audio-processing"}}}},
+          "then": {"properties": {"placement": {"additionalProperties": {"properties": {"gpu": {"type": "integer"}, "vram_mb": {"minimum": 1}}}}}}
         },
         {
           "if": {"required": ["kind"], "properties": {"kind": {"enum": ["chat", "document", "embedding"]}}},
