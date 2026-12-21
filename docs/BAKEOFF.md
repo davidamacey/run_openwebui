@@ -109,7 +109,7 @@ the server side (tool calls, growing prompt) before spending an hour on a build.
 ## Files and where they live
 
 - Code each model wrote: `/mnt/nvm/repos/labboard2-<tag>/` (own git history, tag `base` = empty start).
-- Raw run data: `docs/agent_runs/labboard2-<tag>-<stamp>/`.
+- Run data: `docs/agent_runs/labboard2-<tag>-<stamp>/` (report, gates, acceptance, settings, screenshots, tour are committed; the raw `events.jsonl`, `agent.err` and `server.container.log` stay on this machine only, because tool output can hold personal details).
 - Weights, cards and licences: `/mnt/nas/ai/models/` (index in its `README.md`; inventory in [`model_inventory.md`](model_inventory.md)).
 - Model tests (speed, labeling, video): [`glimmer_inkling_notes.md`](glimmer_inkling_notes.md), `test_results/`.
 - Which model for which job: [`MODEL_GUIDE.md`](MODEL_GUIDE.md).

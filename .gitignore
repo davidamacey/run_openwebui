@@ -1,2 +1,7 @@
 .env
 .claude/
+
+# Raw agent logs: every tool output, kept locally only (they can hold personal details)
+docs/agent_runs/**/events.jsonl
+docs/agent_runs/**/agent.err
+docs/agent_runs/**/server.container.log
