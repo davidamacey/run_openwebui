@@ -1,0 +1,3 @@
+# Qwen3.8-27B INT4 for vLLM on one A6000: RedHatAI (Red Hat AI, the LLM Compressor / vLLM maintainers' org), Apache-2.0, ungated, no code files. Searched 2026-12-20.
+# Do not use the model card's FP8 KV cache: vLLM refuses fp8 KV on Ampere (sm86).
+qwen3.8-27b-int4-redhatai|RedHatAI/Qwen3.8-27B-INT4|23af0959d2c3a48290e57392f450dfcdce98246f|qwen/qwen3.8-27b-int4-redhatai|

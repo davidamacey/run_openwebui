@@ -48,7 +48,7 @@
     "glimmer-gptq": {
       "name": "Glimmer 1.5 GPTQ INT4 (vLLM, GPU 0)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "http://127.0.0.1:8018/v1", "apiKey": "EMPTY", "reasoningEffort": "high" },
+      "settings": { "baseURL": "http://127.0.0.1:8018/v1", "apiKey": "EMPTY", "reasoningEffort": "xhigh" },
       // Sampling from the model card (never greedy); merged into every request body.
       "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64 },
       "models": {
@@ -63,7 +63,7 @@
     "glimmer-bf16": {
       "name": "Glimmer 1.5 BF16 (vLLM, GPU 0+2)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "http://127.0.0.1:8013/v1", "apiKey": "EMPTY", "reasoningEffort": "high" },
+      "settings": { "baseURL": "http://127.0.0.1:8013/v1", "apiKey": "EMPTY", "reasoningEffort": "xhigh" },
       // Sampling from the model card (never greedy); merged into every request body.
       "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64 },
       "models": {
@@ -78,7 +78,7 @@
     "glimmer-gguf": {
       "name": "Glimmer 1.5 INT4 GGUF (llama.cpp, GPU 0)",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": { "baseURL": "http://127.0.0.1:8015/v1", "apiKey": "EMPTY", "reasoningEffort": "high" },
+      "settings": { "baseURL": "http://127.0.0.1:8015/v1", "apiKey": "EMPTY", "reasoningEffort": "xhigh" },
       // Sampling from the model card (never greedy); merged into every request body.
       "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64 },
       "models": {

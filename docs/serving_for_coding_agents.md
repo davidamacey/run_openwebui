@@ -55,8 +55,10 @@ GPU 0 only, one run at a time; stop when OpenTranscribe mails.
 
 | Model | Setting | Source |
 |---|---|---|
-| Glimmer | `reasoningEffort: high` (xhigh exists, not used) | OpenCode provider setting |
+| Glimmer | `reasoningEffort: xhigh` (the model card's default, and it recommends high or xhigh for coding and agent work; the first v2 run used `high`) | OpenCode provider setting |
 | Qwen3.8 | thinking on (the template default; Qwen has no effort levels) | chat template |
 | Gemma 4 | `chat_template_kwargs.enable_thinking: true` (its template default is OFF) | request body |
 
 The first Gemma 31B v2 round ran with thinking off (template default). That run is kept as a "thinking off" data point and Gemma is re-run with thinking on.
+
+The bake-off rule is the strongest reasoning each model offers: Glimmer xhigh, Qwen and Gemma thinking on. The Glimmer run at `high` stays as a data point; Glimmer is re-run at xhigh.
