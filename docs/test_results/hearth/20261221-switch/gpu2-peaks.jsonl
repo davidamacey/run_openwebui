@@ -1,0 +1,6 @@
+{"model": "flux-3-image-klein", "before_mib": [5552, 652, 352], "seconds": 253, "gpu2_top_processes_mib": [21636, 5936, 652]}
+{"model": "flux-2-klein-4b", "before_mib": [5936, 652, 380], "seconds": 89, "gpu2_top_processes_mib": [19924, 5936, 652]}
+{"model": "qwen-image-2512", "before_mib": [5936, 652, 380], "seconds": 381, "gpu2_top_processes_mib": [22388, 652, 380]}
+{"model": "ltx-2.5-distilled", "before_mib": [652, 380, 352], "seconds": 471, "gpu2_top_processes_mib": [20294, 7684, 652]}
+{"model": "flux-2-dev", "before_mib": [19646, 652, 380], "error": "HTTP Error 400: Bad Request", "seconds": 70, "gpu2_top_processes_mib": [21724, 652, 380]}
+finished
