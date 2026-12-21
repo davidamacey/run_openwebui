@@ -1,0 +1,56 @@
+# Qwen4-35B-A3B 4-bit (community AWQ W4A16, compressed-tensors; vetting notes in docs/glimmer_inkling_notes.md) on ONE A6000 under the OFFICIAL Qwen4 vLLM image.
+#   scripts/stack.sh qwen4 up -d vllm-qwen4-int4
+# Image: vllm/vllm-openai:qwen4 (Docker Hub, vllm organization). Recipe flags: --trust-remote-code (Qwen's own four .py files), parsers qwen4.
+# Speculative decoding (Qwen's native MTP head, shipped in the repo) is off by default; to test it set
+#   VLLM_QWEN4_SPEC='--speculative-config {"method":"mtp","num_speculative_tokens":3}'
+# fp8 KV is refused on Ampere. GPU 0 only, port 8023.
+services:
+  vllm-qwen4-int4:
+    image: ${VLLM_QWEN4_IMAGE:-vllm/vllm-openai:qwen4}
+    container_name: vllm-qwen4-int4
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    runtime: nvidia
+    ipc: host
+    shm_size: "32g"
+    ulimits: { memlock: -1, stack: 67108864 }
+    environment:
+      TZ: America/New_York
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      CUDA_VISIBLE_DEVICES: "0"
+      HF_HUB_OFFLINE: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+    command: >
+      /models/qwen4-35b-a3b-awq-w4a16-nabulsi/b1b8a6f06c929b5c54a3ff3054a72bfb04b782ef
+      --served-model-name qwen4-35b-a3b-int4
+      --trust-remote-code
+      --tensor-parallel-size 1
+      --max-model-len ${VLLM_QWEN4_MAX_LEN:-65536}
+      --gpu-memory-utilization ${VLLM_QWEN4_GPU_UTIL:-0.92}
+      --max-num-seqs ${VLLM_QWEN4_MAX_SEQS:-4}
+      --max-num-batched-tokens ${VLLM_QWEN4_BATCHED:-8192}
+      --enable-auto-tool-choice
+      --tool-call-parser qwen4
+      --reasoning-parser qwen4
+      ${VLLM_QWEN4_SPEC:-}
+    ports:
+      - 127.0.0.1:8023:8000
+    volumes:
+      - /mnt/nas/ai/models/qwen:/models:ro
+      - /mnt/nas/ai/cache/vllm_compile_cache/qwen4-int4/vllm:/root/.cache/vllm
+      - /mnt/nas/ai/cache/vllm_compile_cache/qwen4-int4/triton:/root/.triton
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 30
+      start_period: 900s
+    networks:
+      - oi_net
+networks:
+  oi_net:
+    external: true

@@ -15,7 +15,8 @@
     { "action": "provider.use", "resource": "*", "effect": "deny" },
     { "action": "websearch.use", "resource": "*", "effect": "deny" },
     { "action": "provider.use", "resource": "glimmer-*", "effect": "allow" },
-    { "action": "provider.use", "resource": "qwen38", "effect": "allow" },
+    { "action": "provider.use", "resource": "qwen38*", "effect": "allow" },
+    { "action": "provider.use", "resource": "qwen4", "effect": "allow" },
     { "action": "provider.use", "resource": "gemma4-*", "effect": "allow" }
   ],
 
@@ -101,6 +102,34 @@
           "name": "Qwen3.8 27B FP8",
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
           "limit": { "context": 131072, "output": 16384 }
+        }
+      }
+    },
+    // Qwen3.8-27B INT4 (RedHatAI, LLM Compressor), one A6000 (vLLM, port 8022, 131072 context): the 4-bit twin of the FP8 above.
+    "qwen38-int4": {
+      "name": "Qwen3.8-27B INT4 (vLLM, GPU 0)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://127.0.0.1:8022/v1", "apiKey": "EMPTY" },
+      "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 20 },
+      "models": {
+        "qwen38-27b-int4": {
+          "name": "Qwen3.8 27B INT4",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 131072, "output": 16384 }
+        }
+      }
+    },
+    // Qwen4-35B-A3B community AWQ W4A16, one A6000 (official qwen4 vLLM image, port 8023, 65536 context; must equal VLLM_QWEN4_MAX_LEN).
+    "qwen4": {
+      "name": "Qwen4-35B-A3B INT4 (vLLM qwen4 image, GPU 0)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://127.0.0.1:8023/v1", "apiKey": "EMPTY" },
+      "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 20 },
+      "models": {
+        "qwen4-35b-a3b-int4": {
+          "name": "Qwen4 35B A3B INT4",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": 65536, "output": 16384 }
         }
       }
     },

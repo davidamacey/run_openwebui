@@ -1,0 +1,51 @@
+# Qwen3.8-27B INT4 (RedHatAI, compressed-tensors W4A16 made with LLM Compressor, Apache-2.0) on ONE A6000 under vLLM: the 4-bit twin of the official FP8 in docker-compose.qwen.yaml.
+#   scripts/stack.sh qwen-int4 up -d vllm-qwen38-int4
+# Same parsers and coding-agent defaults as the FP8 layer. Do not use the model card's FP8 KV cache: vLLM refuses it on Ampere. GPU 0 only.
+services:
+  vllm-qwen38-int4:
+    image: ${VLLM_QWEN38_INT4_IMAGE:-vllm/vllm-openai:muse-glimmer-15-x86_64-cu130}
+    container_name: vllm-qwen38-int4
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    runtime: nvidia
+    ipc: host
+    shm_size: "32g"
+    ulimits: { memlock: -1, stack: 67108864 }
+    environment:
+      TZ: America/New_York
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      CUDA_VISIBLE_DEVICES: "0"
+      HF_HUB_OFFLINE: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+    command: >
+      /models/qwen3.8-27b-int4-redhatai/23af0959d2c3a48290e57392f450dfcdce98246f
+      --served-model-name qwen38-27b-int4
+      --tensor-parallel-size 1
+      --max-model-len ${VLLM_QWEN38_INT4_MAX_LEN:-131072}
+      --gpu-memory-utilization ${VLLM_QWEN38_INT4_GPU_UTIL:-0.92}
+      --max-num-seqs ${VLLM_QWEN38_INT4_MAX_SEQS:-4}
+      --max-num-batched-tokens ${VLLM_QWEN38_INT4_BATCHED:-16384}
+      --enable-auto-tool-choice
+      --tool-call-parser qwen3_coder
+      --reasoning-parser qwen3
+    ports:
+      - 127.0.0.1:8022:8000
+    volumes:
+      - /mnt/nas/ai/models/qwen:/models:ro
+      - /mnt/nas/ai/cache/vllm_compile_cache/qwen38-int4/vllm:/root/.cache/vllm
+      - /mnt/nas/ai/cache/vllm_compile_cache/qwen38-int4/triton:/root/.triton
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 600s
+    networks:
+      - oi_net
+networks:
+  oi_net:
+    external: true
