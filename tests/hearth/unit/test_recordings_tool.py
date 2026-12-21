@@ -1,24 +1,31 @@
-"""Unit tests for the OpenAudio tools of the Hearth switchboard (clean, separate, diarize, transcribe).
+"""Unit tests for the Hearth recordings tool (OpenAudio: clean, separate, diarize, transcribe).
 
 OpenAudio is a tiny aiohttp server on loopback (see test_switchboard_tool.py for why not aioresponses).
 """
 
 from __future__ import annotations
 
+import ast
 import asyncio
+import importlib.util
+import inspect
 import json
 import sys
 import types
+from pathlib import Path
 
 import pytest
 from aiohttp import web
 from test_switchboard_tool import (
-    SECRET,
     Emitter,
     FakeFiles,
+    FakeStore,
     Gateway,
     load_tool_module,
-    make_tool,
+)
+
+TOOL_PATH = (
+    Path(__file__).resolve().parents[3] / "hearth/webui/tools/hearth_recordings.py"
 )
 
 JOB_ID = "11111111-1111-1111-1111-111111111111"
@@ -105,9 +112,22 @@ class OpenAudio:
         return handler
 
 
+def load_recordings_module():
+    spec = importlib.util.spec_from_file_location("hearth_recordings", TOOL_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def make_tool(gateway):
+    tool = load_recordings_module().Tools()
+    tool.valves.audio_url = gateway.url
+    tool._store_audio = FakeStore()
+    return tool
+
+
 def audio_tool(gateway):
     tool = make_tool(gateway)
-    tool.valves.audio_url = gateway.url
     tool.valves.audio_poll_s = 0.01
     tool.valves.audio_timeout_s = 5
     tool._read_chat_file = FakeFiles({"f1": ("party.wav", "audio/wav", b"RIFFinput")})
@@ -171,10 +191,10 @@ def test_clean_audio_submits_polls_and_saves_the_result_as_an_audio_file():
 
 def test_audio_service_gets_no_hearth_key():
     oa = OpenAudio([job("succeeded", outputs=[output(OUT_A, "a.wav")])], {OUT_A: WAV})
-    result, gw = run(oa, lambda t: t.clean_audio(**ctx()))
+    _, gw = run(oa, lambda t: t.clean_audio(**ctx()))
     assert oa.submitted["auth"] is None
     assert all(auth is None for _, _, auth in gw.requests)
-    assert SECRET not in str(result)
+    assert "api_key" not in load_recordings_module().Tools.Valves.model_fields
 
 
 def test_an_instant_answer_from_the_submit_needs_no_polling():
@@ -349,14 +369,67 @@ def test_several_files_and_no_name_asks_which_one():
 
 
 def test_the_four_tools_say_when_to_use_them():
-    tools = load_tool_module().Tools
+    tools = load_recordings_module().Tools
     for name in ("clean_audio", "separate_sound", "who_spoke_when", "transcribe_audio"):
         doc = getattr(tools, name).__doc__.lower()
         assert "audio" in doc or "recording" in doc, name
 
 
 def test_the_default_audio_address_is_the_container_name():
-    assert load_tool_module().Tools().valves.audio_url == "http://openaudio-api:8080"
+    assert (
+        load_recordings_module().Tools().valves.audio_url == "http://openaudio-api:8080"
+    )
+
+
+def test_public_methods_are_exactly_the_recording_tools():
+    tools = load_recordings_module().Tools
+    public = sorted(
+        n
+        for n in dir(tools)
+        if not n.startswith("_") and inspect.iscoroutinefunction(getattr(tools, n))
+    )
+    assert public == [
+        "clean_audio",
+        "separate_sound",
+        "transcribe_audio",
+        "who_spoke_when",
+    ]
+
+
+def class_source(module, name):
+    """`inspect.getsource` cannot find a class of a module that is not in sys.modules."""
+    text = Path(module.__file__).read_text()
+    node = next(
+        n
+        for n in ast.parse(text).body
+        if isinstance(n, ast.ClassDef) and n.name == name
+    )
+    return ast.get_source_segment(text, node)
+
+
+def test_the_copied_helpers_match_the_switchboard():
+    """Open WebUI loads each tool from one source text, so these are copies; they must not drift."""
+    ours, theirs = load_recordings_module(), load_tool_module()
+    assert inspect.getsource(ours._read_bounded) == inspect.getsource(
+        theirs._read_bounded
+    )
+    assert class_source(ours, "_GatewayError") == class_source(theirs, "_GatewayError")
+    for name in ("MB", "MAX_AUDIO_BYTES"):
+        assert getattr(ours, name) == getattr(theirs, name), name
+    assert ours.UUID_RE.pattern == theirs.UUID_RE.pattern
+    for name in (
+        "_done",
+        "_link_to_message",
+        "_pick_audio_file",
+        "_player",
+        "_read_chat_file",
+        "_status",
+        "_store",
+        "_store_audio",
+    ):
+        assert inspect.getsource(getattr(ours.Tools, name)) == inspect.getsource(
+            getattr(theirs.Tools, name)
+        ), name
 
 
 @pytest.fixture

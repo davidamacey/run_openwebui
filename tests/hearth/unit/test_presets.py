@@ -57,7 +57,11 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
         "image_generation",
         "video_generation",
     ]
-    assert preset["meta"]["toolIds"] == ["hearth_switchboard", "hearth_conversation"]
+    assert preset["meta"]["toolIds"] == [
+        "hearth_switchboard",
+        "hearth_conversation",
+        "hearth_recordings",
+    ]
     assert preset["params"]["function_calling"] == "native"
     assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert len(preset["meta"]["suggestion_prompts"]) == 4
