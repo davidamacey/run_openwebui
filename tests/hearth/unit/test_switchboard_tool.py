@@ -11,6 +11,7 @@ import inspect
 import json
 from pathlib import Path
 
+import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
@@ -622,6 +623,18 @@ def test_generate_speech_with_a_preset_voice_keeps_the_default_model():
         saved_voice_routes(seen), lambda t: t.generate_speech("Hi", voice="af_heart")
     )
     assert seen[0][0]["model"] == "kokoro-tts" and seen[0][0]["voice"] == "af_heart"
+
+
+@pytest.mark.parametrize("said", ["Heart", "heart", "AF_HEART"])
+def test_generate_speech_takes_a_preset_voice_by_its_friendly_name(said):
+    seen = []
+    presets = ("GET", "/api/voices/builtin/kokoro-tts")
+    routes = saved_voice_routes(seen) | {
+        presets: (200, [{"id": "af_heart", "name": "Heart"}])
+    }
+    _, gw = scenario(routes, lambda t: t.generate_speech("Hi", voice=said))
+    assert seen[0][0]["voice"] == "af_heart"
+    assert gw.store.calls[0]["metadata"]["voice"] == "Heart"
 
 
 def test_generate_speech_refuses_a_saved_voice_on_a_model_that_cannot_copy_voices():

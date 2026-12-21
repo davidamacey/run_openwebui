@@ -176,8 +176,12 @@ class Tools:
             await self._status(
                 __event_emitter__, f"Making the voice with {target['name']}.", False
             )
-            voice_name = saved["name"] if saved else voice or self.valves.default_voice
-            voice_id = str(saved["id"]) if saved else voice_name
+            if saved:
+                voice_id, voice_name = str(saved["id"]), saved["name"]
+            elif voice:
+                voice_id, voice_name = await self._preset_voice(target["id"], voice)
+            else:
+                voice_id = voice_name = self.valves.default_voice
             audio, seconds = await self._speak(target["id"], text, voice_id)
             meta = {
                 "kind": "audio",
@@ -499,6 +503,21 @@ class Tools:
             tag = f" (cloned, for {made.get('model_id')})" if made else ""
             lines.append(f"{voice.get('name') or voice.get('id')}{tag}")
         return "\n".join(lines) or "No voices are set up."
+
+    async def _preset_voice(self, model_id, wanted):
+        """(id, name) of this model's preset voice called `wanted`, any capitals; `wanted` as said if none is."""
+        try:
+            status, body = await self._request(
+                "GET", f"/api/voices/builtin/{model_id}", base=self.valves.speech_url
+            )
+        except _GatewayError:
+            return wanted, wanted
+        key = wanted.strip().casefold()
+        for voice in body if status == 200 and isinstance(body, list) else []:
+            names = str(voice.get("id")), str(voice.get("name", ""))
+            if key in (n.casefold() for n in names):
+                return names[0], names[1] or names[0]
+        return wanted, wanted
 
     async def _saved_voices(self):
         """The saved (cloned) voices; empty when the list cannot be read, so preset names still work."""
