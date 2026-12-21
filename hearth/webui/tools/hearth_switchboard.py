@@ -41,6 +41,19 @@ STATE_WORDS = {
 }
 
 
+async def _read_bounded(resp, limit: int) -> bytes:
+    """The whole body, stopping once it is longer than `limit` (the caller sees limit + 1 bytes and refuses it).
+
+    aiohttp's `content.read(n)` returns only the bytes that have arrived so far, so a large file would be cut.
+    """
+    body = bytearray()
+    async for chunk in resp.content.iter_chunked(65536):
+        body += chunk
+        if len(body) > limit:
+            return bytes(body[: limit + 1])
+    return bytes(body)
+
+
 class _GatewayError(Exception):
     """A problem to tell the user, in a sentence."""
 
@@ -307,7 +320,7 @@ class Tools:
                     raise _GatewayError(
                         "The voice service could not make the audio right now (it may be busy or off). Please try again in a minute."
                     )
-                audio = await resp.content.read(MAX_AUDIO_BYTES + 1)
+                audio = await _read_bounded(resp, MAX_AUDIO_BYTES)
                 seconds = self._seconds(resp.headers.get("X-Audio-Seconds"))
         except (TimeoutError, aiohttp.ClientError):
             raise _GatewayError(
@@ -598,7 +611,7 @@ class Tools:
                         resp.status, await self._error_detail(resp), missing
                     )
                 if limit:
-                    return resp.status, await resp.content.read(limit + 1)
+                    return resp.status, await _read_bounded(resp, limit)
                 return resp.status, await resp.json(content_type=None)
         except TimeoutError:
             raise _GatewayError(AUDIO_TOO_SLOW) from None

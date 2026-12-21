@@ -422,3 +422,27 @@ def test_a_file_under_the_local_limit_is_sent(stored_file):
     result = asyncio.run(go())
     assert oa.submitted, result
     assert len(oa.submitted["file"]) == 2 * 1024 * 1024
+
+
+def test_a_large_result_sent_in_several_chunks_is_saved_whole():
+    """aiohttp's `content.read(n)` returns only what has arrived; a 600 KB file must not be cut to the first chunk."""
+    big = bytes(range(256)) * 2400
+
+    async def in_chunks(request):
+        response = web.StreamResponse()
+        response.content_type = "audio/flac"
+        await response.prepare(request)
+        for start in range(0, len(big), 20000):
+            await response.write(big[start : start + 20000])
+            await asyncio.sleep(0.01)
+        return response
+
+    done = job("succeeded", outputs=[output(OUT_A, "party-clean.flac")])
+    oa = OpenAudio([done], outputs={OUT_A: WAV})
+    _, gw = run(
+        oa,
+        lambda t: t.clean_audio(**ctx()),
+        routes={("GET", f"/v1/outputs/{OUT_A}"): in_chunks},
+    )
+    (stored,) = gw.store.calls
+    assert len(stored["audio"]) == len(big) and stored["audio"] == big
