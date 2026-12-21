@@ -75,7 +75,7 @@ Every new account starts in Kids, so it is child-safe until an admin says otherw
 - **Read aloud:** the speaker button on a reply uses the speech models (see below).
 - **Voices and conversations:** ask for something to be read in a voice by name, including a saved one ("read this as Grandma"), or give a
   back-and-forth ("make this an audio conversation between Grandma and Adam"); you get one audio file, also in the gallery.
-- **The gallery:** menu, Library, Media shows everything you made, with filters, the prompt, "Open chat" and "Make again".
+- **The gallery:** **Gallery** in the sidebar (also Library, Media) shows everything you made, with filters, the prompt, "Open chat" and "Make again". Only your own things, also for an admin.
 
 Better retrieval (RAG) comes later; for now the chat uses Open WebUI's own document pipeline.
 

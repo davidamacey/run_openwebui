@@ -19,6 +19,7 @@ The household setup (one Open WebUI on the home network, accounts, documents, im
 |---|---|
 | [`local_coding_agent.md`](local_coding_agent.md) | installing OpenCode, the local-only config, using the same skills and standards |
 | [`HEARTH_BUILD.md`](HEARTH_BUILD.md) | the household's coding agent: a chat that builds, tests and saves a project in a sandbox |
+| [`HEARTH_FORK.md`](HEARTH_FORK.md) | every change in our Open WebUI fork, why it exists and how to move it to a new release |
 | [`serving_for_coding_agents.md`](serving_for_coding_agents.md) | the vLLM and OpenCode settings that make an agent work (context, templates, reasoning, KV cache) |
 | [`BAKEOFF.md`](BAKEOFF.md) | the experiment: the job, the models and settings, how a build runs, what is measured, how to add a model |
 | [`bakeoff_report.md`](bakeoff_report.md) | the comparison (generated from `agent_runs/`) |
