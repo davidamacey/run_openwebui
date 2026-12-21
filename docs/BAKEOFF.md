@@ -1,5 +1,21 @@
 # The local coding-agent bake-off
 
+## Status (2026-12-20): paused, Glimmer is the reference
+
+The owner paused the bake-off after the first full build and moved on to the Open WebUI stack ("Hearth", `design/image_video_chat_plan.md`). What happened:
+
+| Run | Outcome |
+|---|---|
+| Glimmer 1.5 INT4, effort `high` | **Finished in 46 minutes**: 7 commits, 9,633 lines, 126 backend tests, fresh-clone gates 14/15 (mypy failed on a test-helper module path), acceptance 21/23, working app with dark mode and a 9/9 walkthrough. The reference result. |
+| Gemma 4 31B, v1 prompt, three attempts | Looped (452 identical `read` calls) before the context limit was matched to the server; no code. |
+| Gemma 4 31B, v2, thinking off | Wrote a plan and about 50 files, then the runner's stall check (a bug, since fixed) ended it at 23 minutes. A dead end: thinking is needed. |
+| Gemma 4 31B, v2, thinking on | Stopped by the owner at 42 minutes: only the plan committed, backend half written and uncommitted. It is not looping, but generates about 31 tok/s against Glimmer's 121 and needed far longer. |
+| Qwen3.8-27B FP8 and INT4, Glimmer at `xhigh`, Qwen4-35B-A3B INT4 | Set up (repos, layers, queue) but **not run**. |
+
+Resume them later with `scripts/run_bakeoff_queue.sh` (finished runs are skipped); the prepared repos are `/mnt/nvm/repos/labboard2-<tag>`.
+
+Lessons that carried over to the serving docs: match the agent's context limit to the server, check KV capacity for a single request (not the pool), use the model's tool chat template, run with thinking on, and let the runner continue an agent that ends its turn early.
+
 ## What this experiment is
 
 Question: **can a model that fits on one 48 GB RTX A6000 build a complete, working, good-looking web application on its own?**

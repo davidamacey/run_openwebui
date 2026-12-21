@@ -1,0 +1,5 @@
+# FLUX.2 models under the FLUX Non-Commercial licence: for home use only, no commercial use of the weights. Gated: accept each licence on its
+# Hugging Face page with the account used for `hf auth login`, then run  scripts/archive_models.sh models/image-flux2-noncommercial.manifest
+# FLUX.2-dev is 32B (about 178 GB in BF16): needs fp8 or offload on one 48 GB card. FLUX.2-klein-9B is the mid-size option.
+flux-2-klein-9b|black-forest-labs/FLUX.2-klein-9B|1498bcb8aaebb230bae82c34b02ecc4087beebac|image/flux-2-klein-9b|
+flux-2-dev|black-forest-labs/FLUX.2-dev|e8af80c9dd820ab07ee4171d024f03e5c4b3024b|image/flux-2-dev|
