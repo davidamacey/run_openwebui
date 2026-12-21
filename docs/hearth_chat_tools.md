@@ -53,8 +53,8 @@ or 409, service down, job failed or cancelled, file gone or too large, save fail
 |---|---|
 | `clean_audio(file)` | Takes the recording attached to the chat (by file name, or the only attached file), sends it to OpenAudio and returns the noise-cleaned audio. |
 | `separate_sound(what, file)` | Pulls the described sound (for example "car horn") out of the recording; saves the isolated sound and the rest of the recording as audio files. |
-| `who_spoke_when(file)` | Finds the speakers and when each one speaks; answers in text. |
-| `transcribe_audio(file, language)` | Writes down the spoken words with who said them; answers in text. `language` is optional (detected when empty). |
+| `who_spoke_when(file)` | Finds the speakers and when each one speaks; answers in text, with the words when a transcript exists. |
+| `transcribe_audio(file, language)` | Writes down every spoken line with its time and speaker; answers in text. `language` is optional (detected when empty). |
 
 Valves: `audio_url`, `audio_timeout_s`, `audio_poll_s`, `audio_max_mb` (`hearth_recordings.valves.json`). The tool holds no API key. The few
 helpers it shares with the switchboard are copies, and a test keeps them identical.
@@ -64,8 +64,10 @@ OpenAudio is a separate service (its own repo and container, alias `openaudio-ap
 1. The tool reads the user's attached recording from `__files__` (a file name or id picks one when several are attached; only files this user uploaded in this chat are read). A recording over `audio_max_mb` (default 200 MB) is refused with a sentence before it is read into memory; OpenAudio itself takes up to 2 GB and 4 hours.
 2. `POST /v1/jobs` (multipart `file`, `operation` = `clean`, `separate`, `diarize` or `transcribe`, `params` as JSON: `{"prompt": "<what>"}` for separate, `{"language": "<code>"}` for transcribe). It answers 202 with a `job_id`.
 3. The tool polls `GET /v1/jobs/<job_id>` every `audio_poll_s` seconds (default 2) until the status is `succeeded`, `failed` or `cancelled`, and gives up after `audio_timeout_s` (default 600 seconds, upload to result). It does not rely on `wait_s`: cleaning a 5 minute clip takes about 40 seconds on CPU. The chat shows the job progress in its status line.
-4. For clean and separate, each `audio` output is downloaded (`GET /v1/outputs/<id>`) and saved through Open WebUI's own upload, exactly like generated speech (metadata `kind: audio`, `model: openaudio`, `operation`, `prompt`, chat and message ids), so it plays in the chat and appears in Library > Media. Separate saves the isolated sound and the rest. For diarize and transcribe the answer is the job summary plus the first text report (txt, srt, vtt, json, csv, tsv or rttm), cut to 6000 characters.
-5. Every failure is one sentence: service down, too large (413), unreadable file (400 or 422), service not ready (503), job failed (with its reason), cancelled, result file gone, or no longer waiting (timeout).
+4. For clean and separate, each `audio` output is downloaded (`GET /v1/outputs/<id>`) and saved through Open WebUI's own upload, exactly like generated speech (metadata `kind: audio`, `model: openaudio`, `operation`, `prompt`, chat and message ids), so it plays in the chat and appears in Library > Media. Separate saves the isolated sound and the rest.
+5. For transcribe, the job itself carries no text: its summary ends in the first 200 characters of the words, which the tool removes, and the full transcript is read from `GET /api/v1/recordings/<recording.id>/transcript?limit=200`, following `next_cursor`. Every segment is shown as `[m:ss] Speaker N: text`, speakers numbered in order of appearance. At 6000 characters the answer is cut at a whole line and says so. The recording id must be a UUID; at most 10 pages of 4 MB each are read, and reading stops once there is more than can be shown.
+6. For diarize (who spoke when) the same transcript is shown when the recording has one with speakers. Otherwise, and for any job without a recording, the answer is the job summary plus the first text report (txt, srt, vtt, json, csv, tsv or rttm), cut to 6000 characters. The status line only says that the answer is ready.
+7. Every failure is one sentence: service down, too large (413), unreadable file (400 or 422), service not ready (503), job failed (with its reason), cancelled, result file gone, or no longer waiting (timeout).
 
 The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must stay off (the tool uses aiohttp).
 

@@ -9,6 +9,7 @@ import html
 import json
 import re
 from pathlib import Path
+from uuid import UUID
 
 import aiohttp
 from fastapi import HTTPException
@@ -28,6 +29,14 @@ REPORT_FORMATS = ("txt", "srt", "vtt", "json", "csv", "tsv", "rttm")
 MAX_REPORT_BYTES = MB
 MAX_REPORT_CHARS = 6000
 MAX_RESULT_FILES = 4
+# GET /api/v1/recordings/{id}/transcript: 200 segments a page is the service's own maximum.
+TRANSCRIPT_PAGE_SIZE = 200
+MAX_TRANSCRIPT_PAGES = 10
+MAX_TRANSCRIPT_PAGE_BYTES = 4 * MB
+CUT_NOTE = "[cut: the rest is longer than I can show here]"
+# A transcribe job's summary ends in the first 200 characters of the words; the full transcript replaces them.
+SUMMARY_PREVIEW_RE = re.compile(r"(\bwords with \S+?):\s.*\Z", re.DOTALL)
+NOT_UNDERSTOOD = "The audio service gave an answer I did not understand. Please try again in a minute."
 UUID_RE = re.compile(r"^[0-9a-fA-F-]{32,40}$")
 
 
@@ -50,6 +59,39 @@ async def _read_bounded(resp, limit: int) -> bytes:
 # copy
 class _GatewayError(Exception):
     """A problem to tell the user, in a sentence."""
+
+
+def _read_page(raw):
+    """([(whole seconds, speaker id, text)], next cursor or None) from one page of a transcript."""
+    try:
+        body = json.loads(raw)
+        segments = []
+        for item in body["items"]:
+            note = item["annotation"]
+            text = " ".join(str(note.get("label") or "").split())
+            start = max(0, int(float(note["start_s"])))
+            if text:
+                segments.append((start, str(note.get("speaker_id") or ""), text))
+        cursor = body.get("next_cursor")
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        raise _GatewayError(NOT_UNDERSTOOD) from None
+    return segments, cursor if isinstance(cursor, str) else None
+
+
+def _transcript_text(segments, more):
+    """One "[m:ss] Speaker N: text" line per segment, speakers numbered as they appear, cut at the report limit."""
+    numbers, lines = {}, []
+    for seconds, speaker, text in segments:
+        who = "Unknown speaker"
+        if speaker:
+            who = f"Speaker {numbers.setdefault(speaker, len(numbers) + 1)}"
+        lines.append(f"[{seconds // 60}:{seconds % 60:02d}] {who}: {text}")
+    body = "\n".join(lines)
+    if len(body) > MAX_REPORT_CHARS:
+        end = body.rfind("\n", 0, MAX_REPORT_CHARS + 1)
+        body = body[: end if end > 0 else MAX_REPORT_CHARS]
+        more = True
+    return f"{body}\n{CUT_NOTE}" if more else body
 
 
 class _AudioAsk:
@@ -212,11 +254,14 @@ class Tools:
                         session, deadline, job, ask, (request, user, meta)
                     )
                 else:
-                    text = await self._audio_report(session, deadline, job)
+                    text = await self._audio_report(
+                        session, deadline, job, ask.operation
+                    )
         except _GatewayError as err:
             return await self._done(emitter, str(err))
         if not ask.say:
-            return await self._done(emitter, text)
+            await self._status(emitter, "The answer is ready.", True)
+            return text
         await self._status(emitter, "The audio is ready.", True)
         names = ", ".join(str(f.get("name")) for f in stored)
         return (
@@ -241,9 +286,7 @@ class Tools:
         )
         job_id = str((job or {}).get("job_id", ""))
         if not UUID_RE.match(job_id):
-            raise _GatewayError(
-                "The audio service gave an answer I did not understand. Please try again in a minute."
-            )
+            raise _GatewayError(NOT_UNDERSTOOD)
         while job.get("status") not in JOB_FINISHED:
             remaining = deadline - asyncio.get_running_loop().time()
             if remaining <= 0:
@@ -298,9 +341,23 @@ class Tools:
             )
         return saved
 
-    async def _audio_report(self, session, deadline, job):
-        """The summary of a finished analysis job plus its first text report, cut to a readable length."""
-        parts = [str(job.get("summary") or "").strip()]
+    async def _audio_report(self, session, deadline, job, operation):
+        """What a finished analysis job found: its summary with the full transcript, else with its first text report."""
+        summary = str(job.get("summary") or "").strip()
+        recording = job.get("recording")
+        if recording and operation == "transcribe":
+            summary = SUMMARY_PREVIEW_RE.sub(r"\1.", summary)
+            segments, more = await self._transcript(session, deadline, recording)
+            if segments:
+                return f"{summary}\n\n{_transcript_text(segments, more)}".strip()
+        if recording and operation == "diarize":
+            try:
+                segments, more = await self._transcript(session, deadline, recording)
+            except _GatewayError:
+                segments, more = [], False  # the report below still says who spoke when
+            if any(speaker for _, speaker, _ in segments):
+                return f"{summary}\n\n{_transcript_text(segments, more)}".strip()
+        parts = [summary]
         report = next(
             (
                 o
@@ -316,19 +373,46 @@ class Tools:
             )
             body = raw.decode("utf-8", errors="replace")
             if len(body) > MAX_REPORT_CHARS:
-                body = f"{body[:MAX_REPORT_CHARS]}\n[cut: the rest is longer than I can show here]"
+                body = f"{body[:MAX_REPORT_CHARS]}\n{CUT_NOTE}"
             parts.append(body.strip())
         return (
             "\n\n".join(p for p in parts if p)
             or "The audio service finished but had nothing to report."
         )
 
+    async def _transcript(self, session, deadline, recording):
+        """(segments, True when more were left unread) of a recording, reading only as far as can be shown."""
+        try:
+            recording_id = UUID(str(recording["id"]))
+        except (KeyError, TypeError, ValueError):
+            raise _GatewayError(NOT_UNDERSTOOD) from None
+        segments, cursor, length = [], None, 0
+        for _ in range(MAX_TRANSCRIPT_PAGES):
+            query = {"limit": str(TRANSCRIPT_PAGE_SIZE)}
+            if cursor:
+                query["cursor"] = cursor
+            _, raw = await self._audio_fetch(
+                session,
+                "GET",
+                f"/api/v1/recordings/{recording_id}/transcript",
+                deadline,
+                params=query,
+                limit=MAX_TRANSCRIPT_PAGE_BYTES,
+                missing="The transcript is no longer in the audio service. Please run it again.",
+            )
+            if len(raw) > MAX_TRANSCRIPT_PAGE_BYTES:
+                raise _GatewayError("The transcript is too large to handle here.")
+            page, cursor = _read_page(raw)
+            segments += page
+            length += sum(len(text) for _, _, text in page)
+            if not cursor or length > MAX_REPORT_CHARS:
+                break
+        return segments, bool(cursor)
+
     async def _audio_download(self, session, deadline, output, limit, cut=False):
         out_id = str(output.get("id", ""))
         if not UUID_RE.match(out_id):
-            raise _GatewayError(
-                "The audio service gave an answer I did not understand. Please try again in a minute."
-            )
+            raise _GatewayError(NOT_UNDERSTOOD)
         _, body = await self._audio_fetch(
             session,
             "GET",
@@ -344,7 +428,15 @@ class Tools:
         return body[:limit]
 
     async def _audio_fetch(
-        self, session, method, path, deadline, data=None, limit=0, missing=""
+        self,
+        session,
+        method,
+        path,
+        deadline,
+        data=None,
+        limit=0,
+        missing="",
+        params=None,
     ):
         """(status, body) from OpenAudio: parsed JSON, or raw bytes up to `limit` + 1 when `limit` is set. Trouble becomes a sentence."""
         remaining = deadline - asyncio.get_running_loop().time()
@@ -353,7 +445,11 @@ class Tools:
         url = self.valves.audio_url.rstrip("/") + path
         try:
             async with session.request(
-                method, url, data=data, timeout=aiohttp.ClientTimeout(total=remaining)
+                method,
+                url,
+                data=data,
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=remaining),
             ) as resp:
                 if resp.status >= 400:
                     raise self._audio_error(

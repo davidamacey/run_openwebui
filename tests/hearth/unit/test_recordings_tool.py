@@ -519,3 +519,233 @@ def test_a_large_result_sent_in_several_chunks_is_saved_whole():
     )
     (stored,) = gw.store.calls
     assert len(stored["audio"]) == len(big) and stored["audio"] == big
+
+
+# The full transcript. Shapes follow the running OpenAudio: a finished job names its recording, its summary ends
+# in a cut-off preview of the words, and the transcript is read page by page.
+REC_ID = "0a67fe4a-7b1a-4e6b-94b0-d995b542b704"
+TRANSCRIPT = ("GET", f"/api/v1/recordings/{REC_ID}/transcript")
+SPEAKER_X = "657079e8-4dba-43cf-9c02-f21d8b6cfc37"
+SPEAKER_Y = "038efb12-fa28-470f-9d00-873d6616932c"
+STATS = "Transcribed 4 segments, 9 words with nvidia/parakeet-tdt-0.6b-v3"
+SUMMARY = (
+    "Found 2 speakers in 13 turns, 2 s of overlapping speech. "
+    f"{STATS}: Hello? Oh, hello. I didn't know you were there. Neither d..."
+)
+
+
+def transcribed(summary=SUMMARY, operation="transcribe", outputs=(), rec_id=REC_ID):
+    done = job("succeeded", operation=operation, outputs=outputs, summary=summary)
+    done["recording"] = {"id": rec_id, "name": "party", "url": "http://x/r/1"}
+    return done
+
+
+def segment(start, text, speaker=SPEAKER_X):
+    return {
+        "annotation": {
+            "id": "367b91d4-07af-4873-85e7-88a93aa8bba9",
+            "recording_id": REC_ID,
+            "layer": "transcript",
+            "start_s": start,
+            "end_s": start + 0.5,
+            "label": text,
+            "speaker_id": speaker,
+        },
+        "words": [],
+    }
+
+
+class Transcript:
+    """Fake transcript endpoint: `pages` maps a cursor (None for the first page) to (items, next cursor)."""
+
+    def __init__(self, pages):
+        self.pages = pages
+        self.queries = []
+
+    async def __call__(self, request):
+        self.queries.append(dict(request.query))
+        items, next_cursor = self.pages[request.query.get("cursor")]
+        return web.json_response({"items": items, "next_cursor": next_cursor})
+
+
+def one_page(*items):
+    return Transcript({None: (list(items), None)})
+
+
+TALK = (
+    segment(6.4, "Hello?"),
+    segment(8.24, "Oh, hello.", SPEAKER_Y),
+    segment(8.88, "I didn't know you were there.", SPEAKER_Y),
+    segment(70.0, "Neither did I."),
+)
+
+
+def transcribe(done, transcript, call=None, **kw):
+    oa = OpenAudio([done])
+    call = call or (lambda t: t.transcribe_audio(**text_ctx(**kw)))
+    text, _ = run(oa, call, routes={TRANSCRIPT: transcript})
+    return text
+
+
+def test_transcribe_returns_every_segment_with_its_time_and_speaker():
+    transcript = one_page(*TALK)
+    text = transcribe(transcribed(), transcript)
+    assert (
+        "[0:06] Speaker 1: Hello?\n"
+        "[0:08] Speaker 2: Oh, hello.\n"
+        "[0:08] Speaker 2: I didn't know you were there.\n"
+        "[1:10] Speaker 1: Neither did I."
+    ) in text
+    assert transcript.queries == [{"limit": "200"}]
+
+
+def test_the_cut_off_preview_in_the_summary_is_not_repeated():
+    text = transcribe(transcribed(), one_page(*TALK))
+    assert f"2 s of overlapping speech. {STATS}." in text
+    assert "Neither d..." not in text and text.count("Oh, hello.") == 1
+
+
+def test_later_pages_are_read_and_speakers_keep_their_numbers():
+    transcript = Transcript(
+        {
+            None: ([segment(1.0, "one")], "c 2&x"),
+            "c 2&x": ([segment(2.0, "two", SPEAKER_Y)], "c3"),
+            "c3": ([segment(3.0, "three")], None),
+        }
+    )
+    text = transcribe(transcribed(), transcript)
+    assert (
+        "[0:01] Speaker 1: one\n[0:02] Speaker 2: two\n[0:03] Speaker 1: three" in text
+    )
+    assert [q.get("cursor") for q in transcript.queries] == [None, "c 2&x", "c3"]
+    assert "cut" not in text
+
+
+def test_a_long_transcript_is_cut_at_a_whole_line_and_stops_reading():
+    words = "these are quite a few words in one line of a long meeting"
+    items = [segment(i, f"{words} {i}") for i in range(200)]
+    transcript = Transcript({None: (items, "more"), "more": (items, None)})
+    text = transcribe(transcribed(), transcript)
+    lines = text.splitlines()
+    assert len(text) < 6500 and "cut" in lines[-1]
+    assert lines[-2].startswith("[") and words in lines[-2]
+    assert lines[-2].split()[-1].isdigit()
+    assert len(transcript.queries) == 1
+
+
+def test_the_number_of_pages_read_is_bounded():
+    class Endless(Transcript):
+        async def __call__(self, request):
+            self.queries.append(dict(request.query))
+            return web.json_response(
+                {
+                    "items": [segment(1.0, "x")],
+                    "next_cursor": f"c{len(self.queries)}",
+                }
+            )
+
+    transcript = Endless({})
+    text = transcribe(transcribed(), transcript)
+    assert len(transcript.queries) == 10 and "cut" in text.splitlines()[-1]
+
+
+def test_a_transcript_page_over_the_byte_limit_is_refused():
+    huge = one_page(segment(1.0, "x" * (5 * 1024 * 1024)))
+    text = transcribe(transcribed(), huge)
+    assert "too large" in text and "xxxx" not in text
+
+
+def test_one_very_long_segment_is_still_shown_up_to_the_limit():
+    text = transcribe(transcribed(), one_page(segment(1.0, "word " * 3000)))
+    assert "[0:01] Speaker 1: word word" in text
+    assert len(text) < 6500 and "cut" in text.splitlines()[-1]
+
+
+def test_a_recording_id_that_is_not_a_uuid_is_never_put_in_an_address():
+    transcript = one_page(*TALK)
+    oa = OpenAudio([transcribed(rec_id="../../jobs")])
+    text, gw = run(
+        oa, lambda t: t.transcribe_audio(**text_ctx()), routes={TRANSCRIPT: transcript}
+    )
+    assert "did not understand" in text
+    assert [path for _, path, _ in gw.requests] == ["/v1/jobs", POLL[1]]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        [],
+        {"items": "no"},
+        {"items": [{"annotation": None}]},
+        {"items": [{"annotation": {"start_s": "soon", "label": "hi"}}]},
+    ],
+)
+def test_a_malformed_transcript_is_a_sentence(body):
+    async def answer(request):
+        return web.json_response(body)
+
+    text = transcribe(transcribed(), answer)
+    assert "did not understand" in text and "Traceback" not in text
+
+
+def test_a_transcript_that_is_gone_is_a_sentence_without_the_preview():
+    async def gone(request):
+        return web.json_response({"detail": "gone", "code": "x"}, status=404)
+
+    text = transcribe(transcribed(), gone)
+    assert "transcript" in text.lower() and "Oh, hello." not in text
+
+
+def test_a_recording_with_no_speech_gives_just_the_counts():
+    done = transcribed(summary="Transcribed 0 segments, 0 words with openai/whisper.")
+    text = transcribe(done, one_page())
+    assert text == "Transcribed 0 segments, 0 words with openai/whisper."
+
+
+def test_the_status_line_does_not_carry_the_whole_transcript():
+    emitter = Emitter()
+    text = transcribe(transcribed(), one_page(*TALK), __event_emitter__=emitter)
+    assert "Neither did I." in text
+    emitter.assert_ends_done()
+    assert all(len(e["data"]["description"]) < 120 for e in emitter.events)
+
+
+def who(transcript, summary="Found 2 speakers in 13 turns."):
+    report = output(OUT_A, "speakers.txt", kind="report", fmt="txt", media="text/plain")
+    done = transcribed(summary=summary, operation="diarize", outputs=[report])
+    oa = OpenAudio([done], outputs={OUT_A: b"SPEAKER_00 0.0-5.0\n"})
+    text, _ = run(
+        oa, lambda t: t.who_spoke_when(**text_ctx()), routes={TRANSCRIPT: transcript}
+    )
+    return text
+
+
+def test_who_spoke_when_shows_the_words_when_a_transcript_exists():
+    text = who(one_page(*TALK))
+    assert text.startswith("Found 2 speakers in 13 turns.")
+    assert "[0:08] Speaker 2: Oh, hello." in text and "SPEAKER_00" not in text
+
+
+@pytest.mark.parametrize(
+    "items",
+    [[], [segment(1.0, "hi", speaker=None)]],
+    ids=["no transcript", "transcript without speakers"],
+)
+def test_who_spoke_when_keeps_the_report_without_a_usable_transcript(items):
+    text = who(one_page(*items))
+    assert "SPEAKER_00 0.0-5.0" in text and "Speaker 1" not in text
+
+
+def test_who_spoke_when_keeps_the_report_when_the_transcript_cannot_be_read():
+    async def conflict(request):
+        return web.json_response({"detail": "no", "code": "x"}, status=409)
+
+    assert "SPEAKER_00 0.0-5.0" in who(conflict)
+
+
+def test_a_segment_without_a_speaker_is_marked_unknown():
+    text = transcribe(
+        transcribed(),
+        one_page(segment(1.0, "hi"), segment(2.0, "who", speaker=None)),
+    )
+    assert "[0:01] Speaker 1: hi\n[0:02] Unknown speaker: who" in text
