@@ -1,0 +1,68 @@
+{
+  "model_id": "gemma4-31b/gemma4-31b-qat",
+  "compose_layers": "gemma4",
+  "service": "vllm-gemma4-31b-qat",
+  "env_overrides": {},
+  "image": "vllm/vllm-openai:muse-glimmer-15-x86_64-cu130",
+  "image_id": "sha256:f59ad35e16042a53cabe9346fe9e709465df3dd1d2ebd7b99223d741fbc27b28",
+  "image_repo_digests": [
+    "vllm/vllm-openai@sha256:1a7d0f29f832f7fe83f6aeb45602da389ec12bf4b310f939f99edfe7fb300e82"
+  ],
+  "vllm_version": "0.36.0rc1.dev265+g07131eeac",
+  "vllm_command": [
+    "/models/31b-it-qat-w4a16-ct/52f3f65bc7a02d555763bc923bd1d9094898219d",
+    "--served-model-name",
+    "gemma4-31b-qat",
+    "--tensor-parallel-size",
+    "1",
+    "--max-model-len",
+    "47104",
+    "--gpu-memory-utilization",
+    "0.95",
+    "--max-num-seqs",
+    "1",
+    "--max-num-batched-tokens",
+    "8192",
+    "--dtype",
+    "bfloat16",
+    "--enable-auto-tool-choice",
+    "--tool-call-parser",
+    "gemma4",
+    "--chat-template",
+    "/vllm-workspace/examples/tool_chat_template_gemma4.jinja",
+    "--reasoning-parser",
+    "gemma4"
+  ],
+  "ports": [
+    {
+      "mode": "ingress",
+      "host_ip": "127.0.0.1",
+      "target": 8000,
+      "published": "8020",
+      "protocol": "tcp"
+    }
+  ],
+  "gpu_env": "0",
+  "host_gpus": [
+    "0, NVIDIA RTX A6000, 49140 MiB, 620.70.10",
+    "1, NVIDIA GeForce RTX 3080 Ti, 12288 MiB, 620.70.10",
+    "2, NVIDIA RTX A6000, 49140 MiB, 620.70.10"
+  ],
+  "opencode": {
+    "reasoningEffort": null,
+    "request_body": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 64,
+      "chat_template_kwargs": {
+        "enable_thinking": true
+      }
+    },
+    "context_limit": 47104,
+    "output_limit": 8192
+  },
+  "repo": "/mnt/nvm/repos/labboard2-gemma31b-think",
+  "repo_base_commit": "68aab9ff4c1ea299977bf3c418a4b0e708b3159f",
+  "prompt_file": "prompt.txt",
+  "spec_file": "SPEC.md"
+}

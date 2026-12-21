@@ -10,7 +10,7 @@ Time to complete, tokens and effort for every build. The same prompt and spec we
 |---|---|---|---|---|---|---|---|---|---|
 | gemma31b-attempt1-stopped-after-plan | finished | 3 min | 2,664 | 145,658 | 0 | 7 (0) | - | - | - |
 | gemma31b (thinking OFF, dead end: stopped early by a runner bug) | stalled | 23 min | 30,929 | 1,995,714 | 2 | 77 (1) | - | - | - |
-| gemma31b-think | running | - | - | - | 0 | - (-) | - | - | - |
+| gemma31b-think | interrupted | 43 min | 53,984 | 3,860,580 | 0 | 143 (9) | - | - | - |
 | glimmer (effort high) | finished | 46 min | 88,264 | 13,929,709 | 0 | 233 (3) | 14/15 | 21/23 | 9/9 |
 
 ## The task
@@ -30,7 +30,7 @@ Each model, driven by OpenCode with no human help, builds **LabBoard**: a homela
 |---|---|---|---|---|---|---|---|---|
 | gemma31b-attempt1-stopped-after-plan | - | - | - | GPU 0 (A6000 48 GB) | - | - | - | - / - |
 | gemma31b (thinking OFF, dead end: stopped early by a runner bug) | - | - | - | GPU 0 (A6000 48 GB) | - | - | - | - / - |
-| gemma31b-think | - | - | - | GPU 0 (A6000 48 GB) | - | - | - | - / - |
+| gemma31b-think | gemma4-31b/gemma4-31b-qat | vllm/vllm-openai:muse-glimmer-15-x86_64-cu130 | 0.36.0rc1.dev2 | GPU 0 (A6000 48 GB) | 47,104 | - | temperature=1.0, top_p=0.95, top_k=64, thinking=on | 1 / 8192 |
 | glimmer (effort high) | glimmer-gptq/muse-glimmer-gptq | vllm/vllm-openai:muse-glimmer-15-x86_64-cu130 | 0.36.0rc1.dev2 | GPU 0 (A6000 48 GB) | 131,072 | high | temperature=1.0, top_p=0.95, top_k=64 | 16 / 8192 |
 
 ## Results per run
@@ -42,7 +42,7 @@ Nudges: how many times the runner had to tell the agent to continue after it end
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | gemma31b-attempt1-stopped-after-plan | finished | 3 min | 0 | 145,658 | 2,664 | 6 | 6 | 1 | 149 | 0 | 0 | 7 (0) | - | - |
 | gemma31b (thinking OFF, dead end: stopped early by a runner bug) | stalled | 23 min | 2 | 1,995,714 | 30,929 | 80 | 75 | 1 | 149 | 0 | 0 | 77 (1) | - | - |
-| gemma31b-think | running | - | 0 | - | - | - | - | - | - | - | - | - (-) | - | - |
+| gemma31b-think | interrupted | 43 min | 0 | 3,860,580 | 53,984 | 24,041 | 145 | 1 | 149 | 0 | 0 | 143 (9) | - | - |
 | glimmer (effort high) | finished | 46 min | 0 | 13,929,709 | 88,264 | 11,715 | 181 | 7 | 9,633 | 14 | 10 | 233 (3) | 14/15 | 21/23 |
 
 ## Model capability (separate tests, same hardware)
@@ -77,7 +77,9 @@ One A6000, vLLM, image labeling of vehicle crops (40 images) and a 13-check chat
 ### gemma31b-think
 
 - Run folder: `docs/agent_runs/labboard2-gemma31b-think-20261220-1956` (events, run log, gates, metrics, screenshots, settings, prompt)
-- Repository with the code: `-` (tag `base` is the empty start; `git log` shows every step)
+- Repository with the code: `/mnt/nvm/repos/labboard2-gemma31b-think` (tag `base` is the empty start; `git log` shows every step)
+- Commits: `docs(plan): add implementation plan`
+- Most rewritten files: `docs/PLAN.md` x1
 - Failed gates: none
 
 ### glimmer (effort high)
