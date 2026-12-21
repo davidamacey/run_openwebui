@@ -68,6 +68,10 @@ Open WebUI data (database, uploads, generated media) is `${HEARTH_DATA}/webui`. 
 
 OpenCode on the host calls `http://127.0.0.1:8018/v1`, the same vLLM server Open WebUI uses. Both share the server's request slots, so a long agent prompt can slow chat for a moment. Set OpenCode's `limit.context` to the server's `--max-model-len` (see [`serving_for_coding_agents.md`](serving_for_coding_agents.md) and [`local_coding_agent.md`](local_coding_agent.md)).
 
+## Building projects from a chat
+
+The admin can have an idea turned into a saved, tested project by an agent in a sandbox: [`HEARTH_BUILD.md`](HEARTH_BUILD.md). The agent searches the web for current documentation, so its search queries do leave the house.
+
 ## After a reboot
 
 Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Glimmer, Docling, Tika and the studio services. Nothing to type, provided that Docker is enabled at boot (`systemctl is-enabled docker`), `.env` is in place, and the Open WebUI image was built earlier (compose never pulls it). Open WebUI waits for Docling to be healthy. Model containers start on the first request. The overlay list that was running is kept in the containers, so `docker compose up` is not needed.

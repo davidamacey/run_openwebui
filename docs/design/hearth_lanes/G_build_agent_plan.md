@@ -1,6 +1,18 @@
 # Lane G: Hearth Build, a home "Claude Code" that turns an idea into a saved, tested, running project
 
-Status: plan, 2026-12-21, not started. Builds on `00_contract.md` (sections 1, 2, 5, 7, 9). Sources read are listed at the end.
+Status: phase 1 (G1, G2) built 2026-12-21 and unit-tested; the live wave (section 10) has not run. Builds on `00_contract.md` (sections 1, 2, 5, 7, 9). Sources read are listed at the end; how it works now is [`docs/HEARTH_BUILD.md`](../../HEARTH_BUILD.md).
+
+## As built (where it differs from the sections below)
+
+- The wrapper is a small relay, not `flock ... timeout ... opencode acp`: Open Terminal runs the same command to discover models, and starts one process per chat message, so the lock and the 2 h limit apply to the ACP `session/prompt` request.
+- Home is the Docker volume `hearth_build_home`, not a host folder (no new top-level folder); projects are `/mnt/nvm/repos/hearth-projects`.
+- The proxy allows the public web (owner amendment 2), so hook repos are not pre-fetched into the image.
+- The internal network also needs `gateway_mode_ipv4: isolated`, or host services answer on the bridge address.
+- Skills come from the `skills` key of the system config (`/opt/std/skills`), plus a `~/.claude/skills` link for the paths written in them.
+- Hard denials are `tool.use` policies (a project cannot lift them); the `curl | sh` rule cannot be written as one (each part of a pipe is checked alone), so a bare `bash`/`sh` is denied instead. The built-in `build` and `plan` agents are disabled.
+- The `open-webui` MCP server is off (G8).
+- Approvals need the chat in "Ask" mode: Open WebUI's default "Full access" approves an agent's requests by itself.
+- Extra helper `hearth-check` (fresh-clone gate).
 
 **Goal (owner's words, condensed):** from Hearth's coding assistant, give it an idea; an agent (OpenCode on Glimmer) creates and saves a
 project, writes the code, sets it up, runs basic tests, gets it started, and keeps it so Claude Code, Codex or OpenCode can build on it later.
