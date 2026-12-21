@@ -267,3 +267,9 @@ def test_test_user_is_created_once_as_a_plain_user(tmp_path):
     assert saved["HEARTH_TEST_EMAIL"] == body["email"]
     assert saved["HEARTH_TEST_PASSWORD"] == body["password"]
     assert oct(target.stat().st_mode & 0o777) == "0o600"
+
+
+def test_the_openspeakers_token_is_optional_and_becomes_empty():
+    assert hc.substitute({"key": "${OPENSPEAKERS_API_TOKEN}"}, {}) == {"key": ""}
+    with pytest.raises(hc.ConfigureError, match="HEARTH_API_KEY"):
+        hc.substitute({"key": "${HEARTH_API_KEY}"}, {})

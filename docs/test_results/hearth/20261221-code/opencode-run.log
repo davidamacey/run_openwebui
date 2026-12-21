@@ -1,0 +1,36 @@
+[0m
+> build · muse-glimmer-gptq
+Building your word frequency helper and its tests — first checking the folder layout.
+[0m→ [0mRead . 
+> build · muse-glimmer-gptq
+Empty scratch folder — creating the module with a clear word definition (alphabetic tokens, lowercased, sorted by count then alphabetically) and thorough tests.
+[0m← [0mWrite wordfreq.py
+Created file successfully: wordfreq.py
+[0m← [0mWrite test_wordfreq.py
+Created file successfully: test_wordfreq.py
+> build · muse-glimmer-gptq
+[0m$ [0mpython3 -m unittest -v
+test_basic_counts (test_wordfreq.TestTopWords.test_basic_counts) ... ok
+test_case_insensitive (test_wordfreq.TestTopWords.test_case_insensitive) ... ok
+test_empty_text (test_wordfreq.TestTopWords.test_empty_text) ... ok
+test_n_larger_than_distinct_words (test_wordfreq.TestTopWords.test_n_larger_than_distinct_words) ... ok
+test_n_limits_results (test_wordfreq.TestTopWords.test_n_limits_results) ... ok
+test_n_negative (test_wordfreq.TestTopWords.test_n_negative) ... ok
+test_n_zero (test_wordfreq.TestTopWords.test_n_zero) ... ok
+test_punctuation_ignored (test_wordfreq.TestTopWords.test_punctuation_ignored) ... ok
+test_punctuation_only (test_wordfreq.TestTopWords.test_punctuation_only) ... ok
+test_return_type (test_wordfreq.TestTopWords.test_return_type) ... ok
+test_ties_after_count (test_wordfreq.TestTopWords.test_ties_after_count) ... ok
+test_ties_broken_alphabetically (test_wordfreq.TestTopWords.test_ties_broken_alphabetically) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.001s
+
+OK
+> build · muse-glimmer-gptq
+Done — all 12 tests pass.
+
+- **`wordfreq.py`**: `top_words(text, n)` lowercases the text, extracts alphabetic words (ignoring punctuation), counts with `Counter`, and sorts by descending count then alphabetically. Returns `[]` for `n <= 0` or empty input.
+- **`test_wordfreq.py`**: 12 `unittest` cases covering counting, case-insensitivity, punctuation, alphabetical tie-breaking, `n` limits (including `n` larger than the distinct-word count, zero, and negative), empty/punctuation-only text, and return type.
+
+Verification: `python3 -m unittest -v` — **12 tests OK**, no fixes needed.

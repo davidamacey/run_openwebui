@@ -46,6 +46,9 @@ STEPS = ("images", "videos", "speech", "permissions", "tools", "models")
 PUBLIC_READ = {"principal_type": "user", "principal_id": "*", "permission": "read"}
 PLACEHOLDER = re.compile(r"\$\{([A-Z0-9_]+)\}")
 SECRET_ENV = ("HEARTH_API_KEY", "WEBUI_ADMIN_PASSWORD")
+OPTIONAL_ENV = (
+    "OPENSPEAKERS_API_TOKEN",
+)  # OpenSpeakers needs no token on the Hearth network
 
 
 class ConfigureError(RuntimeError):
@@ -58,11 +61,11 @@ def substitute(value: Any, env: dict[str, str]) -> Any:
 
         def fill(match: re.Match[str]) -> str:
             name = match.group(1)
-            if not env.get(name):
+            if not env.get(name) and name not in OPTIONAL_ENV:
                 raise ConfigureError(
                     f"placeholder ${{{name}}} has no value in the environment"
                 )
-            return env[name]
+            return env.get(name, "")
 
         return PLACEHOLDER.sub(fill, value)
     if isinstance(value, list):

@@ -15,25 +15,22 @@ Whether the weights are downloaded is checked when the stack starts (`availabili
 | `flux-2-dev` | image | swap | FLUX Non-Commercial (home use) | GPU 0 / 15360 | GPU 2 / 30720 | GPU 2 / 30720 | to measure | no |
 | `qwen-image-2512` | image | swap | Apache-2.0 | GPU 0 / 15360 | GPU 2 / 23552 | GPU 2 / 23552 | to measure | no |
 | `ltx-2.5-distilled` | video | gateway | LTX-2.x Community Licence | GPU 0 / 15360 | GPU 2 / 21504 | GPU 2 / 21504 | to measure | no |
-| `kokoro` | speech | static | Apache-2.0 | no | no | GPU 1 / 512 | to measure | no |
+| `kokoro` | speech | static | Apache-2.0 | GPU 0 / 512 | no | GPU 1 / 512 | to measure | no |
 | `vibevoice` | speech | static | MIT | no | no | GPU 1 / 4608 | to measure | no |
-| `f5-tts` | speech | static | CC-BY-NC-4.0 | no | no | GPU 1 / 3072 | to measure | no |
+| `f5-tts` | speech | static | CC-BY-NC-4.0 | GPU 0 / 3072 | no | GPU 1 / 3072 | to measure | no |
 | `qwen3-tts` | speech | static | Apache-2.0 | no | no | GPU 1 / 10240 | to measure | no |
 | `fish-speech-s2` | speech | static | Fish Audio Research (non-commercial) | no | no | GPU 1 / 8192 | to measure | no |
-| `whisper-1` | transcription | static | MIT | no | no | GPU 1 / 3072 | to measure | no |
+| `whisper-1` | transcription | static | MIT | GPU 0 / 1 | no | GPU 1 / 3072 | to measure | no |
 | `openaudio` | audio-processing | static | Per model, see OpenAudio | no GPU of ours | no GPU of ours | no GPU of ours | to measure | no |
 
 Why a cell says `no`:
 
-- `kokoro` in `one-card`: no placement in the one-card profile
 - `kokoro` in `two-card`: no placement in the two-card profile
 - `vibevoice` in `one-card`: no placement in the one-card profile
 - `vibevoice` in `two-card`: no placement in the two-card profile
-- `f5-tts` in `one-card`: no placement in the one-card profile
 - `f5-tts` in `two-card`: no placement in the two-card profile
 - `qwen3-tts` in `one-card`: no placement in the one-card profile
 - `qwen3-tts` in `two-card`: no placement in the two-card profile
 - `fish-speech-s2` in `one-card`: no placement in the one-card profile
 - `fish-speech-s2` in `two-card`: no placement in the two-card profile
-- `whisper-1` in `one-card`: no placement in the one-card profile
 - `whisper-1` in `two-card`: no placement in the two-card profile

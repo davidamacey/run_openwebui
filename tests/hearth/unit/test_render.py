@@ -244,8 +244,8 @@ def test_connections_file_has_speech_and_transcription_sections_for_the_configur
 
 
 def test_audio_sections_are_null_where_no_gpu_holds_them(registry):
-    avail = availability(registry, "one-card", {"HEARTH_MODELS_ROOT": "/nonexistent"})
-    body = webui_connections(registry, "one-card", avail)
+    avail = availability(registry, "two-card", {"HEARTH_MODELS_ROOT": "/nonexistent"})
+    body = webui_connections(registry, "two-card", avail)
     assert body["speech"] is None and body["transcription"] is None
 
 

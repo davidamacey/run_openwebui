@@ -236,6 +236,7 @@ models:
     measured: false
     expected_load_s: null
     placement:
+      one-card: {gpu: 0, vram_mb: 512}
       home: {gpu: 1, vram_mb: 512}
   vibevoice:
     name: VibeVoice Realtime 0.5B (OpenSpeakers)
@@ -272,6 +273,7 @@ models:
     measured: false
     expected_load_s: null
     placement:
+      one-card: {gpu: 0, vram_mb: 3072}
       home: {gpu: 1, vram_mb: 3072}
   qwen3-tts:
     name: Qwen3 TTS 1.7B (OpenSpeakers)
@@ -328,6 +330,7 @@ models:
     measured: false
     expected_load_s: null
     placement:
+      one-card: {gpu: 0, vram_mb: 1}  # runs on the CPU in OpenSpeakers; 1 keeps the schema minimum
       home: {gpu: 1, vram_mb: 3072}
 
   # Audio processing (cleaning, separating, diarizing, transcribing, tagging) is one separate service, OpenAudio, which manages its own models

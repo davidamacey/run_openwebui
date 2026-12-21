@@ -186,11 +186,11 @@ def test_video_without_placement_says_it_needs_the_second_gpu(tmp_path, registry
     assert result["ltx-2.5-distilled"].reason == "video needs the second GPU"
 
 
-def test_speech_has_no_placement_outside_home(tmp_path, registry):
+def test_speech_has_no_placement_in_two_card(tmp_path, registry):
     root = make_models_root(tmp_path, registry)
     result = {
         a.id: a
-        for a in availability(registry, "one-card", {"HEARTH_MODELS_ROOT": str(root)})
+        for a in availability(registry, "two-card", {"HEARTH_MODELS_ROOT": str(root)})
     }
     assert not result["kokoro"].available
 
