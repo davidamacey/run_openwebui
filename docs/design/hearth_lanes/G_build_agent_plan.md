@@ -7,6 +7,20 @@ project, writes the code, sets it up, runs basic tests, gets it started, and kee
 Same spirit as the bake-off (`scripts/make_labboard_repo.sh` + `scripts/run_agent_build.sh`), but started from chat, and the family chat
 can never run code on the host.
 
+## Owner amendments (2026-12-21, these override the sections below)
+
+1. **Go-ahead:** build phase 1 (G1 image, compose, proxy, config, helpers; G2 configure, docs, backup). Defaults: admin only; commands
+   outside the allow list ask for approval.
+2. **Internet and live documentation are ON** in OpenCode, both inside the sandbox and in the repo's `opencode/opencode.jsonc`:
+   web fetch and web search, so the agent works from current official documentation. Verify the exact keys against the OpenCode docs
+   for the pinned version. The sandbox proxy therefore allows the public internet, but still **denies** private, loopback, link-local
+   and metadata address ranges (no route to the LAN, the NAS or the host's other services; Glimmer and Open WebUI are the only
+   internal targets). `git push`, `gh`, `docker` and `sudo` stay denied. The sandbox holds no secrets, so fetched pages have nothing
+   to steal; say in the docs that search queries leave the house (to the search provider) and that web content is untrusted input.
+3. **Project store:** `/mnt/nvm/repos/hearth-projects/<slug>` (a repo per project under the owner's repos folder), not a new
+   top-level folder.
+4. The machine's own key is a new `.env` value (never `HEARTH_API_KEY`); `scripts/hearth_env_init.sh` adds it and the owner reruns it.
+
 ## 1. What already exists (the reason the recommendation needs little new code)
 
 Open WebUI v0.14.3 (our fork's base) already runs coding agents inside a **Machine** (an Open Terminal server):
