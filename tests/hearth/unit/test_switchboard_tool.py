@@ -26,6 +26,9 @@ FEED = {
             "id": "flux-3-image-klein",
             "name": "FLUX.3 Image Klein",
             "kind": "image",
+            "capabilities": ["photoreal", "text-in-image"],
+            "summary": "Sharp images with readable text.",
+            "best_for": "Posters, cards and photo-like pictures.",
             "state": "ready",
             "gpu": 0,
             "expected_load_s": 150,
@@ -59,6 +62,9 @@ FEED = {
             "id": "kokoro-tts",
             "name": "Kokoro Voice",
             "kind": "speech",
+            "capabilities": ["voice-cloning", "multilingual", "low-latency"],
+            "summary": "A small fast voice model.",
+            "best_for": "Quick spoken answers and cloned family voices.",
             "state": "stopped",
             "gpu": 1,
             "expected_load_s": 20,
@@ -70,6 +76,9 @@ FEED = {
             "id": "muse-glimmer-gptq",
             "name": "Glimmer",
             "kind": "chat",
+            "capabilities": ["vision"],
+            "summary": "The chat model.",
+            "best_for": "Everyday questions and code.",
             "state": "ready",
             "gpu": 0,
             "available": True,
@@ -279,7 +288,7 @@ def test_unauthorised_answers_a_sentence_without_the_key():
     assert SECRET not in text
 
 
-def test_public_methods_are_exactly_the_four_tools():
+def test_public_methods_are_exactly_the_documented_tools():
     module = load_tool_module()
     public = sorted(
         n
@@ -288,8 +297,11 @@ def test_public_methods_are_exactly_the_four_tools():
         and inspect.iscoroutinefunction(getattr(module.Tools, n))
     )
     assert public == [
+        "clone_voice",
         "generate_speech",
         "list_creative_models",
+        "list_models",
+        "list_voices",
         "turn_off_model",
         "turn_on_model",
     ]
@@ -413,3 +425,205 @@ def test_generate_speech_refuses_an_image_model_by_name():
     )
     assert "kokoro-tts" in text
     assert all(path != "/v1/audio/speech" for _, path, _ in gw.requests)
+
+
+def test_list_models_shows_every_kind_with_pills_summary_and_best_for():
+    text, _ = scenario({STATUS: (200, FEED)}, lambda t: t.list_models())
+    lines = text.strip().splitlines()
+    assert len(lines) == len(FEED["models"])
+    klein = next(line for line in lines if "flux-3-image-klein" in line)
+    assert "photoreal" in klein and "text-in-image" in klein
+    assert "Sharp images with readable text." in klein and "Posters, cards" in klein
+    assert any("Glimmer" in line and "chat" in line for line in lines)
+    assert any("needs the second GPU" in line for line in lines)
+
+
+def test_list_models_filters_by_kind_and_rejects_unknown_kind():
+    text, _ = scenario({STATUS: (200, FEED)}, lambda t: t.list_models(kind="speech"))
+    assert text.count("\n") == 0 and "kokoro-tts" in text
+    text, _ = scenario({STATUS: (200, FEED)}, lambda t: t.list_models(kind="banana"))
+    assert "banana" in text and "speech" in text
+
+
+def test_list_models_tolerates_a_feed_without_pills():
+    feed = {
+        "models": [
+            {
+                "id": "x",
+                "name": "X",
+                "kind": "image",
+                "state": "ready",
+                "available": True,
+                "gpu": 0,
+            }
+        ]
+    }
+    text, _ = scenario({STATUS: (200, feed)}, lambda t: t.list_models())
+    assert "X" in text and "None" not in text
+
+
+VOICES = ("GET", "/v1/audio/voices")
+PROFILES = ("GET", "/api/voices")
+VOICE_LIST = {
+    "voices": [{"id": "alloy", "name": "alloy"}, {"id": "0b1c", "name": "Grandpa"}]
+}
+PROFILE_LIST = {
+    "voices": [
+        {
+            "id": "0b1c",
+            "name": "Grandpa",
+            "model_id": "kokoro-tts",
+            "reference_text_status": "manual",
+        }
+    ],
+    "total": 1,
+}
+
+
+def test_list_voices_marks_cloned_voices():
+    routes = {VOICES: (200, VOICE_LIST), PROFILES: (200, PROFILE_LIST)}
+    text, gw = scenario(routes, lambda t: t.list_voices())
+    assert "alloy" in text and "Grandpa (cloned" in text
+    assert gw.requests[0][2] == f"Bearer {SECRET}"
+    assert SECRET not in text
+
+
+def test_list_voices_works_when_only_the_openai_route_exists():
+    routes = {VOICES: (200, VOICE_LIST)}
+    text, _ = scenario(routes, lambda t: t.list_voices())
+    assert "alloy" in text and "Grandpa" in text
+
+
+def test_list_voices_service_down_is_a_sentence():
+    text, _ = scenario({VOICES: (503, {})}, lambda t: t.list_voices())
+    assert "voice" in text.lower() and "try again" in text.lower()
+
+
+def test_generate_speech_unknown_voice_lists_voices():
+    routes = {
+        STATUS: (200, FEED),
+        SPEECH: (400, {"detail": "Unknown voice"}),
+        VOICES: (200, VOICE_LIST),
+        PROFILES: (200, PROFILE_LIST),
+    }
+    text, _ = scenario(routes, lambda t: t.generate_speech("Hi", voice="nobody"))
+    assert "nobody" in text and "Grandpa" in text
+
+
+CREATE = ("POST", "/api/voices")
+FILES = [{"id": "f1", "type": "file", "name": "me.wav"}]
+
+
+class FakeFiles:
+    """Stands in for Open WebUI's file store: owned files by id -> (filename, content_type, bytes)."""
+
+    def __init__(self, files):
+        self.files = files
+
+    async def __call__(self, file_id, chat_files, user):
+        if file_id not in self.files or not any(
+            f["id"] == file_id for f in chat_files or []
+        ):
+            return None
+        return self.files[file_id]
+
+
+def clone_call(tool, **kw):
+    tool._read_chat_file = FakeFiles({"f1": ("me.wav", "audio/wav", b"RIFFdata")})
+    kw.setdefault("__files__", FILES)
+    kw.setdefault("__user__", {"id": "u1", "role": "user"})
+    return tool.clone_voice(**kw)
+
+
+def test_clone_voice_requires_the_consent_flag():
+    text, gw = scenario(
+        {STATUS: (200, FEED)}, lambda t: clone_call(t, name="Mum", file_id="f1")
+    )
+    assert "permission" in text.lower() and "own" in text.lower()
+    assert all(method == "GET" for method, _, _ in gw.requests)
+
+
+def test_clone_voice_posts_multipart_to_openspeakers():
+    seen, emitter = {}, Emitter()
+
+    async def create(request):
+        form = await request.post()
+        seen.update(
+            {
+                k: (v if isinstance(v, str) else (v.filename, v.file.read()))
+                for k, v in form.items()
+            }
+        )
+        seen["auth"] = request.headers.get("Authorization")
+        return web.json_response(
+            {"id": "0b1c", "name": form["name"], "model_id": form["model_id"]},
+            status=201,
+        )
+
+    routes = {STATUS: (200, FEED), CREATE: create}
+    text, _ = scenario(
+        routes,
+        lambda t: clone_call(
+            t,
+            name="Mum",
+            file_id="f1",
+            transcript="Hello there",
+            confirmed_own_voice=True,
+            __event_emitter__=emitter,
+        ),
+    )
+    assert (
+        seen["name"] == "Mum"
+        and seen["model_id"] == "kokoro-tts"
+        and seen["reference_text"] == "Hello there"
+    )
+    assert seen["reference_audio"] == ("me.wav", b"RIFFdata")
+    assert seen["auth"] == f"Bearer {SECRET}"
+    assert "Mum" in text and SECRET not in text
+    emitter.assert_ends_done()
+
+
+def test_clone_voice_picks_the_only_audio_file_when_no_id_given():
+    async def create(request):
+        return web.json_response({"id": "x"}, status=201)
+
+    _text, gw = scenario(
+        {STATUS: (200, FEED), CREATE: create},
+        lambda t: clone_call(t, name="Mum", confirmed_own_voice=True),
+    )
+    assert ("POST", "/api/voices") == gw.requests[-1][:2]
+
+
+def test_clone_voice_unknown_file_and_no_cloning_model():
+    text, gw = scenario(
+        {STATUS: (200, FEED)},
+        lambda t: clone_call(t, name="Mum", file_id="zzz", confirmed_own_voice=True),
+    )
+    assert "upload" in text.lower()
+    feed = json.loads(json.dumps(FEED))
+    for m in feed["models"]:
+        if m["kind"] == "speech":
+            m["capabilities"] = []
+    text, gw = scenario(
+        {STATUS: (200, feed)},
+        lambda t: clone_call(t, name="Mum", file_id="f1", confirmed_own_voice=True),
+    )
+    assert "cloning" in text.lower()
+    assert all(method == "GET" for method, _, _ in gw.requests)
+
+
+def test_clone_voice_service_errors_are_sentences():
+    routes = {
+        STATUS: (200, FEED),
+        CREATE: (422, {"detail": "Unsupported audio type: text/plain"}),
+    }
+    text, _ = scenario(
+        routes,
+        lambda t: clone_call(t, name="Mum", file_id="f1", confirmed_own_voice=True),
+    )
+    assert "could not" in text.lower() and "Traceback" not in text
+
+
+def test_clone_voice_docstring_carries_the_consent_line():
+    doc = load_tool_module().Tools.clone_voice.__doc__.lower()
+    assert "own voice" in doc and "permission" in doc

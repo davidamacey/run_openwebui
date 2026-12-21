@@ -84,3 +84,9 @@ def test_no_lan_ip_or_secret_in_presets():
         text = path.read_text()
         assert "192.168." not in text
         assert "sk-" not in text
+
+
+def test_hearth_prompt_covers_model_advice_voices_and_consent():
+    system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
+    for word in ("list_models", "list_voices", "clone_voice", "best_for", "own voice"):
+        assert word in system

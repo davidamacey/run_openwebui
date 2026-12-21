@@ -4,8 +4,10 @@ description: Speak text aloud, see which image, video and voice models are ready
 version: 0.1.0
 """
 
+import asyncio
 import base64
 import html
+from pathlib import Path
 
 import aiohttp
 from pydantic import BaseModel, Field
@@ -25,6 +27,10 @@ STATE_WORDS = {
 
 class _GatewayError(Exception):
     """A problem to tell the user, in a sentence."""
+
+
+class _UnknownVoice(_GatewayError):
+    """The voice service does not know the requested voice."""
 
 
 class Tools:
@@ -125,7 +131,7 @@ class Tools:
         """
         Read text aloud and play it in the chat as spoken audio.
         :param text: The words to speak.
-        :param voice: Optional voice name. Leave empty for the default voice.
+        :param voice: Optional voice name or id, including a cloned voice (see list_voices). Leave empty for the default voice.
         :param model: Optional voice model id or name. Leave empty for the default one.
         """
         text = (text or "").strip()
@@ -151,6 +157,12 @@ class Tools:
             )
             audio = await self._speak(
                 target["id"], text, voice or self.valves.default_voice
+            )
+        except _UnknownVoice:
+            known = await self._voice_lines()
+            return await self._done(
+                __event_emitter__,
+                f'I do not know a voice called "{voice}". The voices are:\n{known}',
             )
         except _GatewayError as err:
             return await self._done(__event_emitter__, str(err))
@@ -184,6 +196,8 @@ class Tools:
                 aiohttp.ClientSession(timeout=timeout) as session,
                 session.post(url, json=body, headers=headers) as resp,
             ):
+                if resp.status == 400:
+                    raise _UnknownVoice(voice)
                 if resp.status >= 400:
                     raise _GatewayError(
                         "The voice service could not make the audio right now (it may be busy or off). Please try again in a minute."
@@ -196,6 +210,184 @@ class Tools:
         if not audio or len(audio) > MAX_AUDIO_BYTES:
             raise _GatewayError("The voice service returned no usable audio.")
         return audio
+
+    async def list_models(self, kind: str = "", __event_emitter__=None) -> str:
+        """
+        List every model (chat, image, video, voice, documents) with its status, what it can do, what it is best for and whether it is ready.
+        Use this to advise which model fits a task.
+        :param kind: Optional filter: chat, image, video, speech or document. Leave empty for all.
+        """
+        wanted = (kind or "").strip().lower()
+        try:
+            models = await self._all_models()
+        except _GatewayError as err:
+            return str(err)
+        kinds = sorted({m.get("kind", "") for m in models})
+        if wanted and wanted not in kinds:
+            return f'There is no kind "{kind}". The kinds are: {", ".join(kinds)}.'
+        shown = [m for m in models if not wanted or m.get("kind") == wanted]
+        return "\n".join(self._card(m) for m in shown) or "No models are set up."
+
+    async def list_voices(self, __event_emitter__=None) -> str:
+        """
+        List the voices the speech service can use now, including voices cloned from family recordings.
+        """
+        try:
+            self._require_key()
+            return await self._voice_lines()
+        except _GatewayError as err:
+            return str(err)
+
+    async def clone_voice(
+        self,
+        name: str,
+        file_id: str = "",
+        transcript: str = "",
+        model: str = "",
+        confirmed_own_voice: bool = False,
+        __files__=None,
+        __user__=None,
+        __event_emitter__=None,
+    ) -> str:
+        """
+        Make a new named voice from an audio recording the user uploaded in this chat, so it can be used with generate_speech.
+        First ask the user to confirm that the recording is their own voice, or that the speaker has given permission, and only then set confirmed_own_voice to true.
+        :param name: The name for the new voice.
+        :param file_id: The id of the uploaded recording (see list_chat_files). Leave empty if the chat has exactly one audio file.
+        :param transcript: Optional exact words spoken in the recording; it is detected automatically when left empty.
+        :param model: Optional voice model id or name that can clone voices. Leave empty for the default one.
+        :param confirmed_own_voice: True only after the user confirmed the voice is their own or that they have permission.
+        """
+        if not confirmed_own_voice:
+            return (
+                "Before I can copy a voice I need the user to confirm it is their own voice, "
+                "or that the speaker gave permission. Please ask them, then try again."
+            )
+        name = (name or "").strip()
+        if not name:
+            return "The new voice needs a name."
+        try:
+            self._require_key()
+            voices = [m for m in await self._all_models() if m["kind"] == "speech"]
+            cloners = [
+                m for m in voices if "voice-cloning" in (m.get("capabilities") or [])
+            ]
+            if not cloners:
+                return "None of the voice models can do voice cloning right now."
+            target = (
+                self._resolve(model, cloners) if model else self._first_usable(cloners)
+            )
+            chat_file = await self._pick_audio_file(file_id, __files__, __user__)
+            await self._status(__event_emitter__, f"Making the voice {name}.", False)
+            await self._upload_voice(target["id"], name, transcript, chat_file)
+        except _GatewayError as err:
+            return await self._done(__event_emitter__, str(err))
+        return await self._done(
+            __event_emitter__,
+            f'The voice "{name}" was created with {target["name"]}. '
+            "It takes a short while to prepare, then use it with generate_speech.",
+        )
+
+    async def _pick_audio_file(self, file_id, chat_files, user):
+        candidates = [f["id"] for f in chat_files or [] if f.get("id")]
+        wanted = file_id or (candidates[0] if len(candidates) == 1 else "")
+        found = await self._read_chat_file(wanted, chat_files, user) if wanted else None
+        if found is None:
+            raise _GatewayError(
+                "I could not find that recording. Please upload the audio file in this chat and try again."
+            )
+        return found
+
+    async def _read_chat_file(self, file_id, chat_files, user):
+        """(filename, content_type, bytes) of a file the user uploaded in this chat, else None."""
+        from open_webui.models.files import Files
+        from open_webui.storage.provider import Storage
+
+        if not any(f.get("id") == file_id for f in chat_files or []):
+            return None
+        record = await Files.get_file_by_id(file_id)
+        if record is None or record.user_id != (user or {}).get("id"):
+            return None
+        path = Storage.get_file(record.path)
+        data = await asyncio.to_thread(Path(path).read_bytes)
+        if len(data) > MAX_AUDIO_BYTES:
+            return None
+        content_type = (record.meta or {}).get("content_type") or "audio/wav"
+        return record.filename, content_type, data
+
+    async def _upload_voice(self, model_id, name, transcript, chat_file):
+        filename, content_type, data = chat_file
+        form = aiohttp.FormData()
+        form.add_field("name", name)
+        form.add_field("model_id", model_id)
+        form.add_field("reference_text", transcript or "")
+        form.add_field(
+            "reference_audio", data, filename=filename, content_type=content_type
+        )
+        url = self.valves.speech_url.rstrip("/") + "/api/voices"
+        headers = {"Authorization": f"Bearer {self.valves.api_key}"}
+        timeout = aiohttp.ClientTimeout(total=self.valves.speech_timeout_s)
+        try:
+            async with (
+                aiohttp.ClientSession(timeout=timeout) as session,
+                session.post(url, data=form, headers=headers) as resp,
+            ):
+                if resp.status >= 400:
+                    raise _GatewayError(
+                        "The voice service could not use that recording. "
+                        "Please try a clear WAV, MP3, FLAC, M4A or OGG file of a few seconds to a minute."
+                    )
+        except (TimeoutError, aiohttp.ClientError):
+            raise _GatewayError(
+                "The voice service is not answering right now. Please try again in a minute."
+            ) from None
+
+    async def _voice_lines(self):
+        status, body = await self._request(
+            "GET", "/v1/audio/voices", base=self.valves.speech_url
+        )
+        if status in (401, 403):
+            raise _GatewayError(
+                "The Hearth API key was refused, so I cannot reach the voices."
+            )
+        if status != 200 or not isinstance(body, dict):
+            raise _GatewayError(
+                "The voice service is not answering right now. Please try again in a minute."
+            )
+        cloned = {}
+        status, extra = await self._request(
+            "GET", "/api/voices", base=self.valves.speech_url
+        )
+        if status == 200 and isinstance(extra, dict):
+            cloned = {str(v.get("id")): v for v in extra.get("voices", [])}
+        lines = []
+        for voice in body.get("voices", []):
+            made = cloned.get(str(voice.get("id")))
+            tag = f" (cloned, for {made.get('model_id')})" if made else ""
+            lines.append(f"{voice.get('name') or voice.get('id')}{tag}")
+        return "\n".join(lines) or "No voices are set up."
+
+    @staticmethod
+    def _first_usable(models):
+        usable = [m for m in models if m.get("available")] or models
+        usable.sort(key=lambda m: m.get("state") not in ("ready", "loading"))
+        return usable[0]
+
+    @staticmethod
+    def _card(m):
+        state = STATE_WORDS.get(m.get("state"), str(m.get("state")))
+        parts = [f"{m['name']} [{m['id']}] ({m.get('kind')}): {state}"]
+        if m.get("state") in ("ready", "loading") and m.get("gpu") is not None:
+            parts.append(f"on GPU {m['gpu']}")
+        if not m.get("available", True) and m.get("reason"):
+            parts.append(m["reason"])
+        if m.get("capabilities"):
+            parts.append("can: " + ", ".join(m["capabilities"]))
+        if m.get("summary"):
+            parts.append(m["summary"])
+        if m.get("best_for"):
+            parts.append("Best for: " + m["best_for"])
+        return "; ".join(parts)
 
     def _require_key(self):
         if not self.valves.api_key:
@@ -213,9 +405,9 @@ class Tools:
         await self._status(emitter, text, True)
         return text
 
-    async def _request(self, method, path):
+    async def _request(self, method, path, base=None):
         self._require_key()
-        url = self.valves.gateway_url.rstrip("/") + path
+        url = (base or self.valves.gateway_url).rstrip("/") + path
         headers = {"Authorization": f"Bearer {self.valves.api_key}"}
         timeout = aiohttp.ClientTimeout(total=self.valves.timeout_s)
         try:
@@ -231,6 +423,9 @@ class Tools:
             ) from None
 
     async def _creative_models(self):
+        return [m for m in await self._all_models() if m.get("kind") in CREATIVE_KINDS]
+
+    async def _all_models(self):
         status, body = await self._request("GET", "/v1/hearth/status")
         if status in (401, 403):
             raise _GatewayError(
@@ -240,7 +435,7 @@ class Tools:
             raise _GatewayError(
                 "The model controller gave an unexpected answer. Please try again in a minute."
             )
-        return [m for m in body.get("models", []) if m.get("kind") in CREATIVE_KINDS]
+        return body.get("models", [])
 
     @staticmethod
     def _describe(m):
