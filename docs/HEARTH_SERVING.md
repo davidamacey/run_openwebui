@@ -45,7 +45,7 @@ Profiles live in `hearth/registry.yaml`; `HEARTH_PROFILE` picks one (default `on
 
 | Profile | Chat | Images and video | Speech and transcription |
 |---|---|---|---|
-| `one-card` | Glimmer on GPU 0 (`gpu_util` 0.55, 65536 context) | pool `gpu0` of 16384 MiB, one model at a time | not placed (no GPU), shown as unavailable |
+| `one-card` | Glimmer on GPU 0 (`gpu_util` 0.74, 262144 context) | pool `gpu0` of 8192 MiB, one model at a time | not placed (no GPU), shown as unavailable |
 | `two-card` | Glimmer with drafter on GPU 0 (0.86, 131072) | pool `gpu2` of 46080 MiB | not placed |
 | `home` | as `two-card` | pool `gpu2` | GPU 1 (RTX 3080 Ti), pool `gpu1` of 11264 MiB |
 

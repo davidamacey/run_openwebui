@@ -92,9 +92,9 @@ active_profile_env: HEARTH_PROFILE       # one-card (default) | two-card
 defaults: {image: flux-3-image-klein, video: ltx-2.5-distilled}
 profiles:
   one-card:
-    glimmer: {layers: [glimmer-gptq], gpu_util: 0.55, max_len: 65536, max_seqs: 8}        # to measure (section 7)
+    glimmer: {layers: [glimmer-gptq], gpu_util: 0.74, max_len: 262144, max_seqs: 8}       # measured (section 7)
     docling: {gpu: 0, budget_mb: 4096}
-    pools: {gpu0: 16384}
+    pools: {gpu0: 8192}
   two-card:
     glimmer: {layers: [glimmer-gptq, glimmer-gptq-draft], gpu_util: 0.86, max_len: 131072, max_seqs: 16}
     docling: {gpu: 0, budget_mb: 4096}
@@ -213,7 +213,7 @@ tested starting point and the fallback for a household with one GPU.
 |---|---|---|---|
 | Glimmer GPTQ INT4 weights | 21 GB (19.6 GiB) | 21 GB (GPU 0) | repo `CLAUDE.md`, folder size |
 | DFlash drafter | off | 5.5 GB | `compose/glimmer-gptq-draft.yaml` comment |
-| Glimmer total (`--gpu-memory-utilization`) | 0.55 x 49140 = 27027 MiB (26.4 GiB), KV left about 3-4 GiB: **to measure** tokens of KV and whether one 65536-token request fits | 0.86 = 42260 MiB (41.3 GiB), 131072 ctx: **to measure** (0.94 is the measured working value alone) | vLLM log line "GPU KV cache size" |
+| Glimmer total (`--gpu-memory-utilization`) | 0.74 x 49140 = 36364 MiB (35.5 GiB); measured: weights 21.25 GiB, KV 5.09 GiB = 332,975 tokens, 1.27x concurrency at 262,144 tokens (0.55 failed: KV -2.68 GiB; 0.66 gave 180,972 tokens) | 0.86 = 42260 MiB (41.3 GiB), 131072 ctx: **to measure** (0.94 is the measured working value alone) | vLLM log line "GPU KV cache size" |
 | Docling (cu13) | 4 GB budget, **to measure**; docling-serve has no hard VRAM cap setting (configuration.md read), so it is bounded by `DOCLING_SERVE_ENG_LOC_NUM_WORKERS=1` and batch sizes | same, GPU 0 | repo README table "~4 GB" |
 | Reserve | 1633 MiB (27027 + 4096 + 16384 = 47507 of 49140) | 2.7 GB | arithmetic; all figures here marked GB are GiB where a MiB figure is given |
 | Image/video pool (llama-swap capacity) | `gpu0: 16384` MiB, one model at a time | `gpu2: 46080` MiB | arithmetic |
@@ -229,7 +229,7 @@ gets its drafter and full context back. A smaller GPU is a new profile in the re
 **Glimmer shared by Open WebUI and OpenCode**: one vLLM server, continuous batching, first-come scheduling, `--max-num-seqs` slots,
 chunked prefill (`--max-num-batched-tokens 8192`) so a long agent prefill interleaves with chat decoding, prefix caching on (agents resend the
 whole history; 98% hits measured). When KV is full vLLM preempts the newest request (it waits, it does not fail). OpenCode's `limit.context`
-must equal the server `--max-model-len` (65536 in `one-card`, 131072 in `two-card`), see `docs/serving_for_coding_agents.md`. The wave measures
+must equal the server `--max-model-len` (262144 in `one-card`, 131072 in `two-card`), see `docs/serving_for_coding_agents.md`. The wave measures
 chat latency while an OpenCode-sized prompt runs. OpenCode's own sessions are not shown inside Open WebUI; chat, image and video results are.
 
 ## 8. How llama-swap starts containers (decision)
