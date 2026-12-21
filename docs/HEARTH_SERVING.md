@@ -28,7 +28,7 @@ docker run --rm --init --pull never -e HF_HUB_OFFLINE=1 --name hearth-m-<id> --n
   --served-model-name <id> --port 8000 <serve_args> <placement extra_args>
 ```
 
-The image is addressed by digest (the one recorded when W0 pulled it); `--pull never` means a missing image fails fast and never downloads at run time.
+The image is addressed by digest (the one recorded when W0 pulled it); `--pull never` means a missing image fails fast and never downloads at run time. With GPU leases on, the same command runs under `hearth-model-run` with `@GPU@` and `@GPU_UTIL@` in place of the device and the memory fraction (section "GPU leases").
 
 ## What the vLLM-Omni v0.35.0rc1 image contains (read from the image, no GPU)
 
@@ -53,6 +53,17 @@ Profiles live in `hearth/registry.yaml`; `HEARTH_PROFILE` picks one (default `on
 GPU 1 and GPU 2 belong to OpenTranscribe by default (decision D4, D7). The yield rule stays: `scripts/gpu_yield_watchdog.sh <container> <gpus>` stops a container when another project's process appears on its GPUs, and relay mail asking for a GPU also means stop; the wave decides how it is attached to the `hearth-m-*` containers (they are started by llama-swap, so the watchdog is started per container).
 
 All placement numbers are starting values from the contract (`measured: false`); the wave fills `vram_mb`, `expected_load_s` and `measured: true`. A model is `unavailable` in a profile when it has no placement, its memory does not fit the pool, or its weights folder has no `<rev>.sha256` beside it (download unfinished). Video then says "video needs the second GPU" and the gateway fails a job with that text instead of "model not found".
+
+## GPU leases (optional)
+
+With `HEARTH_GPU_LEASE_DIR` set in `.env`, image and video models no longer start on the placement's fixed GPU. They take a lease from the shared gpu-lease tool (open-suite `tools/gpu-lease/gpu_lease.py`, Python stdlib, one flock-guarded state folder used by every app on the server) and start on the GPU it returns. That is the GPU among the profile's `lease_gpus` with the most free memory (from `nvidia-smi`, minus leases granted but not yet loaded). OpenSpeakers and OpenAudio workers use the same tool, and OpenTranscribe can `reserve` GPUs, after which everyone leaves them. With the variable empty, the rendered command and the image's behaviour are as before.
+
+- llama-swap has no per-model start hook (v285: `hooks` has only `on_startup`). It runs `cmd` directly, split with POSIX shlex in its own process group; on unload it runs `cmdStop`, waits `unloadTimeout` and then SIGKILLs the group (`internal/config/commands.go`, `internal/process/process_command.go`). So the rendered `cmd` becomes `hearth-model-run --holder hearth:<id> --mib <vram_mb> --gpus <lease_gpus> --container hearth-m-<id> --ready-url http://hearth-m-<id>:8000/health -- docker run ... --gpus "device=@GPU@" ... --gpu-memory-utilization @GPU_UTIL@ ...`.
+- `hearth-model-run` (`hearth/swap/hearth_model_run.py`, in the swap image) acquires the lease, waiting up to 60 s for room. With no room, or the GPUs reserved, it exits with the tool's code and no container starts, so the request fails as a failed start. Otherwise it puts the GPU's UUID and `vram_mb / card` (rounded up to 0.01) in place of the placeholders and runs `docker run` as its child. It renews every 40 s, marks the lease loaded once `/health` answers, and releases the lease when `docker run` returns (`cmdStop`, a crash or a yield). If llama-swap SIGKILLs it, the lease lapses after 120 s, and until then the container's memory still shows in `nvidia-smi`.
+- When a renewal answers "reserved" (another app, normally OpenTranscribe, reserved that GPU) or "lease gone", it runs `docker stop -t 30 hearth-m-<id>` itself. llama-swap then sees the model stop, and the next request starts it again on a GPU that has room.
+- `compose/hearth-gpu-lease.yaml` (added by `scripts/hearth.sh` when the variable is set) mounts the tool read-only at `/opt/gpu-lease` and the state folder at `/var/lib/gpu-lease`. It gives `hearth-swap` the NVIDIA `utility` capability only (nvidia-smi and NVML, no CUDA compute; NVIDIA Container Toolkit, docker-specialized configuration) and runs it as uid 10002 with the state folder's group. That is why the swap image is now based on the gateway's pinned `python:3.12-slim`: the Docker CLI and llama-swap are static binaries, and nvidia-smi needs glibc.
+- Enable: on the host run `GPU_LEASE_DIR=<state folder> python3 <tool folder>/gpu_lease.py init` once, set `HEARTH_GPU_LEASE_DIR` and `HEARTH_GPU_LEASE_TOOL` in `.env`, then `scripts/hearth.sh build` and `scripts/hearth.sh up`. `scripts/hearth.sh status` also prints the leases.
+- Still placed by the registry: llama-swap's capacity pools (they cap what Hearth itself runs at once), the profile's `extra_args`, and the `gpu` the status feed shows.
 
 One-card queueing: llama-swap queues a request when serving it would stop a busy model. An image asked during a 5 to 30 minute video waits (Open WebUI times out after `AIOHTTP_CLIENT_TIMEOUT`). The feed marks the video model `busy: true` so the interface can say "busy making a video".
 

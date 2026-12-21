@@ -10,7 +10,7 @@ x-logging: &logging
 
 services:
   hearth-swap:
-    image: hearth-swap:v285
+    image: hearth-swap:v285.1
     build:
       context: ./hearth/swap
     pull_policy: never

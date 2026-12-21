@@ -48,6 +48,15 @@ def validate(data: Any, schema: dict[str, Any] | None = None) -> None:
     _check_references(data)
 
 
+def _check_lease_gpus(data: dict[str, Any]) -> None:
+    for name, profile_spec in data["profiles"].items():
+        for gpu in profile_spec.get("lease_gpus", []):
+            if str(gpu) not in data["gpus"]:
+                raise RegistryError(
+                    f"profiles.{name}.lease_gpus: gpu {gpu} is not in gpus"
+                )
+
+
 def _check_references(data: dict[str, Any]) -> None:
     models = data["models"]
     for kind, model_id in data["defaults"].items():
@@ -58,6 +67,7 @@ def _check_references(data: dict[str, Any]) -> None:
             raise RegistryError(
                 f"defaults.{kind}: {model_id!r} is a {models[model_id]['kind']} model"
             )
+    _check_lease_gpus(data)
     for model_id, model in models.items():
         for profile, place in model["placement"].items():
             if profile not in data["profiles"]:

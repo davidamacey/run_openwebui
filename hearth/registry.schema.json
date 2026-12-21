@@ -75,6 +75,13 @@
             "type": "object",
             "propertyNames": {"pattern": "^gpu[0-9]+$"},
             "additionalProperties": {"type": "integer", "minimum": 1}
+          },
+          "lease_gpus": {
+            "description": "With HEARTH_GPU_LEASE_DIR set, image and video models take a gpu-lease on one of these GPUs (most room first) instead of the placement's gpu.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"type": "integer", "minimum": 0}
           }
         }
       }

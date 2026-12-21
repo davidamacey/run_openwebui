@@ -1,0 +1,21 @@
+# Hearth GPU leases: image and video models take a gpu-lease (open-suite tools/gpu-lease) and start on the GPU it
+# returns, instead of the fixed GPU in the registry. scripts/hearth.sh adds this file when HEARTH_GPU_LEASE_DIR is set.
+#   HEARTH_GPU_LEASE_DIR   host state directory of the lease tool (local disk; created by `gpu_lease.py init`)
+#   HEARTH_GPU_LEASE_TOOL  host directory holding gpu_lease.py
+# HEARTH_GPU_LEASE_GID (the state directory's group) is filled in by hearth.sh.
+services:
+  hearth-swap:
+    # NVIDIA utility capability only: nvidia-smi and NVML for the lease tool, no CUDA compute
+    # (NVIDIA Container Toolkit, docker-specialized: NVIDIA_VISIBLE_DEVICES, NVIDIA_DRIVER_CAPABILITIES).
+    runtime: nvidia
+    # The state directory's group as primary group, so the lease files (mode 664, setgid directory) are writable.
+    user: "10002:${HEARTH_GPU_LEASE_GID:?run scripts/hearth.sh, which sets it from the state directory}"
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+      GPU_LEASE_DIR: /var/lib/gpu-lease
+      GPU_LEASE_CMD: python3 /opt/gpu-lease/gpu_lease.py
+    volumes:
+      - ${HEARTH_GPU_LEASE_TOOL:?set HEARTH_GPU_LEASE_TOOL to the folder with gpu_lease.py}:/opt/gpu-lease:ro
+      # The directory, never a single file: the tool replaces its files atomically.
+      - ${HEARTH_GPU_LEASE_DIR:?set HEARTH_GPU_LEASE_DIR}:/var/lib/gpu-lease
