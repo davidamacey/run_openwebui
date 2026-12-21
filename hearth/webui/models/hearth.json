@@ -3,8 +3,8 @@
   "base_model_id": "muse-glimmer-gptq",
   "access_grants": [
     {
-      "principal_type": "user",
-      "principal_id": "*",
+      "principal_type": "group",
+      "principal_id": "Family",
       "permission": "read"
     }
   ],
