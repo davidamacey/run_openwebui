@@ -2,8 +2,8 @@
 
 Open WebUI v0.14.3 already ships `generate_image` and `generate_video` as built-in tools (`backend/open_webui/tools/builtin.py`). They are offered
 when the model has the capability, the built-in category is on, the feature is on in the chat and the user has the permission
-(`utils/tools.py`). So Hearth writes no generation tool of its own. It turns those on by default in a model preset, adds one small workspace
-tool for status, on/off and speech, and writes the system prompts. Sources read: Open WebUI docs `reference/plugins/tools.mdx`,
+(`utils/tools.py`). So Hearth writes no generation tool of its own. It turns those on by default in a model preset, adds two small workspace
+tools (status, on/off, speech and recordings; conversations), and writes the system prompts. Sources read: Open WebUI docs `reference/plugins/tools.mdx`,
 `events-and-ui.mdx` and `reference/api/tools-and-runs.md`, and the v0.14.3 source.
 
 ## The switchboard tool (`hearth/webui/tools/hearth_switchboard.py`, id `hearth_switchboard`)
@@ -17,9 +17,9 @@ Public async methods become tool schemas from their docstrings. Valves: `gateway
 | `turn_on_model(model)` | Resolves an id, a name, or the words `image`, `video`, `speech`; `POST /v1/hearth/models/<id>/load`; status line with the expected load time. |
 | `turn_off_model(model)` | Same resolution; `POST .../unload`; on 409 says a video is still being made. |
 | `list_models(kind)` | Every model (kinds chat, image, video, speech, transcription, audio-processing, document) of every kind with state, capability pills (`capabilities`), `summary` and `best_for` from the status feed, so the chat model can advise which one fits a task. |
-| `list_voices()` | The voices the speech service offers now (`GET <speech_url>/v1/audio/voices`), cloned ones marked from `GET /api/voices`. |
+| `list_voices()` | The voices the speech service offers now (`GET <speech_url>/v1/audio/voices`), by name; saved (cloned) voices first and marked from `GET /api/voices`. |
 | `clone_voice(name, file_id, transcript, model, confirmed_own_voice)` | Turns a recording uploaded in the chat into a named voice (`POST <speech_url>/api/voices`, multipart `name`, `model_id`, `reference_audio`, `reference_text`). Refuses until the user confirmed the voice is their own or permitted. Only files the user uploaded in this chat are read. |
-| `generate_speech(text, voice, model)` | Checks `model` (optional) against the feed's speech models, calls `POST <speech_url>/v1/audio/speech`, then saves the audio as a real file through Open WebUI's own upload (`routers/images.py upload_image`, the handler images and videos use) with metadata `kind: audio`, `model`, `prompt` (the text), `voice` and `seconds` (when the service sends `X-Audio-Seconds`), linked to the chat message when `chat_id` and `message_id` are known (from `__chat_id__`, `__message_id__` or `__metadata__`; temporary and channel chats are not linked). The reply shows a player pointing at the stored file URL, so the audio also appears in the gallery and can be downloaded. An unknown name answers with the list of speech models and their state. |
+| `generate_speech(text, voice, model)` | A saved voice is found by name (any capitals) or id in `GET /api/voices` and, with no `model` given, spoken by a model with `voice-cloning`. Checks `model` (optional) against the feed's speech models, calls `POST <speech_url>/v1/audio/speech`, then saves the audio as a real file through Open WebUI's own upload (`routers/images.py upload_image`, the handler images and videos use) with metadata `kind: audio`, `model`, `prompt` (the text), `voice` and `seconds` (when the service sends `X-Audio-Seconds`), linked to the chat message when `chat_id` and `message_id` are known (from `__chat_id__`, `__message_id__` or `__metadata__`; temporary and channel chats are not linked). The reply shows a player pointing at the stored file URL, so the audio also appears in the gallery and can be downloaded. An unknown name answers with the list of speech models and their state. |
 
 | `clean_audio(file)` | Takes the recording attached to the chat (by file name, or the only attached file), sends it to OpenAudio and returns the noise-cleaned audio. See "Recording tools" below. |
 | `separate_sound(what, file)` | Pulls the described sound (for example "car horn") out of the recording; saves the isolated sound and the rest of the recording as audio files. |
@@ -28,6 +28,29 @@ Public async methods become tool schemas from their docstrings. Valves: `gateway
 
 Errors come back as one sentence for the family, never a traceback. No model name is hardcoded: everything comes from the status feed
 (`kind`, `available`, `reason`, `state`). The tool uses aiohttp, so the Tool Sandbox must stay off (tools.mdx, "Writing tools for the Tool Sandbox").
+
+## The conversation tool (`hearth/webui/tools/hearth_conversation.py`, id `hearth_conversation`)
+
+One method, `generate_conversation(turns, voices, model)`: a back-and-forth between up to 4 speakers becomes one mp3, saved and played like
+generated speech (metadata `kind: audio`, `model`, `prompt` (the transcript), `voice` (speaker to voice), `seconds`, chat and message ids), so
+it also appears in Library > Media. `turns` is `[{"speaker": "Anna", "text": "..."}]` (at most 500 turns and 20000 characters); `voices` is an
+optional map such as `{"Anna": "Grandma", "Ben": "Adam"}`. Speaker names and voice names match in any capitals. Valves: `gateway_url`,
+`api_key`, `timeout_s`, `speech_url`, `conversation_timeout_s` (900), `conversation_poll_s` (2).
+
+It is a second tool because the switchboard file is at the repo's size limit; Open WebUI loads a tool from one source text, so the few shared
+helpers are copies, and a test keeps them identical.
+
+1. Saved voices come from `GET /api/voices`, preset voices per model from `GET /api/voices/builtin/{model_id}`. With no `model` the tool takes
+   the first usable speech model of the status feed (loaded ones first) that can voice everyone; a saved voice needs a model with
+   `voice-cloning` (for example F5-TTS), preset voices work with their own model (for example Kokoro). A speaker without a voice gets a
+   different preset voice; a model with no presets asks for a saved voice. Saved and preset voices mix only on a model that has both.
+2. `POST /api/tts/script` (`model_id`, `speakers[].voice_id`, `turns[].speaker` as an index, `output_format: mp3`) answers 202 with a `job_id`.
+3. The tool polls `GET /api/tts/jobs/{job_id}` until `complete`, `failed` or `cancelled`. After `conversation_timeout_s` it cancels the job
+   (`DELETE`) and says so.
+4. `GET /api/tts/jobs/{job_id}/audio` is read with a 100 MB limit and stored through Open WebUI's own upload.
+
+Errors are one sentence each: bad script (checked before any call), unknown voice (with the voices that exist), the service's reason for a 400
+or 409, service down, job failed or cancelled, file gone or too large, save failure.
 
 ## Recording tools (OpenAudio)
 
@@ -44,7 +67,7 @@ The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must st
 ## The presets (`hearth/webui/models/`)
 
 `hearth` (default, public read) sits on `muse-glimmer-gptq` with native function calling, `reasoning_effort: medium`, default features
-`image_generation` and `video_generation`, the switchboard tool, and four suggestion prompts. Its system prompt:
+`image_generation` and `video_generation`, both tools, and four suggestion prompts. Its system prompt:
 
 > You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.
 >
@@ -52,7 +75,7 @@ The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must st
 >
 > Videos: when someone asks for a video, clip or animation, call generate_video with seconds 5 unless they ask for another length (10 at most) and size 960x544 (544x960 for portrait). If the video tool says video needs the second GPU, pass that sentence on.
 >
-> Speech: to read something aloud, call generate_speech with the text (and a voice if named); it saves an audio file.
+> Speech: to read something aloud, call generate_speech with the text (and a voice if named). For a dialogue, call generate_conversation.
 >
 > Recordings: for an attached recording call clean_audio (remove noise), separate_sound (pull out one sound), who_spoke_when (speakers) or transcribe_audio (words).
 >

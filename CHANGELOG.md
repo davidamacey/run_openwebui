@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `scripts/hearth_configure.py`: idempotent setup of image and video connections, speech (default model and voice), default permissions, tools with valves and model presets through Open WebUI's admin API, with `--dry-run`; unit tests in `tests/hearth/unit/`.
 - `scripts/hearth_fork_check.sh` (does our Open WebUI branch rebase onto a newer tag) and `scripts/hearth_family_test.py` (phone-sized browser test of the two family prompts and the gallery).
 - Documentation: `docs/HEARTH.md`.
+- Chat tool `generate_conversation` (`hearth_conversation`): a back-and-forth between up to four preset or saved voices becomes one audio file in the chat and Library > Media. `generate_speech` speaks a saved voice by name with a model that can copy voices.
 - Model layers for Muse Glimmer 1.5 (BF16 two-card, community FP8, community GPTQ INT4 with Meta's drafter, INT4 GGUF on llama.cpp), Inkling 2 Mini, Gemma 4 (31B and 12B QAT INT4), Qwen3.8-27B (FP8 and INT4) and Qwen4-35B-A3B (community INT4 on the official `qwen4` vLLM image), started with `scripts/stack.sh`.
 - Model archive: pinned, checksum-verified downloads from manifests (`scripts/archive_models.sh`, `models/*.manifest`), vetting scripts for third-party quantizations, and a model test matrix with saved results.
 - Local coding agent setup: OpenCode install and local-only config (`opencode/`), serving settings for agents, and a tool-call loop probe.
