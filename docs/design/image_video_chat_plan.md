@@ -1,0 +1,74 @@
+# Plan: one Open WebUI for chat, coding, images and video, all local
+
+Status: research done 2026-12-20, nothing built yet. GPU 0 is busy with the coding-agent bake-off, GPUs 1 and 2 belong to OpenTranscribe, so
+the image and video tests wait for a free GPU window. Every step below is meant to be a command in this repo, and the docs get a section per capability.
+
+## Goal
+
+From a fresh machine with Docker and an NVIDIA GPU: `scripts/stack.sh <layers> up -d ...` gives Open WebUI with
+1. **chat and coding help** from one model (Glimmer 1.5 INT4 on vLLM; it already serves chat, vision and tool calls),
+2. **image generation and editing** from the best open image model that fits, started as its own container,
+3. **video generation** from LTX, started as its own container,
+and the README / `docs/MODEL_GUIDE.md` explain each of the three setups plus the offline coding agent. No ComfyUI or AUTOMATIC1111 *interface* is needed by users.
+
+## Findings (sources in the final answer of 2026-12-20; check the licence files before relying on any of them)
+
+**Open WebUI** (latest release v0.14.3, 2026-12-18; our compose follows `main`, so pin it):
+- Images: admin Settings > Images & Videos > "Manage Image Connections". Connection types: OpenAI compatible (any server with an OpenAI-style
+  images API: `POST <URL>/images/generations`, edits `POST <URL>/images/edits`), Gemini, ComfyUI (own workflows), AUTOMATIC1111 (no edits).
+  Users switch "Image" on in the chat "+" menu. In the default Native mode the chat model calls a `generate_image` tool, so the chat model
+  must call tools reliably (Glimmer does). Legacy mode sends every message to the image model.
+- Video: built in (off by default, `ENABLE_VIDEO_GENERATION`): Settings > Images & Videos > Videos > "Manage Video Connections"; per model switch Video Generation on
+  (Workspace > Models > Edit) and keep the built-in tool category on; users switch "Video" on in the "+" menu. Connection types: OpenAI-compatible, OpenRouter, **ComfyUI with a user-supplied
+  API-format workflow** (Wan, LTX-Video, HunyuanVideo named). It waits up to 15 minutes, polling every 5 s (`VIDEO_GENERATION_TIMEOUT`, `VIDEO_GENERATION_POLL_INTERVAL`).
+  The docs do not give the request/response schema for the OpenAI-compatible video type: it must be read from the Open WebUI source or tested.
+
+**Image models**
+- FLUX.3 Image Klein (Black Forest Labs, 2026-10-15): 5.6B parameters, 11.2 GB in BF16, text-to-image, editing, multi-reference, 4K; gated on Hugging Face,
+  FLUX Kommunity licence (free under US$5M revenue). `black-forest-labs/flux-3-image-klein` (distilled), `-base`, and a ComfyUI-packaged variant.
+- FLUX.2 [dev] (32B, 2025-11): highest quality in reviews, non-commercial licence, needs fp8 or offload on one 48 GB card. FLUX.2 klein 4B/9B (2026-01) are smaller.
+- Qwen-Image-2512 (20B, Apache-2.0) is the usual pick for commercial use and readable text in images; HunyuanImage 3.0 (80B MoE) needs several GPUs and has regional licence limits.
+- Not established: which of these wins on our own prompts. A small side-by-side (same 12 prompts, one A6000) is part of the plan.
+
+**Video models**
+- LTX-2.5 (Lightricks, 22B, audio and video, 2026-07/08): official `Lightricks/LTX-2.5` (gated, LTX-2.x community licence with a revenue threshold), a `-Diffusers` repo, many IC-LoRAs.
+  Files: dev and distilled transformers (42 GB BF16, 21.5 GB INT8, 18.7 GB NVFP4 distilled), text encoder Gemma 4 12B (26 GB BF16, 15.4 GB INT8), spatial upscaler, VAE.
+  Official minimum is a 32 GB GPU; INT8 transformer + INT8 text encoder is about 37 GB, so it fits one A6000 with little spare room. NVFP4 needs Blackwell.
+- Alternatives named for Open WebUI: Wan, HunyuanVideo (via ComfyUI).
+
+**Serving**
+- vLLM-Omni (vllm-project): serves image generation at `/v1/images/generations` (FLUX.2-klein 4B/9B and FLUX.2-dev listed; FLUX.2-dev needs CPU offload on one 80 GB GPU in its docs) and has a video route (`/v1/videos/sync` seen in an AWS write-up). Support for FLUX.3 and LTX-2.5 is **unverified**.
+- ComfyUI can run headless (API only, no one opens its page) and is the documented Open WebUI route for video; LTX-2.5 and FLUX.3 klein ship ComfyUI-packaged weights.
+
+## Architecture
+
+```
+Open WebUI (pinned v0.14.3) --chat/tools--> vLLM Glimmer INT4 (GPU 0, port 8018)
+        |--images (OpenAI-compatible connection)--> image server  (own container, own GPU window)
+        |--video (ComfyUI or OpenAI-compatible connection)--> video server (own container)
+```
+
+Layers, in the existing style: `docker-compose.image.yaml`, `docker-compose.video.yaml`, `webui-endpoints` extended with the image and video connection settings, all via `scripts/stack.sh`.
+GPU budget on one 48 GB card: Glimmer INT4 with the drafter (21 GB + cache) and an image or video model cannot stay loaded together unless the context is cut,
+so the stack either (a) uses two cards, (b) starts the image/video server on demand and stops it afterwards, or (c) runs Glimmer at a smaller `--gpu-memory-utilization`. Decide by measuring in step 4.
+
+## Steps
+
+0. **Pin and update Open WebUI** to v0.14.3 in `docker-compose.yaml` (tag from env, default the pinned version); replace the old `IMAGE_GENERATION_ENGINE=comfyui` env lines with the connection-based settings. Test: container healthy, chat with Glimmer works.
+1. **Chatbot with Glimmer** as the default chat and coding model: `webui-endpoints` points at port 8018; document the three commands; check native function calling works from the UI.
+2. **Image server, first candidate: vLLM-Omni** (official vLLM project). Check the image tag, the list of supported models, the `/v1/images/generations` response shape. Test models in this order: FLUX.2 klein 4B (smoke test, small), FLUX.3 Image Klein (needs the Hugging Face licence accepted by the owner), Qwen-Image-2512, FLUX.2 [dev] fp8.
+   If vLLM-Omni lacks a model, fall back to ComfyUI headless with a workflow JSON in `opencode`-style `workflows/` (stored in this repo) and Open WebUI's ComfyUI connection.
+3. **Image comparison**: same prompts (portraits, text on signs, product shot, scene with 3 objects, edit task) on each model; time per image, VRAM, quality notes, saved images in `docs/test_results/images/`.
+4. **Video server**: LTX-2.5 INT8 (transformer + text encoder) on one A6000. First check whether vLLM-Omni serves it; otherwise ComfyUI headless with the LTX-2.5 workflow, connected through Open WebUI's ComfyUI video connection. Measure: seconds per clip (5 s at 720p and 1080p), VRAM, with and without the Gemma 4 12B text encoder shared with our existing copy.
+5. **Wire it all in Open WebUI**: connections as environment variables or a one-time admin step documented with screenshots; test "Image" and "Video" from the + menu with Glimmer as the chat model.
+6. **Docs**: README section per capability (chatbot, coding agent, images, video), `MODEL_GUIDE.md` gets image generation and video generation sections with measured results, CHANGELOG entry.
+
+## Needs from the owner
+
+- Accept the Hugging Face licences for `black-forest-labs/flux-3-image-klein` and `Lightricks/LTX-2.5` (gated; the existing token in `.env` is used by the download script, never printed).
+- A GPU window: after the bake-off queue finishes, or a card OpenTranscribe releases.
+- Decide the licence stance: FLUX.3 klein (Kommunity, free under US$5M) and LTX-2.x (revenue threshold) are fine for home use; not Apache.
+
+## Verification
+
+Each step ends with a real check, not a 200: an image generated through the Open WebUI chat opened and described, a video clip played (frames extracted and checked), timings recorded in `docs/test_results/`.
