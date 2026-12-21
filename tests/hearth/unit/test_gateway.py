@@ -674,6 +674,7 @@ def test_speech_to_text_is_judged_by_the_service_health(
 @respx.mock
 def test_a_model_its_own_service_calls_unavailable_is_not_offered(stack):
     off = _speech_item("facebook/sam-audio-base", "stopped")
+    off["kind"] = "audio-processing"
     off["available"] = False
     off["reason"] = "switched off in that service"
     respx.get(f"{SWAP}/running").respond(json={"running": []})
