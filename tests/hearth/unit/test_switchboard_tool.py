@@ -5,6 +5,7 @@ pinned aiohttp 3.14.5: ClientResponse needs a stream_writer).
 """
 
 import asyncio
+import base64
 import importlib.util
 import inspect
 import json
@@ -50,6 +51,17 @@ FEED = {
             "state": "stopped",
             "gpu": 0,
             "expected_load_s": 240,
+            "busy": False,
+            "available": True,
+            "reason": None,
+        },
+        {
+            "id": "kokoro-tts",
+            "name": "Kokoro Voice",
+            "kind": "speech",
+            "state": "stopped",
+            "gpu": 1,
+            "expected_load_s": 20,
             "busy": False,
             "available": True,
             "reason": None,
@@ -125,8 +137,10 @@ class Gateway:
 def make_tool(gateway, key=SECRET):
     tool = load_tool_module().Tools()
     tool.valves.gateway_url = gateway.url
+    tool.valves.speech_url = gateway.url
     tool.valves.api_key = key
     tool.valves.timeout_s = 1
+    tool.valves.speech_timeout_s = 1
     return tool
 
 
@@ -146,12 +160,13 @@ STATUS = ("GET", "/v1/hearth/status")
 def test_list_formats_one_line_per_creative_model():
     text, _ = scenario({STATUS: (200, FEED)}, lambda t: t.list_creative_models())
     lines = text.strip().splitlines()
-    assert len(lines) == 3  # the chat model is not listed
+    assert len(lines) == 4  # the chat model is not listed
     assert (
         "FLUX.3 Image Klein" in lines[0] and "ready" in lines[0] and "GPU 0" in lines[0]
     )
     assert "unavailable" in lines[1] and "needs the second GPU" in lines[1]
     assert "LTX 2.5 Distilled" in lines[2] and "off" in lines[2]
+    assert "Kokoro Voice (speech)" in lines[3]
 
 
 def test_list_sends_bearer_key_and_never_returns_it():
@@ -264,7 +279,7 @@ def test_unauthorised_answers_a_sentence_without_the_key():
     assert SECRET not in text
 
 
-def test_public_methods_are_exactly_the_three_tools():
+def test_public_methods_are_exactly_the_four_tools():
     module = load_tool_module()
     public = sorted(
         n
@@ -272,4 +287,111 @@ def test_public_methods_are_exactly_the_three_tools():
         if not n.startswith("_")
         and inspect.iscoroutinefunction(getattr(module.Tools, n))
     )
-    assert public == ["list_creative_models", "turn_off_model", "turn_on_model"]
+    assert public == [
+        "generate_speech",
+        "list_creative_models",
+        "turn_off_model",
+        "turn_on_model",
+    ]
+
+
+def test_turn_on_speech_word_resolves_to_speech_model():
+    routes = {
+        STATUS: (200, FEED),
+        ("POST", "/v1/hearth/models/kokoro-tts/load"): (202, {}),
+    }
+    text, gw = scenario(routes, lambda t: t.turn_on_model("speech"))
+    assert "Kokoro Voice" in text
+    assert gw.requests[-1][:2] == ("POST", "/v1/hearth/models/kokoro-tts/load")
+
+
+SPEECH = ("POST", "/v1/audio/speech")
+AUDIO = b"ID3fake-mp3-bytes"
+
+
+def speech_route(seen):
+    async def handler(request):
+        seen.append((await request.json(), request.headers.get("Authorization")))
+        return web.Response(body=AUDIO, content_type="audio/mpeg")
+
+    return handler
+
+
+def test_generate_speech_posts_openai_body_and_returns_playable_audio():
+    seen, emitter = [], Emitter()
+    routes = {STATUS: (200, FEED), SPEECH: speech_route(seen)}
+    result, _ = scenario(
+        routes,
+        lambda t: t.generate_speech(
+            "Hello family", voice="af_heart", __event_emitter__=emitter
+        ),
+    )
+    body, auth = seen[0]
+    assert (
+        body["model"] == "kokoro-tts"
+        and body["input"] == "Hello family"
+        and body["voice"] == "af_heart"
+    )
+    assert auth == f"Bearer {SECRET}"
+    html_response, context = result
+    html = html_response.body.decode()
+    assert html_response.headers["Content-Disposition"] == "inline"
+    assert "<audio controls" in html and "data:audio/mpeg;base64," in html
+    assert base64.b64encode(AUDIO).decode() in html
+    assert SECRET not in html + str(context) + json.dumps(emitter.events)
+    emitter.assert_ends_done()
+
+
+def test_generate_speech_uses_default_voice_and_named_model():
+    seen = []
+    routes = {STATUS: (200, FEED), SPEECH: speech_route(seen)}
+    scenario(routes, lambda t: t.generate_speech("Hi", model="Kokoro Voice"))
+    assert seen[0][0]["voice"] and seen[0][0]["model"] == "kokoro-tts"
+
+
+def test_generate_speech_unavailable_model_gives_the_reason():
+    feed = json.loads(json.dumps(FEED))
+    speech = next(m for m in feed["models"] if m["kind"] == "speech")
+    speech.update(available=False, state="unavailable", reason="the voice GPU is busy")
+    emitter = Emitter()
+    text, gw = scenario(
+        {STATUS: (200, feed)},
+        lambda t: t.generate_speech("Hi", __event_emitter__=emitter),
+    )
+    assert "the voice GPU is busy" in text
+    assert all(path != "/v1/audio/speech" for _, path, _ in gw.requests)
+    emitter.assert_ends_done()
+
+
+def test_generate_speech_without_a_speech_model():
+    feed = {"models": [m for m in FEED["models"] if m["kind"] != "speech"]}
+    text, _ = scenario({STATUS: (200, feed)}, lambda t: t.generate_speech("Hi"))
+    assert "no speech model" in text.lower()
+
+
+def test_generate_speech_server_error_is_a_sentence():
+    routes = {STATUS: (200, FEED), SPEECH: (503, {"detail": "boom"})}
+    text, _ = scenario(routes, lambda t: t.generate_speech("Hi"))
+    assert isinstance(text, str) and "voice" in text.lower() and "boom" not in text
+
+
+def test_generate_speech_empty_text_does_not_call():
+    text, gw = scenario({STATUS: (200, FEED)}, lambda t: t.generate_speech("   "))
+    assert gw.requests == [] and "text" in text.lower()
+
+
+def test_generate_speech_timeout_is_a_sentence():
+    async def slow(_request):
+        await asyncio.sleep(5)
+
+    text, _ = scenario(
+        {STATUS: (200, FEED), SPEECH: slow}, lambda t: t.generate_speech("Hi")
+    )
+    assert "not answering" in text
+
+
+def test_generate_speech_missing_key_does_not_call():
+    text, gw = scenario(
+        {STATUS: (200, FEED)}, lambda t: t.generate_speech("Hi"), key=""
+    )
+    assert gw.requests == [] and "API key" in text
