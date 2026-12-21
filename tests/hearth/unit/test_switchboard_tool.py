@@ -321,17 +321,13 @@ def test_public_methods_are_exactly_the_documented_tools():
         and inspect.iscoroutinefunction(getattr(module.Tools, n))
     )
     assert public == [
-        "clean_audio",
         "clone_voice",
         "generate_speech",
         "list_creative_models",
         "list_models",
         "list_voices",
-        "separate_sound",
-        "transcribe_audio",
         "turn_off_model",
         "turn_on_model",
-        "who_spoke_when",
     ]
 
 

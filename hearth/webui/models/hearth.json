@@ -30,7 +30,8 @@
     },
     "toolIds": [
       "hearth_switchboard",
-      "hearth_conversation"
+      "hearth_conversation",
+      "hearth_recordings"
     ],
     "suggestion_prompts": [
       {

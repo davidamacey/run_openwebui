@@ -218,7 +218,7 @@ models:
 
   # Speech: one entry per OpenSpeakers model (ids, licences, VRAM and languages from OpenSpeakers configs/models.yaml). OpenSpeakers does its own
   # loading; Hearth aggregates its status feed (status_url, matched by model id) and passes through its live voice list (voices_url,
-  # which includes cloned voices). A model it reports that is not listed here still appears in the feed.
+  # which includes cloned voices). A model it reports that is not listed here still appears in the feed, as not available (it has no placement).
   kokoro:
     name: Kokoro 82M (OpenSpeakers)
     kind: speech
@@ -313,7 +313,8 @@ models:
       home: {gpu: 1, vram_mb: 8192}
 
   # Speech to text (OpenAI POST /v1/audio/transcriptions). OpenSpeakers' own ASR uses faster-whisper for reference audio; the base_url
-  # points at the service that will serve the endpoint (a different service is a one-line change here).
+  # points at the service that will serve the endpoint (a different service is a one-line change here). OpenSpeakers' status feed lists only
+  # its voice models, so this entry has no status_url and is judged by health_url.
   whisper-1:
     name: Whisper (speech to text)
     kind: transcription
@@ -326,7 +327,6 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
-    status_url: http://open_speakers-backend:8080/v1/status
     measured: false
     expected_load_s: null
     placement:
