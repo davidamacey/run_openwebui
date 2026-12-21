@@ -299,11 +299,52 @@ STATIC = {
     "docling": "http://docling:5001/health",
 }
 SPEAK = "http://open_speakers-backend:8080"
+AUDIO = "http://openaudio-api:8080"
+AUDIO_FEED = {
+    "updated_at": 1,
+    "pools": [],
+    "models": [
+        {
+            "id": "Ceva-IP/DPDFNet:dpdfnet2_48khz_hr",
+            "name": "DPDFNet:dpdfnet2_48khz_hr",
+            "kind": "audio-processing",
+            "state": "ready",
+            "gpu": None,
+            "vram_mb": 0,
+            "expected_load_s": 0.5,
+            "busy": False,
+            "available": True,
+            "reason": None,
+            "source": "openaudio",
+            "capabilities": ["denoise", "speech-enhancement"],
+            "best_for": "Washing background noise out of speech.",
+        },
+        {
+            "id": "facebook/sam-audio-small",
+            "name": "sam-audio-small",
+            "kind": "audio-processing",
+            "state": "stopped",
+            "gpu": 0,
+            "vram_mb": 3584,
+            "expected_load_s": 40.0,
+            "busy": True,
+            "available": True,
+            "reason": None,
+            "source": "openaudio",
+            "capabilities": ["separation"],
+            "best_for": "Pulling one sound out of a mix.",
+        },
+    ],
+}
 
 
-def _mock_static(docling: int = 200):
+def _mock_static(docling: int = 200, audio_feed=AUDIO_FEED):
     respx.get(STATIC["glimmer"]).respond(200)
     respx.get(STATIC["docling"]).respond(docling)
+    if audio_feed is None:
+        respx.get(f"{AUDIO}/v1/status").mock(side_effect=httpx.ConnectError("down"))
+    else:
+        respx.get(f"{AUDIO}/v1/status").respond(json=audio_feed)
 
 
 @respx.mock
@@ -525,3 +566,37 @@ def test_service_token_is_sent_to_the_speech_service_only(stack):
         swap.calls.last.request.headers["authorization"]
         == f"Bearer {AUTH['Authorization'].split()[1]}"
     )
+
+
+@respx.mock
+def test_openaudio_is_listed_as_a_service_and_its_models_come_from_its_feed(stack):
+    respx.get(f"{SWAP}/running").respond(json={"running": []})
+    _mock_static()
+    respx.get(f"{SPEAK}/v1/status").respond(json={"models": []})
+    with TestClient(create_app(stack)) as client:
+        models = {
+            m["id"]: m
+            for m in client.get("/v1/hearth/status", headers=AUTH).json()["models"]
+        }
+    service = models["openaudio"]
+    assert service["kind"] == "audio-processing" and service["state"] == "ready"
+    assert service["gpu"] is None and service["vram_mb"] == 0
+    assert service["busy"] is True and service["available"] is True
+    assert "denoise" in service["capabilities"]
+    noise = models["Ceva-IP/DPDFNet:dpdfnet2_48khz_hr"]
+    assert noise["kind"] == "audio-processing" and noise["state"] == "ready"
+    assert noise["capabilities"] == ["denoise", "speech-enhancement"]
+    assert models["facebook/sam-audio-small"]["state"] == "stopped"
+
+
+@respx.mock
+def test_openaudio_down_is_an_error_entry(stack):
+    respx.get(f"{SWAP}/running").respond(json={"running": []})
+    _mock_static(audio_feed=None)
+    respx.get(f"{SPEAK}/v1/status").respond(json={"models": []})
+    with TestClient(create_app(stack)) as client:
+        models = {
+            m["id"]: m
+            for m in client.get("/v1/hearth/status", headers=AUTH).json()["models"]
+        }
+    assert models["openaudio"]["state"] == "error"

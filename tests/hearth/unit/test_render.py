@@ -247,3 +247,12 @@ def test_audio_sections_are_null_where_no_gpu_holds_them(registry):
     avail = availability(registry, "one-card", {"HEARTH_MODELS_ROOT": "/nonexistent"})
     body = webui_connections(registry, "one-card", avail)
     assert body["speech"] is None and body["transcription"] is None
+
+
+def test_models_table_shows_openaudio_without_a_gpu_of_ours(registry):
+    row = next(
+        line
+        for line in models_table(registry).splitlines()
+        if line.startswith("| `openaudio`")
+    )
+    assert "audio-processing" in row and row.count("no GPU of ours") == 3
