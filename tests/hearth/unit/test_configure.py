@@ -251,3 +251,19 @@ def test_tool_is_created_then_updated_with_valves(tmp_path):
         ("POST", "/api/v1/tools/id/t1/valves/update"),
     ]
     assert calls[2][2] == {"api_key": "sk-secret-123"}
+
+
+def test_test_user_is_created_once_as_a_plain_user(tmp_path):
+    client, calls = make_client({("POST", "/api/v1/auths/add"): {"id": "u1"}})
+    target = tmp_path / "test_user.env"
+
+    hc.ensure_test_user(client, target)
+    hc.ensure_test_user(client, target)
+
+    assert len(calls) == 1
+    method, path, body = calls[0]
+    assert (method, path, body["role"]) == ("POST", "/api/v1/auths/add", "user")
+    saved = dict(line.split("=", 1) for line in target.read_text().splitlines())
+    assert saved["HEARTH_TEST_EMAIL"] == body["email"]
+    assert saved["HEARTH_TEST_PASSWORD"] == body["password"]
+    assert oct(target.stat().st_mode & 0o777) == "0o600"

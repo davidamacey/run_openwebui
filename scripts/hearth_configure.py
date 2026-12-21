@@ -28,6 +28,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import sys
 import urllib.error
 import urllib.parse
@@ -308,6 +309,28 @@ class Applier:
             self._write(f"model {body['id']}", route, body)
 
 
+def ensure_test_user(client: Client, target: Path) -> None:
+    """Create a plain (non-admin) account for the family test unless `target` already holds one.
+
+    The login goes to `target` (mode 600, kept out of git) so the admin password never leaves .env.
+    """
+    if target.exists():
+        log.info("test user: %s already exists", target)
+        return
+    email = "family-test@hearth.invalid"  # public-scan: ok (placeholder, not a mailbox)
+    password = secrets.token_urlsafe(18)
+    client.call(
+        "POST",
+        "/api/v1/auths/add",
+        {"name": "Family test", "email": email, "password": password, "role": "user"},
+    )
+    target.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w") as handle:
+        handle.write(f"HEARTH_TEST_EMAIL={email}\nHEARTH_TEST_PASSWORD={password}\n")
+    log.info("test user: created, login saved to %s", target)
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
@@ -320,6 +343,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="append",
         choices=STEPS,
         help="run only this step (repeatable); default all",
+    )
+    parser.add_argument(
+        "--test-user",
+        type=Path,
+        metavar="FILE",
+        help="also create a non-admin test account and save its login to FILE (mode 600)",
     )
     parser.add_argument(
         "--root",
@@ -353,6 +382,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         client.sign_in(env["WEBUI_ADMIN_EMAIL"], env["WEBUI_ADMIN_PASSWORD"])
         run(Applier(client, args.root, env, args.dry_run), args.only or list(STEPS))
+        if args.test_user and not args.dry_run:
+            ensure_test_user(client, args.test_user)
     except ConfigureError as error:
         log.error("failed: %s", error)
         return 1
