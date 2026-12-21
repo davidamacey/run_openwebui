@@ -11,7 +11,7 @@
 # All checksums of the folder go to $NAS/<dest>/<revision>.sha256.
 # hf leaves a small .cache/ metadata folder inside each revision folder; it is excluded from checksums.
 #
-# Env: NAS (default /mnt/nas/ai/models), HF (hf binary, default found on PATH).
+# Env: NAS (default /mnt/nas/ai/models), HF (hf binary, default found on PATH). Gated repos need `hf auth login` first.
 set -euo pipefail
 
 manifest="${1:?usage: archive_models.sh <manifest>}"
@@ -29,7 +29,9 @@ while IFS='|' read -r name repo rev dest files; do
   dst="$NAS/$dest/$rev"
   mkdir -p "$dst"
 
-  tree="$(curl -sf --max-time 60 "https://huggingface.co/api/models/$repo/tree/$rev?recursive=true")" ||
+  # The listing goes through huggingface_hub so the saved login is used: gated repos hide the checksums from anonymous callers.
+  tree="$(/usr/bin/python3 -B "$(dirname "$0")/hf_tree.py" "$repo" "$rev" 2>/dev/null)" ||
+    tree="$(curl -sf --max-time 60 "https://huggingface.co/api/models/$repo/tree/$rev?recursive=true")" ||
     { echo "cannot list $repo @ $rev" >&2; exit 1; }
   patterns=()
   [[ -n "$files" ]] && IFS=',' read -r -a patterns <<<"$files"
