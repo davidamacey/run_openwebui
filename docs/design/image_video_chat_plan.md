@@ -23,6 +23,14 @@ Findings that shape the design (read from Open WebUI v0.14.3 source, `/mnt/nvm/r
 - Open WebUI has no gallery of generated media (the one old issue, #2935, was about a proxy problem). So the gallery is new work: first as a separate small app that reads Open WebUI's data through its API; only if that cannot show the chat metadata do we patch our clone of Open WebUI, and a patch that works here can later be offered upstream as a PR (decision after it works).
 - Home use: the FLUX.2 weights are non-commercial, the FLUX.3 klein and LTX-2.x licences allow home use; nothing from this stack is published or sold.
 
+## The gallery as an Open WebUI feature (our clone, their patterns)
+
+Clone: `/mnt/nvm/repos/open-webui`, branch `feat/media-gallery`, started from the release we run (v0.14.3). It is built and run from source in our compose (`hearth-webui` image), so it works here first.
+How Open WebUI already stores generated media (v0.14.3): `routers/images.py upload_image()` saves each image or video through the normal file upload (`File` table: `meta` JSON, `path`, `created_at`) and links it to the chat message with `Chats.insert_chat_files`. So the data exists; what is missing is a place to browse it and the generation details (prompt, model, size, seconds) in `meta`.
+Planned change, following the existing layout: backend `routers/` gets a small media listing endpoint (the user's own generated images and videos, filters for kind, model, date, text; paging like the other list endpoints); the generation code adds prompt, model, size and duration to the file `meta`; the frontend gets a **Library > Media** tab next to Notes, Artifacts and Canvases (`src/routes/(app)/library`, `src/lib/components/library`, `src/lib/apis`), with a grid, a detail view (prompt, settings, the chat it came from, "make it again with another model") and the existing i18n strings pattern.
+
+Contributing upstream (their rules, from `.github/pull_request_template.md` in the clone): no code PR unless a maintainer asked for it; the way in is an Issue or a Discussion proposal first; PRs target `dev`, one logical unit, `feat:` title prefix, UI changes need screenshots or a recording, no new tests unless a maintainer asks; the Contributor License Agreement grants Open WebUI Inc. a perpetual licence to the contribution, and the project licence keeps its branding rule. So: build and test it here, fork `open-webui/open-webui` into the owner's GitHub account when ready (not before), rebase the branch onto `dev`, post a Discussion with screenshots, and open the PR only if a maintainer asks.
+
 ## Goal
 
 From a fresh machine with Docker and an NVIDIA GPU: `scripts/stack.sh <layers> up -d ...` gives Open WebUI with
