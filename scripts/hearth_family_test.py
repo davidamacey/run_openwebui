@@ -33,8 +33,21 @@ FILE_IMG = "img[src*='/api/v1/files/']"
 
 
 def send(page: Page, prompt: str) -> None:
-    page.fill("#chat-input", prompt)
-    page.click("#send-message-button")
+    """Type and send like a person, and fail at once if the message never left the composer."""
+    # The composer accepts text before the model list has loaded, and a send made then is lost.
+    page.wait_for_timeout(3000)
+    page.click("#chat-input")
+    page.keyboard.type(prompt)
+    page.wait_for_timeout(800)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(1500)
+    if page.locator("#send-message-button").count():
+        page.click("#send-message-button")
+    page.wait_for_function(
+        "prompt => !document.querySelector('#chat-input').innerText.includes(prompt)",
+        arg=prompt,
+        timeout=15000,
+    )
 
 
 def main() -> int:
