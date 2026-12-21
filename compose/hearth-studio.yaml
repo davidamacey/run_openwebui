@@ -1,0 +1,65 @@
+# Hearth studio layer: llama-swap (starts image and video models on demand) and the gateway (video jobs, status feed).
+# Used by scripts/hearth.sh; the base file supplies the oi_net network.
+#   docker compose -f docker-compose.yaml -f compose/hearth-studio.yaml config -q
+# Build the images first: scripts/hearth.sh build
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "3"
+
+services:
+  hearth-swap:
+    image: hearth-swap:v285
+    build:
+      context: ./hearth/swap
+    pull_policy: never
+    container_name: hearth-swap
+    restart: unless-stopped
+    # llama-swap runs `docker run` for each model through the host socket (root-equivalent on the host; accepted, contract section 8).
+    group_add:
+      - "${DOCKER_GID:?set DOCKER_GID to the host docker group id: getent group docker | cut -d: -f3}"
+    environment:
+      TZ: America/New_York
+      HEARTH_API_KEY: ${HEARTH_API_KEY:?set HEARTH_API_KEY in .env}
+      HEARTH_CACHE_ROOT: ${HEARTH_CACHE_ROOT:-${HEARTH_DATA:-/mnt/nas/apps/hearth}/cache}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # The directory, not one file: an atomic rewrite leaves a single-file mount on the old inode and -watch-config never sees it.
+      - ./hearth/generated:/etc/hearth:ro
+    ports:
+      - 127.0.0.1:8031:8080
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    logging: *logging
+    networks:
+      - oi_net
+
+  hearth-gateway:
+    image: hearth-gateway:0.1.0
+    build:
+      context: ./hearth/gateway
+    pull_policy: never
+    container_name: hearth-gateway
+    restart: unless-stopped
+    # Same owner as the data directory that scripts/hearth.sh creates.
+    user: "${HEARTH_UID:-1000}:${HEARTH_GID:-1000}"
+    environment:
+      TZ: America/New_York
+      HEARTH_API_KEY: ${HEARTH_API_KEY:?set HEARTH_API_KEY in .env}
+      HEARTH_PROFILE: ${HEARTH_PROFILE:-one-card}
+    volumes:
+      - ./hearth/registry.yaml:/etc/hearth/registry.yaml:ro
+      - ./hearth/registry.schema.json:/etc/hearth/registry.schema.json:ro
+      - ./hearth/generated:/etc/hearth/generated:ro
+      - ${HEARTH_DATA:-/mnt/nas/apps/hearth}/gateway:/data
+    ports:
+      - 127.0.0.1:8032:8000
+    depends_on:
+      hearth-swap:
+        condition: service_healthy
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    logging: *logging
+    networks:
+      - oi_net
