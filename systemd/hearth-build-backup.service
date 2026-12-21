@@ -1,0 +1,9 @@
+# Nightly bundles of the Hearth Build projects (docs/HEARTH_BUILD.md). A user unit: no root.
+[Unit]
+Description=Back up the Hearth Build projects as git bundles
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/mnt/nvm/repos/run_openwebui/scripts/hearth_build_backup.sh
