@@ -11,6 +11,16 @@ From a fresh machine with Docker and an NVIDIA GPU: `scripts/stack.sh <layers> u
 3. **video generation** from LTX, started as its own container,
 and the README / `docs/MODEL_GUIDE.md` explain each of the three setups plus the offline coding agent. No ComfyUI or AUTOMATIC1111 *interface* is needed by users.
 
+## Principle: prompt in, finished result out (owner decision 2026-12-20)
+
+Nobody should have to open a node editor or tune sliders. The owner types a request in chat and gets the image or video; the settings are decided for them.
+How, in order of preference:
+1. **Distilled models with fixed presets.** Use the distilled FLUX.3 Image Klein and the distilled LTX-2.5: few steps and fixed guidance are part of the model, so the only real choices left are aspect ratio, length and seed.
+   The presets live in the Open WebUI connection (Image Size, Steps, Additional Parameters; Video Size, Video Length, Additional Parameters) and in the compose layer, written down in the docs. If a ComfyUI workflow is needed it is a one-time file in this repo, never opened by a user.
+2. **The chat model chooses.** Glimmer writes the detailed prompt (Open WebUI's native `generate_image` / video tools, or Legacy mode's prompt-rewrite step) and can ask for several images or pass a source image. A short system prompt in the chat-model preset tells it the house style, default aspect ratios and clip lengths. Which arguments the built-in tools accept (size, count, length) is **unverified** and is checked in step 5.
+3. **A small custom "Studio" page, only if Open WebUI is not enough.** One prompt box, three optional toggles (aspect, length, quality), progress, a gallery of past results. It would be SvelteKit + FastAPI like our other apps and would call the same image and video servers, so nothing is lost by starting with Open WebUI alone.
+   It is also a good job for the local coding agent bake-off winner.
+
 ## Findings (sources in the final answer of 2026-12-20; check the licence files before relying on any of them)
 
 **Open WebUI** (latest release v0.14.3, 2026-12-18; our compose follows `main`, so pin it):
