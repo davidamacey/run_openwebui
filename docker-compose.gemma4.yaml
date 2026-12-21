@@ -2,9 +2,10 @@
 #   scripts/stack.sh gemma4 up -d vllm-gemma4-31b-qat open-webui      (or vllm-gemma4-12b-qat)
 # bfloat16 is forced: Gemma 4 vision outputs only <pad> tokens in float16 (vLLM issue #40290).
 # Flags from https://recipes.vllm.ai/google/gemma-4-31B-it.md, including its tool chat template: without it an agent never saw its tool results and repeated one call forever. Both use GPU 0; only one runs at a time.
-# Defaults are for coding agents: long context (an agent's system prompt and tools are about 19k tokens before any work), 4 parallel sequences (one agent is one stream;
-# fewer slots leaves more memory for context) and 16k prefill chunks. The model tests ran at 32768 context and 16 sequences: set VLLM_GEMMA4_31B_QAT_MAX_LEN=32768 and
-# VLLM_GEMMA4_31B_QAT_MAX_SEQS=16 to reproduce them. Gemma 31B holds about 103k KV tokens in one A6000, so 98304 is its ceiling.
+# One request on one A6000 can use only about 24-32k tokens at BF16 KV (the "103k KV tokens" figure is the shared pool, not one request; fp8 KV is refused on Ampere).
+# An agent's system prompt and tools are about 19k tokens, so the 31B is cramped for OpenCode on one card; the 12B has room (131072).
+# 31B defaults (measured: 23.6 GiB KV, 47,949-token pool at 0.95 / 1 sequence / 8k prefill chunks): 47104 context for one agent stream. The model tests used 32768 context, 0.92 and 16 sequences
+# (set VLLM_GEMMA4_31B_QAT_MAX_LEN=32768 VLLM_GEMMA4_31B_QAT_GPU_UTIL=0.92 VLLM_GEMMA4_31B_QAT_MAX_SEQS=16 to reproduce). The 12B defaults to 4 sequences and 16k chunks.
 services:
   vllm-gemma4-31b-qat:
     image: ${VLLM_GEMMA4_31B_QAT_IMAGE:-vllm/vllm-openai:muse-glimmer-15-x86_64-cu130}
@@ -29,10 +30,10 @@ services:
       /models/31b-it-qat-w4a16-ct/52f3f65bc7a02d555763bc923bd1d9094898219d
       --served-model-name gemma4-31b-qat
       --tensor-parallel-size 1
-      --max-model-len ${VLLM_GEMMA4_31B_QAT_MAX_LEN:-98304}
-      --gpu-memory-utilization ${VLLM_GEMMA4_31B_QAT_GPU_UTIL:-0.92}
-      --max-num-seqs ${VLLM_GEMMA4_31B_QAT_MAX_SEQS:-4}
-      --max-num-batched-tokens ${VLLM_GEMMA4_31B_QAT_BATCHED:-16384}
+      --max-model-len ${VLLM_GEMMA4_31B_QAT_MAX_LEN:-47104}
+      --gpu-memory-utilization ${VLLM_GEMMA4_31B_QAT_GPU_UTIL:-0.95}
+      --max-num-seqs ${VLLM_GEMMA4_31B_QAT_MAX_SEQS:-1}
+      --max-num-batched-tokens ${VLLM_GEMMA4_31B_QAT_BATCHED:-8192}
       --dtype bfloat16
       --enable-auto-tool-choice
       --tool-call-parser gemma4

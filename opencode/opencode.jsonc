@@ -104,7 +104,7 @@
         }
       }
     },
-    // Gemma 4 QAT W4A16, one A6000 each (vLLM, ports 8020 and 8021; 98304 and 131072 context). `limit.context` MUST equal the server's max-model-len: OpenCode's own prompt is ~19k tokens,
+    // Gemma 4 QAT W4A16, one A6000 each (vLLM, ports 8020 and 8021; 47104 and 131072 context). `limit.context` MUST equal the server's max-model-len: OpenCode's own prompt is ~19k tokens,
     // so a 32768 limit made it compact the conversation on every step (the Gemma loop, suspected). Community reports malformed tool calls over long contexts.
     "gemma4-31b": {
       "name": "Gemma 4 31B QAT (vLLM, GPU 0)",
@@ -116,7 +116,7 @@
         "gemma4-31b-qat": {
           "name": "Gemma 4 31B QAT",
           "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
-          "limit": { "context": 98304, "output": 16384 }
+          "limit": { "context": 47104, "output": 8192 }
         }
       }
     },
