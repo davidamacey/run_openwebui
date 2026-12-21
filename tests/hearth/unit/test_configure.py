@@ -130,22 +130,33 @@ def test_permissions_switch_image_and_video_on_and_keep_the_rest():
     assert {"image_generation", "video_generation"} <= allowed
 
 
-def test_speech_payload_sets_the_openai_engine():
+def test_speech_payload_sets_both_engines_from_the_rendered_sections():
+    """The keys are the renderer's (`default_model`), not ones this script invents."""
     current = {
         "tts": {"ENGINE": "", "VOICE": "alloy", "SPLIT_ON": "punctuation"},
-        "stt": {"ENGINE": ""},
+        "stt": {"ENGINE": "", "WHISPER_MODEL": "base"},
     }
-    out = hc.speech_payload(
-        current, {"url": "http://hearth-swap:8080/v1/", "key": "k", "model": "tts-x"}
-    )
-    assert out["tts"]["ENGINE"] == "openai"
-    assert out["tts"]["OPENAI_API_BASE_URL"] == "http://hearth-swap:8080/v1"
-    assert out["tts"]["MODEL"] == "tts-x"
+    speech = {"url": "http://speakers:8080/v1/", "key": "k", "default_model": "tts-x"}
+    heard = {"url": "http://speakers:8080/v1", "key": "k", "default_model": "stt-x"}
+
+    out = hc.speech_payload(current, speech, heard)
+
+    assert (out["tts"]["ENGINE"], out["tts"]["MODEL"]) == ("openai", "tts-x")
+    assert out["tts"]["OPENAI_API_BASE_URL"] == "http://speakers:8080/v1"
     assert out["tts"]["VOICE"] == "alloy"
-    assert out["stt"] == {"ENGINE": ""}
+    assert (out["stt"]["ENGINE"], out["stt"]["MODEL"]) == ("openai", "stt-x")
+    assert out["stt"]["OPENAI_API_BASE_URL"] == "http://speakers:8080/v1"
+    assert out["stt"]["WHISPER_MODEL"] == "base"
     assert set(out["tts"]) - {"ENGINE", "VOICE", "SPLIT_ON"} <= clone_fields(
         "routers/audio/__init__.py", "TTSConfigForm"
     )
+    assert set(out["stt"]) <= clone_fields("routers/audio/__init__.py", "STTConfigForm")
+
+
+def test_speech_payload_leaves_the_microphone_alone_without_transcription():
+    current = {"tts": {}, "stt": {"ENGINE": ""}}
+    speech = {"url": "http://speakers:8080/v1", "default_model": "tts-x"}
+    assert hc.speech_payload(current, speech, None)["stt"] == {"ENGINE": ""}
 
 
 def test_tool_form_has_public_read_grant_and_toolform_fields():

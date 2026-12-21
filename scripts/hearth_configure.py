@@ -119,19 +119,23 @@ def permissions_payload(current: dict) -> dict:
     return body
 
 
-def speech_payload(current: dict, speech: dict) -> dict:
-    """Audio config body (TTSConfigForm): read aloud through the speech entry's OpenAI API."""
+def speech_payload(
+    current: dict, speech: dict | None, transcription: dict | None
+) -> dict:
+    """Audio config body (TTSConfigForm, STTConfigForm): read aloud and the microphone through the entries' OpenAI APIs."""
     body = json.loads(json.dumps(current))
-    tts = body.setdefault("tts", {})
-    tts.update(
-        {
-            "ENGINE": "openai",
-            "OPENAI_API_BASE_URL": speech["url"].rstrip("/"),
-            "OPENAI_API_KEY": speech.get("key", ""),
-            "MODEL": speech["model"],
-            "VOICE": speech.get("voice", tts.get("VOICE", "")),
-        }
-    )
+    for side, wanted in (("tts", speech), ("stt", transcription)):
+        settings = body.setdefault(side, {})
+        if wanted is None:
+            continue
+        settings.update(
+            {
+                "ENGINE": "openai",
+                "OPENAI_API_BASE_URL": wanted["url"].rstrip("/"),
+                "OPENAI_API_KEY": wanted.get("key", ""),
+                "MODEL": wanted["default_model"],
+            }
+        )
     return body
 
 
@@ -256,12 +260,15 @@ class Applier:
         )
 
     def speech(self) -> None:
-        wanted = self._generated("speech")
-        if wanted is None:
+        speech = self._generated("speech")
+        transcription = self._generated("transcription")
+        if speech is None and transcription is None:
             return
         current = self.client.call("GET", "/api/v1/audio/config") or {}
         self._write(
-            "speech", "/api/v1/audio/config/update", speech_payload(current, wanted)
+            "speech",
+            "/api/v1/audio/config/update",
+            speech_payload(current, speech, transcription),
         )
 
     def permissions(self) -> None:
