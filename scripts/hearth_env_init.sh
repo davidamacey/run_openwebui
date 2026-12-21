@@ -14,13 +14,19 @@ email="${2:-admin@hearth.local}" # public-scan: ok (a placeholder, not a real ad
 touch .env
 chmod 600 .env
 
-have() { grep -q "^$1=" .env; }
+# A key counts as set only when it has a value: `KEY=` (empty) is filled in place, a missing key is appended.
+has_value() { grep -q "^$1=." .env; }
+is_empty() { grep -q "^$1=$" .env; }
 add() {
-    if have "$1"; then
+    if has_value "$1"; then
         return 0
     fi
-    printf '%s=%s\n' "$1" "$2" >> .env
-    echo "added $1"
+    if is_empty "$1"; then
+        sed -i "s|^$1=\$|$1=$2|" .env
+    else
+        printf '%s=%s\n' "$1" "$2" >> .env
+    fi
+    echo "set $1"
 }
 
 add WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
