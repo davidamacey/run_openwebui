@@ -1,0 +1,26 @@
+#!/bin/bash
+# The fresh-clone gate: clone the committed state of a project, set it up and run its checks there.
+#
+#   hearth-check [project-dir]      # default: the project you are in
+#
+# A project is done only when this passes: it proves the commit, not the working folder.
+set -euo pipefail
+
+die() {
+    echo "hearth-check: $*" >&2
+    exit 1
+}
+
+repo="$(git -C "${1:-.}" rev-parse --show-toplevel)" || die "not a git project"
+[[ -z "$(git -C "$repo" status --porcelain)" ]] || die "$repo has uncommitted or untracked files: commit them first"
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/hearth-check.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+git clone -q "$repo" "$work/clone"
+cd "$work/clone"
+[[ -f scripts/check.sh ]] || die "the project has no scripts/check.sh"
+if [[ -f scripts/setup.sh ]]; then
+    bash scripts/setup.sh
+fi
+bash scripts/check.sh
+echo "hearth-check: passed on a fresh clone of $(git rev-parse --short HEAD)"

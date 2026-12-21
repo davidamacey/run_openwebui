@@ -1,0 +1,28 @@
+# __NAME__
+
+Started __DATE__ from this idea:
+
+__IDEA__
+
+## For any agent working here
+
+Read this file, `docs/PLAN.md`, `docs/PROGRESS.md` and `git log` before changing anything.
+
+- Set up: `bash scripts/setup.sh`
+- Test and check: `bash scripts/check.sh` (the project is done only when it passes on a fresh clone of the commit)
+- Run: `bash scripts/run.sh`
+
+## Stack and layout
+
+Fill this in with the plan: languages, frameworks, folders, ports.
+
+## Rules
+
+- Plan in `docs/PLAN.md` before writing code. Keep `docs/PROGRESS.md` true, including what does not work.
+- Official documentation and maintained libraries before hand-rolled code; name the page you relied on.
+- Small conventional commits (`type(scope): summary`) with the hooks on. Never `--no-verify`, never squash.
+- Changes go on `change/<yyyymmdd>-<topic>` and are merged into `main` with `git merge --no-ff`.
+- Tests that would fail if the code were wrong. Never weaken a test or a check to get green.
+- No secrets in the repo. Do not push: the owner decides where this goes.
+- When the first code in a new language lands, write the matching hooks: remove `.pre-commit-config.yaml` and run the
+  `repo-bootstrap` skill again (in the Hearth Build sandbox the kit is `/opt/std`).
