@@ -2,9 +2,10 @@
 """Apply the Hearth settings that Open WebUI keeps in its database, through its admin API.
 
 Image and video connections, speech (read aloud), default permissions, workspace tools (with
-their valves) and model presets have no env form in Open WebUI v0.14.3, so this script signs in
-as the admin and sets them. It is idempotent: run it again after any change. Standard library
-only, so it runs with ``python3 -I scripts/hearth_configure.py`` anywhere.
+their valves), model presets and the Hearth Build machine have no env form in Open WebUI v0.14.3
+(or are read on the first boot only), so this script signs in as the admin and sets them. It is
+idempotent: run it again after any change. Standard library only, so it runs with
+``python3 -I scripts/hearth_configure.py`` anywhere.
 
 Input files (a missing one is reported and skipped):
   hearth/generated/webui-connections.json   {"images": <ImagesConfig>, "videos": <VideosConfig>,
@@ -12,13 +13,15 @@ Input files (a missing one is reported and skipped):
   hearth/webui/tools/<id>.py                a tool; <id>.valves.json holds its valves
   hearth/webui/models/<id>.json             a model preset (the ModelForm body)
 
-Environment: HEARTH_PUBLIC_URL, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD, HEARTH_API_KEY.
+Environment: HEARTH_PUBLIC_URL, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD, HEARTH_API_KEY, and
+HEARTH_BUILD_KEY for the build machine (without it that step is skipped).
 Secrets are never printed; --dry-run shows them as ***.
 
 Endpoints (Open WebUI v0.14.3, backend/open_webui/routers): auths.py /signin, images.py
 /config and /config/update, videos.py /config and /config/update, audio/__init__.py /config
 and /config/update, users.py /default/permissions, tools.py /create, /id/{id},
-/id/{id}/update, /id/{id}/valves/update, models.py /create, /model, /model/update.
+/id/{id}/update, /id/{id}/valves/update, models.py /create, /model, /model/update,
+configs.py /machines and /machines/verify, chats.py /config.
 """
 
 from __future__ import annotations
@@ -42,10 +45,12 @@ log = logging.getLogger("hearth_configure")
 ROOT = Path(__file__).resolve().parent.parent
 TIMEOUT_S = 30
 OWN_PREFIX = "hearth-"
-STEPS = ("images", "videos", "speech", "permissions", "tools", "models")
+STEPS = ("images", "videos", "speech", "permissions", "tools", "models", "machine")
+# compose/hearth-build.yaml: the sandbox's name on the network Open WebUI shares with it
+MACHINE_URL = "http://hearth-build:8000"
 PUBLIC_READ = {"principal_type": "user", "principal_id": "*", "permission": "read"}
 PLACEHOLDER = re.compile(r"\$\{([A-Z0-9_]+)\}")
-SECRET_ENV = ("HEARTH_API_KEY", "WEBUI_ADMIN_PASSWORD")
+SECRET_ENV = ("HEARTH_API_KEY", "WEBUI_ADMIN_PASSWORD", "HEARTH_BUILD_KEY")
 OPTIONAL_ENV = (
     "OPENSPEAKERS_API_TOKEN",
 )  # OpenSpeakers needs no token on the Hearth network
@@ -82,7 +87,7 @@ def merge_connections(existing: list[dict], ours: list[dict]) -> list[dict]:
 
 
 def mask(value: Any, secrets: list[str]) -> Any:
-    """Copy of a JSON value with secret values and every non-empty 'key' field shown as ***."""
+    """Copy of a JSON value with secret values and every non-empty 'key' or '..._API_KEY' field shown as ***."""
     if isinstance(value, str):
         for secret in secrets:
             if secret:
@@ -93,7 +98,7 @@ def mask(value: Any, secrets: list[str]) -> Any:
     if isinstance(value, dict):
         return {
             k: "***"
-            if k in ("key", "OPENAI_API_KEY") and isinstance(v, str) and v
+            if (k == "key" or k.endswith("API_KEY")) and isinstance(v, str) and v
             else mask(v, secrets)
             for k, v in value.items()
         }
@@ -108,6 +113,22 @@ def connections_payload(kind: str, current: dict, generated: dict) -> dict:
         current.get(field) or [], generated.get(field) or []
     )
     return body
+
+
+def machine_connection(key: str) -> dict:
+    """The build sandbox as an Open WebUI machine: no access grants (admins only) and no tunnel back into Open WebUI,
+    so the agent gets none of the chat's tools, connectors or files (MachineConnection, routers/configs.py)."""
+    return {
+        "id": "hearth-build",
+        "name": "Hearth Build",
+        "url": MACHINE_URL,
+        "path": "/openapi.json",
+        "key": key,
+        "auth_type": "bearer",
+        "enabled": True,
+        "server_type": "terminal",
+        "config": {"access_grants": [], "open_webui_access": False},
+    }
 
 
 def permissions_payload(current: dict) -> dict:
@@ -278,6 +299,42 @@ class Applier:
             "/api/v1/users/default/permissions",
             permissions_payload(current),
         )
+
+    def machine(self) -> None:
+        key = self.env.get("HEARTH_BUILD_KEY")
+        if not key:
+            log.warning("build machine skipped: HEARTH_BUILD_KEY is not set")
+            return
+        current = self.client.call("GET", "/api/v1/configs/machines") or {}
+        connection = machine_connection(key)
+        self._write(
+            "build machine",
+            "/api/v1/configs/machines",
+            {
+                "MACHINE_CONNECTIONS": merge_connections(
+                    current.get("MACHINE_CONNECTIONS") or [], [connection]
+                )
+            },
+        )
+        # Lets a chat ask before an agent runs a command outside its allow list (the chat's "Ask" mode).
+        chat = self.client.call("GET", "/api/v1/chats/config") or {}
+        self._write(
+            "tool permissions",
+            "/api/v1/chats/config",
+            {**chat, "ENABLE_TOOL_PERMISSIONS": True},
+        )
+        if not self.dry_run:
+            self._verify_machine(connection)
+
+    def _verify_machine(self, connection: dict) -> None:
+        try:
+            self.client.call("POST", "/api/v1/configs/machines/verify", connection)
+        except ConfigureError as error:
+            log.warning(
+                "saved, but the build sandbox is not reachable yet (%s); start it with "
+                "scripts/hearth.sh build-sandbox up",
+                error,
+            )
 
     def tools(self) -> None:
         folder = self.root / "hearth/webui/tools"
