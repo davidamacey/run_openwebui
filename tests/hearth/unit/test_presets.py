@@ -88,5 +88,12 @@ def test_no_lan_ip_or_secret_in_presets():
 
 def test_hearth_prompt_covers_model_advice_voices_and_consent():
     system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
-    for word in ("list_models", "list_voices", "clone_voice", "best_for", "own voice"):
+    for word in (
+        "list_models",
+        "list_voices",
+        "clone_voice",
+        "best_for",
+        "own voice",
+        "transcription",
+    ):
         assert word in system

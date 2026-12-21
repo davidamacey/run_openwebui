@@ -5,14 +5,14 @@ version: 0.1.0
 """
 
 import asyncio
-import base64
 import html
 from pathlib import Path
 
 import aiohttp
+from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-CREATIVE_KINDS = ("image", "video", "speech")
+CREATIVE_KINDS = ("image", "video", "speech", "transcription")
 MAX_SPEECH_CHARS = 4000
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 STATE_WORDS = {
@@ -126,10 +126,19 @@ class Tools:
         return f"{target['name']} is being turned off."
 
     async def generate_speech(
-        self, text: str, voice: str = "", model: str = "", __event_emitter__=None
+        self,
+        text: str,
+        voice: str = "",
+        model: str = "",
+        __request__=None,
+        __user__=None,
+        __metadata__=None,
+        __chat_id__=None,
+        __message_id__=None,
+        __event_emitter__=None,
     ):
         """
-        Read text aloud and play it in the chat as spoken audio.
+        Read text aloud: makes an audio file, saves it to the user's media library and plays it in the chat.
         :param text: The words to speak.
         :param voice: Optional voice name or id, including a cloned voice (see list_voices). Leave empty for the default voice.
         :param model: Optional voice model id or name. Leave empty for the default one.
@@ -155,9 +164,22 @@ class Tools:
             await self._status(
                 __event_emitter__, f"Making the voice with {target['name']}.", False
             )
-            audio = await self._speak(
-                target["id"], text, voice or self.valves.default_voice
-            )
+            voice_name = voice or self.valves.default_voice
+            audio, seconds = await self._speak(target["id"], text, voice_name)
+            meta = {
+                "kind": "audio",
+                "model": target["id"],
+                "prompt": text,
+                "voice": voice_name,
+            }
+            if seconds is not None:
+                meta["seconds"] = seconds
+            meta_ids = __metadata__ or {}
+            chat_id = __chat_id__ or meta_ids.get("chat_id")
+            message_id = __message_id__ or meta_ids.get("message_id")
+            if chat_id and message_id:
+                meta.update({"chat_id": chat_id, "message_id": message_id})
+            stored = await self._store(__request__, __user__, audio, meta)
         except _UnknownVoice:
             known = await self._voice_lines()
             return await self._done(
@@ -169,17 +191,42 @@ class Tools:
         await self._status(__event_emitter__, "The audio is ready.", True)
         from fastapi.responses import HTMLResponse
 
-        data = base64.b64encode(audio).decode()
         page = (
-            f'<audio controls style="width:100%" src="data:audio/mpeg;base64,{data}"></audio>'
+            f'<audio controls style="width:100%" src="{html.escape(stored["url"])}"></audio>'
             f'<p style="font-family:system-ui;font-size:0.8em">{html.escape(text[:200])}</p>'
-            "<script>const r=()=>parent.postMessage({type:'iframe:height',height:document.documentElement.scrollHeight},'*');"
+            "<script>const r=()=>parent.postMessage({type:'iframe:height',"
+            "height:document.documentElement.scrollHeight},'*');"
             "addEventListener('load',r);</script>"
         )
         return (
             HTMLResponse(content=page, headers={"Content-Disposition": "inline"}),
-            f"The spoken audio is playing in the chat, made with {target['name']}.",
+            f"The spoken audio is saved as {stored.get('name')} and playing in the chat, made with {target['name']}.",
         )
+
+    async def _store(self, request, user, audio, meta):
+        try:
+            return await self._store_audio(request, user, audio, meta)
+        except (OSError, ValueError, HTTPException):
+            raise _GatewayError(
+                "I made the audio but could not save it. Please try again in a minute."
+            ) from None
+
+    async def _store_audio(self, request, user, audio, metadata):
+        """Save audio through Open WebUI's own upload (the one images and videos use); returns the file dict with its url."""
+        from open_webui.models.users import UserModel
+        from open_webui.routers.images import upload_image
+        from open_webui.utils.chat_id import is_saved_chat_id
+
+        metadata = dict(metadata)
+        if not is_saved_chat_id(metadata.get("chat_id")):
+            metadata.pop("chat_id", None)
+            metadata.pop("message_id", None)
+        fields = UserModel.model_fields
+        person = UserModel(**{k: v for k, v in (user or {}).items() if k in fields})
+        _, file = await upload_image(
+            request, audio, "audio/mpeg", metadata, person, name="speech"
+        )
+        return file
 
     async def _speak(self, model_id, text, voice):
         url = self.valves.speech_url.rstrip("/") + "/v1/audio/speech"
@@ -203,19 +250,27 @@ class Tools:
                         "The voice service could not make the audio right now (it may be busy or off). Please try again in a minute."
                     )
                 audio = await resp.content.read(MAX_AUDIO_BYTES + 1)
+                seconds = self._seconds(resp.headers.get("X-Audio-Seconds"))
         except (TimeoutError, aiohttp.ClientError):
             raise _GatewayError(
                 "The voice service is not answering right now. Please try again in a minute."
             ) from None
         if not audio or len(audio) > MAX_AUDIO_BYTES:
             raise _GatewayError("The voice service returned no usable audio.")
-        return audio
+        return audio, seconds
+
+    @staticmethod
+    def _seconds(value):
+        try:
+            return float(value) if value else None
+        except ValueError:
+            return None
 
     async def list_models(self, kind: str = "", __event_emitter__=None) -> str:
         """
         List every model (chat, image, video, voice, documents) with its status, what it can do, what it is best for and whether it is ready.
         Use this to advise which model fits a task.
-        :param kind: Optional filter: chat, image, video, speech or document. Leave empty for all.
+        :param kind: Optional filter: chat, image, video, speech, transcription or document. Leave empty for all.
         """
         wanted = (kind or "").strip().lower()
         try:

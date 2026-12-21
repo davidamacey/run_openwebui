@@ -143,6 +143,25 @@ class Gateway:
         return str(self.server.make_url("")).rstrip("/")
 
 
+class FakeStore:
+    """Stands in for Open WebUI's upload_image(): records what would be stored."""
+
+    def __init__(self):
+        self.calls = []
+        self.fail = False
+
+    async def __call__(self, request, user, audio, metadata):
+        if self.fail:
+            raise OSError("disk full")
+        self.calls.append({"user": user, "audio": audio, "metadata": metadata})
+        return {
+            "id": "file-1",
+            "url": "/api/v1/files/file-1/content",
+            "name": "speech.mp3",
+            "content_type": "audio/mpeg",
+        }
+
+
 def make_tool(gateway, key=SECRET):
     tool = load_tool_module().Tools()
     tool.valves.gateway_url = gateway.url
@@ -150,6 +169,7 @@ def make_tool(gateway, key=SECRET):
     tool.valves.api_key = key
     tool.valves.timeout_s = 1
     tool.valves.speech_timeout_s = 1
+    tool._store_audio = FakeStore()
     return tool
 
 
@@ -158,7 +178,9 @@ def scenario(routes, call, key=SECRET):
 
     async def go():
         async with Gateway(routes) as gw:
-            return await call(make_tool(gw, key)), gw
+            tool = make_tool(gw, key)
+            gw.store = tool._store_audio
+            return await call(tool), gw
 
     return asyncio.run(go())
 
@@ -329,13 +351,18 @@ def speech_route(seen):
     return handler
 
 
-def test_generate_speech_posts_openai_body_and_returns_playable_audio():
+def test_generate_speech_stores_a_file_and_returns_a_player_with_its_url():
     seen, emitter = [], Emitter()
     routes = {STATUS: (200, FEED), SPEECH: speech_route(seen)}
-    result, _ = scenario(
+    result, gw = scenario(
         routes,
         lambda t: t.generate_speech(
-            "Hello family", voice="af_heart", __event_emitter__=emitter
+            "Hello family",
+            voice="af_heart",
+            __user__={"id": "u1"},
+            __chat_id__="chat-1",
+            __message_id__="msg-1",
+            __event_emitter__=emitter,
         ),
     )
     body, auth = seen[0]
@@ -345,13 +372,60 @@ def test_generate_speech_posts_openai_body_and_returns_playable_audio():
         and body["voice"] == "af_heart"
     )
     assert auth == f"Bearer {SECRET}"
+    (stored,) = gw.store.calls
+    assert stored["audio"] == AUDIO and stored["user"] == {"id": "u1"}
+    assert stored["metadata"] == {
+        "kind": "audio",
+        "model": "kokoro-tts",
+        "prompt": "Hello family",
+        "voice": "af_heart",
+        "chat_id": "chat-1",
+        "message_id": "msg-1",
+    }
     html_response, context = result
     html = html_response.body.decode()
     assert html_response.headers["Content-Disposition"] == "inline"
-    assert "<audio controls" in html and "data:audio/mpeg;base64," in html
-    assert base64.b64encode(AUDIO).decode() in html
+    assert "<audio controls" in html and 'src="/api/v1/files/file-1/content"' in html
+    assert "data:" not in html and base64.b64encode(AUDIO).decode() not in html
     assert SECRET not in html + str(context) + json.dumps(emitter.events)
     emitter.assert_ends_done()
+
+
+def test_generate_speech_takes_chat_ids_from_metadata_and_keeps_seconds_when_known():
+    async def with_seconds(request):
+        return web.Response(
+            body=AUDIO, content_type="audio/mpeg", headers={"X-Audio-Seconds": "3.5"}
+        )
+
+    routes = {STATUS: (200, FEED), SPEECH: with_seconds}
+    _, gw = scenario(
+        routes,
+        lambda t: t.generate_speech(
+            "Hi", __metadata__={"chat_id": "c9", "message_id": "m9"}
+        ),
+    )
+    meta = gw.store.calls[0]["metadata"]
+    assert (
+        meta["chat_id"] == "c9"
+        and meta["message_id"] == "m9"
+        and meta["seconds"] == 3.5
+    )
+
+
+def test_generate_speech_storage_failure_is_a_sentence_not_a_data_uri():
+    seen = []
+    routes = {STATUS: (200, FEED), SPEECH: speech_route(seen)}
+
+    async def run(t):
+        t._store_audio.fail = True
+        return await t.generate_speech("Hi")
+
+    text, _ = scenario(routes, run)
+    assert (
+        isinstance(text, str)
+        and "could not save" in text.lower()
+        and "disk full" not in text
+    )
 
 
 def test_generate_speech_uses_default_voice_and_named_model():
@@ -627,3 +701,36 @@ def test_clone_voice_service_errors_are_sentences():
 def test_clone_voice_docstring_carries_the_consent_line():
     doc = load_tool_module().Tools.clone_voice.__doc__.lower()
     assert "own voice" in doc and "permission" in doc
+
+
+def test_list_models_and_turn_on_accept_transcription_models():
+    feed = json.loads(json.dumps(FEED))
+    feed["models"].append(
+        {
+            "id": "whisper-large",
+            "name": "Whisper Large",
+            "kind": "transcription",
+            "state": "stopped",
+            "gpu": 1,
+            "available": True,
+            "capabilities": ["multilingual"],
+            "summary": "Speech to text.",
+            "best_for": "Meeting notes.",
+        }
+    )
+    routes = {
+        STATUS: (200, feed),
+        ("POST", "/v1/hearth/models/whisper-large/load"): (202, {}),
+    }
+    text, _ = scenario(routes, lambda t: t.list_models(kind="transcription"))
+    assert (
+        "Whisper Large" in text
+        and "Meeting notes." in text
+        and "\n" not in text.strip()
+    )
+    text, gw = scenario(routes, lambda t: t.turn_on_model("whisper-large"))
+    assert "Whisper Large" in text and gw.requests[-1][1].endswith(
+        "/whisper-large/load"
+    )
+    text, _ = scenario(routes, lambda t: t.list_models(kind="banana"))
+    assert "transcription" in text

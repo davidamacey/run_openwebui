@@ -16,10 +16,10 @@ Public async methods become tool schemas from their docstrings. Valves: `gateway
 | `list_creative_models()` | One line per image, video and speech model from `GET /v1/hearth/status`: ready, loading, off or unavailable (with the reason), GPU. |
 | `turn_on_model(model)` | Resolves an id, a name, or the words `image`, `video`, `speech`; `POST /v1/hearth/models/<id>/load`; status line with the expected load time. |
 | `turn_off_model(model)` | Same resolution; `POST .../unload`; on 409 says a video is still being made. |
-| `list_models(kind)` | Every model of every kind with state, capability pills (`capabilities`), `summary` and `best_for` from the status feed, so the chat model can advise which one fits a task. |
+| `list_models(kind)` | Every model (kinds chat, image, video, speech, transcription, document) of every kind with state, capability pills (`capabilities`), `summary` and `best_for` from the status feed, so the chat model can advise which one fits a task. |
 | `list_voices()` | The voices the speech service offers now (`GET <speech_url>/v1/audio/voices`), cloned ones marked from `GET /api/voices`. |
 | `clone_voice(name, file_id, transcript, model, confirmed_own_voice)` | Turns a recording uploaded in the chat into a named voice (`POST <speech_url>/api/voices`, multipart `name`, `model_id`, `reference_audio`, `reference_text`). Refuses until the user confirmed the voice is their own or permitted. Only files the user uploaded in this chat are read. |
-| `generate_speech(text, voice, model)` | Checks `model` (optional) against the feed's speech models, then `POST <speech_url>/v1/audio/speech` and returns a playable audio embed. An unknown name answers with the list of speech models and their state. |
+| `generate_speech(text, voice, model)` | Checks `model` (optional) against the feed's speech models, calls `POST <speech_url>/v1/audio/speech`, then saves the audio as a real file through Open WebUI's own upload (`routers/images.py upload_image`, the handler images and videos use) with metadata `kind: audio`, `model`, `prompt` (the text), `voice` and `seconds` (when the service sends `X-Audio-Seconds`), linked to the chat message when `chat_id` and `message_id` are known (from `__chat_id__`, `__message_id__` or `__metadata__`; temporary and channel chats are not linked). The reply shows a player pointing at the stored file URL, so the audio also appears in the gallery and can be downloaded. An unknown name answers with the list of speech models and their state. |
 
 Errors come back as one sentence for the family, never a traceback. No model name is hardcoded: everything comes from the status feed
 (`kind`, `available`, `reason`, `state`). The tool uses aiohttp, so the Tool Sandbox must stay off (tools.mdx, "Writing tools for the Tool Sandbox").
@@ -30,18 +30,18 @@ Errors come back as one sentence for the family, never a traceback. No model nam
 `image_generation` and `video_generation`, the switchboard tool, and four suggestion prompts. Its system prompt:
 
 > You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.
-
-Pictures: when someone asks for a picture, drawing, photo or painting, call generate_image straight away. Write a rich English prompt (subject, style, light, composition) yourself and never ask about settings. Use size 1024x1024 by default, 1344x768 for landscape and 768x1344 for portrait.
-
-Videos: when someone asks for a video, clip or animation, call generate_video with seconds 5 unless they ask for another length (10 at most) and size 960x544 (544x960 for portrait). If the video tool says video needs the second GPU, pass that sentence on.
-
-Speech: when someone asks you to read something aloud, call generate_speech with the text, and with a voice if they name one.
-
-The first picture, video or voice after a quiet while takes longer because the model is loading. Say that once, then describe the finished result in one sentence.
-
-Use list_models, list_voices, turn_on_model and turn_off_model only when someone asks what can be made, which model or voice suits a task, or asks to turn something on or off; recommend from each model's best_for line. Before clone_voice, ask whether the recording is their own voice or the speaker agreed, and only then continue. Never call the video tool for a picture request or for plain chat.
-
-Editing an uploaded photo is not available: say so plainly. Photos people upload can be seen directly, and uploaded documents are already in your context.
+>
+> Pictures: when someone asks for a picture, drawing, photo or painting, call generate_image straight away. Write a rich English prompt (subject, style, light, composition) yourself and never ask about settings. Use size 1024x1024 by default, 1344x768 for landscape and 768x1344 for portrait.
+>
+> Videos: when someone asks for a video, clip or animation, call generate_video with seconds 5 unless they ask for another length (10 at most) and size 960x544 (544x960 for portrait). If the video tool says video needs the second GPU, pass that sentence on.
+>
+> Speech: to read something aloud, call generate_speech with the text (and a voice if named); it saves an audio file.
+>
+> The first picture, video or voice after a quiet while takes longer because the model is loading. Say that once, then describe the finished result in one sentence.
+>
+> Use list_models, list_voices, turn_on_model and turn_off_model only when someone asks what can be made, which model, voice or transcription model suits a task, or asks to turn something on or off; recommend from each model's best_for line. Before clone_voice, ask whether the recording is their own voice or the speaker agreed, and only then continue. Never call the video tool for a picture request or for plain chat.
+>
+> Editing an uploaded photo is not available: say so plainly. Photos people upload can be seen directly, and uploaded documents are already in your context.
 
 `hearth-code` has no image or video defaults, `reasoning_effort: high`:
 
