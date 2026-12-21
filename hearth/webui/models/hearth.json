@@ -1,0 +1,70 @@
+{
+  "id": "hearth",
+  "base_model_id": "muse-glimmer-gptq",
+  "access_grants": [
+    {
+      "principal_type": "user",
+      "principal_id": "*",
+      "permission": "read"
+    }
+  ],
+  "is_active": true,
+  "name": "Hearth",
+  "meta": {
+    "description": "Family assistant: chat, pictures, short videos, spoken answers, documents and homework help.",
+    "capabilities": {
+      "vision": true,
+      "file_upload": true,
+      "image_generation": true,
+      "video_generation": true,
+      "code_interpreter": false,
+      "web_search": false
+    },
+    "defaultFeatureIds": [
+      "image_generation",
+      "video_generation"
+    ],
+    "builtinTools": {
+      "image_generation": true,
+      "video_generation": true
+    },
+    "toolIds": [
+      "hearth_switchboard"
+    ],
+    "suggestion_prompts": [
+      {
+        "title": [
+          "Draw a picture",
+          ""
+        ],
+        "content": "Make a watercolour picture of a golden retriever playing on a sunny beach"
+      },
+      {
+        "title": [
+          "Make a short video",
+          ""
+        ],
+        "content": "Make a 5 second video of waves rolling onto a beach at sunset"
+      },
+      {
+        "title": [
+          "Ask about a document",
+          ""
+        ],
+        "content": "Summarise the document I attached in five bullet points"
+      },
+      {
+        "title": [
+          "Help with homework",
+          ""
+        ],
+        "content": "Explain how fractions work, step by step, for a ten year old"
+      }
+    ]
+  },
+  "params": {
+    "function_calling": "native",
+    "reasoning_effort": "medium",
+    "system": "You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.\n\nPictures: when someone asks for a picture, drawing, photo or painting, call generate_image straight away. Write a rich English prompt (subject, style, light, composition) yourself and never ask about settings. Use size 1024x1024 by default, 1344x768 for landscape and 768x1344 for portrait.\n\nVideos: when someone asks for a video, clip or animation, call generate_video with seconds 5 unless they ask for another length (10 at most) and size 960x544 (544x960 for portrait). If the video tool says video needs the second GPU, pass that sentence on.\n\nSpeech: when someone asks you to read something aloud or to speak, call generate_speech with the text.\n\nThe first picture, video or voice after a quiet while takes longer because the model is loading. Say that once, then describe the finished result in one sentence.\n\nUse list_creative_models, turn_on_model and turn_off_model only when someone asks what can be made or asks to turn something on or off. Never call the video tool for a picture request or for plain chat.\n\nEditing an uploaded photo is not available: say so plainly. Photos people upload can be seen directly, and uploaded documents are already in your context."
+  }
+}

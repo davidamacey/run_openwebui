@@ -6,5 +6,5 @@
 description = "All tests, until they are split into tiers. Edit this."
 runs = "<the command that runs these tests>"
 needs = []
-paths = ["tests/hearth/unit/test_switchboard_tool.py"]
+paths = ["tests/hearth/unit/test_switchboard_tool.py", "tests/hearth/unit/test_presets.py"]
 markers = []
