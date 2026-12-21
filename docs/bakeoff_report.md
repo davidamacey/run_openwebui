@@ -18,7 +18,8 @@ Each model, driven by OpenCode with no human help, builds **LabBoard**: a homela
 | Run | Model (OpenCode id) | Engine / image | vLLM | GPU | Context | Reasoning | Sampling (request body) | Seqs / chunk |
 |---|---|---|---|---|---|---|---|---|
 | gemma31b-attempt1-stopped-after-plan | - | - | - | GPU 0 (A6000 48 GB) | - | - | - | - / - |
-| gemma31b (thinking off) | - | - | - | GPU 0 (A6000 48 GB) | - | - | - | - / - |
+| gemma31b (thinking OFF, dead end: stopped early by a runner bug) | - | - | - | GPU 0 (A6000 48 GB) | - | - | - | - / - |
+| gemma31b-think | - | - | - | GPU 0 (A6000 48 GB) | - | - | - | - / - |
 | glimmer (effort high) | glimmer-gptq/muse-glimmer-gptq | vllm/vllm-openai:muse-glimmer-15-x86_64-cu130 | 0.36.0rc1.dev2 | GPU 0 (A6000 48 GB) | 131,072 | high | temperature=1.0, top_p=0.95, top_k=64 | 16 / 8192 |
 
 ## Results per run
@@ -29,7 +30,8 @@ Nudges: how many times the runner had to tell the agent to continue after it end
 | Run | Status | Wall time | Nudges | Prompt tokens | Output tokens | Reasoning tokens | Requests | Commits | Lines added | Files rewritten | Tests | Tool calls (failed) | Gates | Acceptance |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | gemma31b-attempt1-stopped-after-plan | finished | 3 min | 0 | 145,658 | 2,664 | 6 | 6 | 1 | 149 | 0 | 0 | 7 (0) | - | - |
-| gemma31b (thinking off) | running | 23 min | 2 | 1,995,714 | 30,929 | 80 | 75 | 1 | 149 | 0 | 0 | 77 (1) | - | - |
+| gemma31b (thinking OFF, dead end: stopped early by a runner bug) | stalled | 23 min | 2 | 1,995,714 | 30,929 | 80 | 75 | 1 | 149 | 0 | 0 | 77 (1) | - | - |
+| gemma31b-think | running | - | 0 | - | - | - | - | - | - | - | - | - (-) | - | - |
 | glimmer (effort high) | finished | 46 min | 0 | 13,929,709 | 88,264 | 11,715 | 181 | 7 | 9,633 | 14 | 10 | 233 (3) | 14/15 | 21/23 |
 
 ## Model capability (separate tests, same hardware)
@@ -53,12 +55,18 @@ One A6000, vLLM, image labeling of vehicle crops (40 images) and a 13-check chat
 - Most rewritten files: `docs/PLAN.md` x1
 - Failed gates: none
 
-### gemma31b (thinking off)
+### gemma31b (thinking OFF, dead end: stopped early by a runner bug)
 
 - Run folder: `docs/agent_runs/labboard2-gemma31b-20261220-1928` (events, run log, gates, metrics, screenshots, settings, prompt)
 - Repository with the code: `-` (tag `base` is the empty start; `git log` shows every step)
 - Commits: `docs: create implementation plan for LabBoard v2`
 - Most rewritten files: `docs/PLAN.md` x1
+- Failed gates: none
+
+### gemma31b-think
+
+- Run folder: `docs/agent_runs/labboard2-gemma31b-think-20261220-1956` (events, run log, gates, metrics, screenshots, settings, prompt)
+- Repository with the code: `-` (tag `base` is the empty start; `git log` shows every step)
 - Failed gates: none
 
 ### glimmer (effort high)

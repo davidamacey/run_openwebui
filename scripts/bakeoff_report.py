@@ -46,7 +46,7 @@ def read(path: Path) -> str:
 def label(run: Path) -> str:
     """Run folder name without the timestamp."""
     name = re.sub(r"-\d{8}-\d{4}", "", run.name.removeprefix("labboard2-"))
-    notes = {"gemma31b": "gemma31b (thinking off)", "glimmer": "glimmer (effort high)"}
+    notes = {"gemma31b": "gemma31b (thinking OFF, dead end: stopped early by a runner bug)", "glimmer": "glimmer (effort high)"}
     return notes.get(name, name)
 
 
