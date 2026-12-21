@@ -8,3 +8,10 @@ runs = "<the command that runs these tests>"
 needs = []
 paths = ["tests/hearth/unit/test_switchboard_tool.py", "tests/hearth/unit/test_presets.py"]
 markers = []
+
+[tier.wave]
+description = "Hearth wave tests against the running stack. Coordinator only; never run by a lane."
+runs = ".venv/bin/pytest -m wave tests/hearth/wave"
+needs = ["running Hearth stack", "HEARTH_PUBLIC_URL", "HEARTH_WAVE_TOKEN"]
+paths = ["tests/hearth/wave/test_tool_calling.py"]
+markers = ["wave"]
