@@ -138,7 +138,8 @@ class Tools:
             )
         try:
             self._require_key()
-            target = self._resolve(model or "speech", await self._creative_models())
+            voices = [m for m in await self._creative_models() if m["kind"] == "speech"]
+            target = self._resolve(model or "speech", voices)
             if not target["available"]:
                 reason = target.get("reason") or "it is not available"
                 return await self._done(
@@ -268,7 +269,13 @@ class Tools:
         for m in models:
             if key in (m["id"].lower(), m["name"].lower()):
                 return m
-        known = ", ".join(m["id"] for m in models) or "none"
+        known = (
+            "; ".join(
+                f"{m['id']} ({STATE_WORDS.get(m.get('state'), m.get('state'))})"
+                for m in models
+            )
+            or "none"
+        )
         raise _GatewayError(
-            f'I do not know a model called "{wanted}". The models are: {known}.'
+            f'I do not know a model called "{wanted}". The choices are: {known}.'
         )

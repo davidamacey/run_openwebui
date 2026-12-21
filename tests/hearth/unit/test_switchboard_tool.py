@@ -395,3 +395,21 @@ def test_generate_speech_missing_key_does_not_call():
         {STATUS: (200, FEED)}, lambda t: t.generate_speech("Hi"), key=""
     )
     assert gw.requests == [] and "API key" in text
+
+
+def test_generate_speech_unknown_model_lists_speech_models_with_state():
+    text, gw = scenario(
+        {STATUS: (200, FEED)}, lambda t: t.generate_speech("Hi", model="banana")
+    )
+    assert "banana" in text and "kokoro-tts" in text and "off" in text
+    assert "flux" not in text.lower() and "ltx" not in text.lower()
+    assert all(path != "/v1/audio/speech" for _, path, _ in gw.requests)
+
+
+def test_generate_speech_refuses_an_image_model_by_name():
+    text, gw = scenario(
+        {STATUS: (200, FEED)},
+        lambda t: t.generate_speech("Hi", model="flux-3-image-klein"),
+    )
+    assert "kokoro-tts" in text
+    assert all(path != "/v1/audio/speech" for _, path, _ in gw.requests)
