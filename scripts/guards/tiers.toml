@@ -3,8 +3,8 @@
 # Split this tier (unit, integration, e2e, ...) as the suite grows. Globs: ** crosses directories.
 
 [tier.unit]
-description = "All tests, until they are split into tiers. Edit this."
-runs = "<the command that runs these tests>"
+description = "Unit and contract tests, no Docker, no network, no GPU."
+runs = ".venv/bin/pytest -v tests/hearth/unit"
 needs = []
-paths = []
+paths = ["tests/hearth/unit/test_configure.py"]
 markers = []
