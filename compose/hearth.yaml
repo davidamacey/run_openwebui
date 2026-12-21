@@ -1,0 +1,47 @@
+# Hearth overlay: one Open WebUI for the household, Glimmer as the chat model, Docling for documents.
+#
+#   docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml up -d vllm-glimmer-gptq open-webui
+#
+# scripts/hearth.sh (lane B) builds this list and adds compose/hearth-studio.yaml. Open WebUI reads these values on the
+# FIRST boot only and keeps them in its database afterwards (models/config.py seed_defaults), so change settings that
+# already exist in the admin panel. Image and video connections have no env form in v0.14.3: scripts/hearth_configure.py
+# applies them. Every name below was checked in the Open WebUI v0.14.3 source (backend/open_webui/config.py and env.py).
+# Secrets come from .env (never committed): WEBUI_SECRET_KEY, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD, WEBUI_ADMIN_NAME.
+services:
+  open-webui:
+    environment:
+      WEBUI_NAME: Hearth
+      WEBUI_URL: ${HEARTH_PUBLIC_URL:-http://localhost:8010}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:?set WEBUI_ADMIN_EMAIL in .env}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?set WEBUI_ADMIN_PASSWORD in .env}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME:-Admin}
+      # Family members sign up and the admin approves them.
+      ENABLE_SIGNUP: "true"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_OLLAMA_API: "false"
+      # Chat: Glimmer only (OpenCode uses the same server on the host).
+      OPENAI_API_BASE_URLS: http://vllm-glimmer-gptq:8000/v1
+      OPENAI_API_KEYS: EMPTY
+      DEFAULT_MODELS: hearth
+      DEFAULT_PINNED_MODELS: hearth
+      # Images and video: on, the connections come from scripts/hearth_configure.py.
+      ENABLE_IMAGE_GENERATION: "true"
+      ENABLE_IMAGE_EDIT: "false"
+      ENABLE_IMAGE_PROMPT_GENERATION: "false"
+      ENABLE_VIDEO_GENERATION: "true"
+      USER_PERMISSIONS_FEATURES_IMAGE_GENERATION: "true"
+      USER_PERMISSIONS_FEATURES_VIDEO_GENERATION: "true"
+      VIDEO_GENERATION_TIMEOUT: "1800"
+      VIDEO_GENERATION_POLL_INTERVAL: "5"
+      # The default 300 s is shorter than a cold image model load through llama-swap.
+      AIOHTTP_CLIENT_TIMEOUT: "1200"
+      # Documents: Docling on GPU 0, Tika stays available as a fallback engine.
+      CONTENT_EXTRACTION_ENGINE: docling
+      DOCLING_SERVER_URL: http://docling:5001
+      DOCLING_API_TIMEOUT: "300"
+      TIKA_SERVER_URL: http://tika:9998
+
+  # A reboot brings Glimmer back by itself (decision D3). The model layers keep restart "no" for every other use.
+  vllm-glimmer-gptq:
+    restart: unless-stopped
