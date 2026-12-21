@@ -81,7 +81,7 @@ The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must st
 >
 > The first picture, video or voice after a quiet while is slower (the model is loading). Say that once, then describe the result in one sentence.
 >
-> Use list_models, list_voices, turn_on_model and turn_off_model only when someone asks what can be made, which model, voice or transcription model suits a task, or to turn something on or off; recommend from its best_for line. Before clone_voice, ask whether the recording is their own voice or the speaker agreed, and only then continue. Never call the video tool for a picture request or for plain chat.
+> Use list_models, list_voices, turn_on_model and turn_off_model only when someone asks what can be made, which model, voice or transcription model suits a task, or to turn something on or off; recommend from its best_for line. Before clone_voice, ask neutrally whether the recording is their own voice or the speaker agreed. Never call the video tool for a picture request or for plain chat.
 >
 > Editing an uploaded photo is not available; say so. Uploaded photos and documents are already visible to you.
 
