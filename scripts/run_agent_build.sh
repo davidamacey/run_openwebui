@@ -83,31 +83,70 @@ say "tool-call check passed"
 python3 -B scripts/agent_run_metrics.py snapshot --port "$port" --out "$out/before.json"
 prompt="$(cat "${PROMPT_FILE:-docs/design/labboard_oneshot_prompt.txt}")"
 say "agent starting"
-(cd "$repo" && exec setsid nice -n 19 ionice -c3 timeout --signal=TERM "${hours}h" \
-  env COMPOSE_PROJECT_NAME="$prefix-$tag" opencode run --standalone --auto --format json --model "$model" --title "labboard $tag" "$prompt" \
-  >"$root/$out/events.jsonl" 2>"$root/$out/agent.err") &
-agent_pid=$!
-
-while kill -0 "$agent_pid" 2>/dev/null; do
-  sleep 60
-  if [[ "$(python3 -B scripts/agent_progress_check.py "$out/events.jsonl")" == "loop" ]]; then
-    say "agent is repeating the same tool call (stuck loop): stopping it"
-    status="stuck-loop"
-    kill -TERM -- "-$agent_pid" 2>/dev/null
-    break
-  fi
-  if [[ -f .claude/tmp/STOP || -n "$(relay inbox 2>/dev/null)" ]]; then
-    say "STOP file or relay mail: interrupting the agent"
-    status="interrupted"
-    kill -TERM -- "-$agent_pid" 2>/dev/null
-    break
-  fi
-done
-wait "$agent_pid" 2>/dev/null
-rc=$?
-[[ "$status" == "finished" && $rc -eq 124 ]] && status="time-limit"
-say "agent ended: $status (exit $rc)"
+# Some models end their turn after one step and summarise. A round is one `opencode run`; while the repo lacks the final README.md and
+# docs/PROGRESS.md the agent is continued in the same session with a fixed nudge. Nudges are counted and reported as a metric.
+deadline=$((SECONDS + hours * 3600))
+max_nudges="${AGENT_MAX_NUDGES:-12}"
+nudge_text="Continue with the next unfinished step of the plan in the same session. Do not stop to summarise: stop only after step 8 (README.md and docs/PROGRESS.md) is committed, or after you have failed one step three times and written down what you tried."
+nudges=0
+rc=0
 agent_pid=""
+prev_state=""
+while :; do
+  remaining=$((deadline - SECONDS))
+  if ((remaining < 60)); then status="time-limit"; break; fi
+  if ((nudges == 0)); then
+    round_args=("$prompt")
+  else
+    round_args=(--continue "$nudge_text")
+  fi
+  (cd "$repo" && exec setsid nice -n 19 ionice -c3 timeout --signal=TERM "${remaining}s" \
+    env COMPOSE_PROJECT_NAME="$prefix-$tag" opencode run --standalone --auto --format json --model "$model" --title "labboard $tag" "${round_args[@]}" \
+    >>"$root/$out/events.jsonl" 2>>"$root/$out/agent.err") &
+  agent_pid=$!
+
+  while kill -0 "$agent_pid" 2>/dev/null; do
+    sleep 60
+    if [[ "$(python3 -B scripts/agent_progress_check.py "$out/events.jsonl")" == "loop" ]]; then
+      say "agent is repeating the same tool call (stuck loop): stopping it"
+      status="stuck-loop"
+      kill -TERM -- "-$agent_pid" 2>/dev/null
+      break
+    fi
+    if [[ -f .claude/tmp/STOP || -n "$(relay inbox 2>/dev/null)" ]]; then
+      say "STOP file or relay mail: interrupting the agent"
+      status="interrupted"
+      kill -TERM -- "-$agent_pid" 2>/dev/null
+      break
+    fi
+  done
+  wait "$agent_pid" 2>/dev/null
+  rc=$?
+  agent_pid=""
+  [[ "$status" != "finished" ]] && break
+  [[ $rc -eq 124 ]] && { status="time-limit"; break; }
+  if git -C "$repo" cat-file -e HEAD:README.md 2>/dev/null && git -C "$repo" cat-file -e HEAD:docs/PROGRESS.md 2>/dev/null; then
+    break
+  fi
+  # content hash of every changed or new (untracked, not ignored) file: `git status` alone hides edits inside an untracked folder
+  state="$(git -C "$repo" rev-parse HEAD)-$(git -C "$repo" ls-files -z -m -o --exclude-standard | (cd "$repo" && xargs -0 -r sha1sum 2>/dev/null) | md5sum)"
+  if [[ "$state" == "$prev_state" ]]; then
+    say "agent made no change in the last round: not nudging again"
+    status="stalled"
+    break
+  fi
+  prev_state="$state"
+  if ((nudges >= max_nudges)); then
+    say "nudge limit ($max_nudges) reached"
+    status="nudge-limit"
+    break
+  fi
+  nudges=$((nudges + 1))
+  say "agent stopped before step 8: nudge $nudges of $max_nudges (continue in the same session)"
+done
+echo "$nudges" >"$out/nudges.txt"
+[[ "$status" == "finished" && $rc -eq 124 ]] && status="time-limit"
+say "agent ended: $status (exit $rc, $nudges nudges)"
 
 python3 -B scripts/agent_run_metrics.py snapshot --port "$port" --out "$out/after.json"
 (cd "$repo" && opencode stats --json --project . --models --tools --cost >"$root/$out/opencode_stats.json" 2>&1) || true
