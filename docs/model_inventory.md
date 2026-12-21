@@ -27,6 +27,20 @@ Rules: one copy of a model on the NAS outside OpenTranscribe and OpenProcessor; 
 | `opentranscribe/`, `openprocessor/` | OpenTranscribe model exports (whisper, parakeet, diarization ...) and OpenProcessor stack assets | 73 GB, 5 GB | converted / third-party | their READMEs | OpenTranscribe, OpenProcessor (archive copies) |
 | `dsva/`, `killboy-vehicle-*`, `lpr-nanov11-640`, `detect-ships`, `pig-hunter`, `orpheus` | our own trained or exported models | under 3 GB each | custom | `MODEL_CARD.md` | deepstream, killboy, LPR |
 
+## Image and video models (downloaded 2026-12-20, used by Hearth)
+
+Each folder has a `MODEL_CARD.md` and a `<revision>.sha256`, verified against Hugging Face. Manifests: `models/image*.manifest`.
+
+| Folder under `/mnt/nas/ai/models` | Model | Licence |
+|---|---|---|
+| `image/flux-3-image-klein` | FLUX.3 Image Klein (default) | FLUX Kommunity |
+| `image/flux-2-klein-4b` | FLUX.2 klein 4B | Apache-2.0 |
+| `image/flux-2-klein-9b` | FLUX.2 klein 9B | FLUX non-commercial |
+| `image/flux-2-dev` | FLUX.2 dev | FLUX non-commercial |
+| `image/qwen-image-2512` | Qwen-Image 2512 | Apache-2.0 |
+| `video/ltx-2.5-diffusers` | LTX-2.5 distilled | LTX-2.x Community |
+| `video/ltx-2.5-sidecars` | LTX-2.5 upscaler and LoRAs (not used yet) | LTX-2.x Community |
+
 ## The move is done (everything except the two projects' backups and the caches)
 
 All language-model, image, video and speech folders from the old `/mnt/nas/models` are now under `/mnt/nas/ai/models` (log:
