@@ -173,7 +173,7 @@ def test_model_larger_than_its_pool_is_unavailable(tmp_path, registry):
         for a in availability(registry, "one-card", {"HEARTH_MODELS_ROOT": str(root)})
     }
     assert not result["qwen-image-2512"].available
-    assert "16384" in result["qwen-image-2512"].reason
+    assert "15360" in result["qwen-image-2512"].reason
 
 
 def test_video_without_placement_says_it_needs_the_second_gpu(tmp_path, registry):

@@ -30,7 +30,7 @@ def _swap(registry, profile, env):
     [
         (
             "one-card",
-            {"gpu0": 16384},
+            {"gpu0": 15360},
             0,
             {
                 "flux-3-image-klein",

@@ -7,6 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 MODELS = sorted((ROOT / "hearth/webui/models").glob("*.json"))
+PRESETS = [p for p in MODELS if json.loads(p.read_text()).get("base_model_id")]
 TOOLS = ROOT / "hearth/webui/tools"
 
 
@@ -31,14 +32,14 @@ def test_tool_ids_exist_as_files(path):
         assert (TOOLS / f"{tool_id}.valves.json").is_file()
 
 
-@pytest.mark.parametrize("path", MODELS, ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", PRESETS, ids=lambda p: p.stem)
 def test_default_features_are_enabled_capabilities(path):
     meta = load(path)["meta"]
     enabled = {k for k, v in meta["capabilities"].items() if v}
     assert set(meta.get("defaultFeatureIds", [])) <= enabled
 
 
-@pytest.mark.parametrize("path", MODELS, ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", PRESETS, ids=lambda p: p.stem)
 def test_system_prompt_under_250_words(path):
     assert len(load(path)["params"]["system"].split()) < 250
 
@@ -97,3 +98,21 @@ def test_hearth_prompt_covers_model_advice_voices_and_consent():
         "transcription",
     ):
         assert word in system
+
+
+def test_every_base_model_is_registered_and_public_read():
+    """Open WebUI refuses a preset for a non-admin unless its base model has its own public-read row."""
+    by_id = {load(p)["id"]: load(p) for p in MODELS}
+    for preset in by_id.values():
+        base = preset.get("base_model_id")
+        if not base:
+            continue
+        assert base in by_id, (
+            f"{preset['id']}: base model {base} has no file in hearth/webui/models"
+        )
+        grants = by_id[base].get("access_grants")
+        assert (
+            grants
+            and grants[0]["principal_id"] == "*"
+            and grants[0]["permission"] == "read"
+        )
