@@ -75,7 +75,7 @@ def test_hearth_is_public_read():
 def test_code_preset_has_no_creative_defaults_and_high_effort():
     preset = load(ROOT / "hearth/webui/models/hearth-code.json")
     assert not preset["meta"].get("defaultFeatureIds")
-    assert preset["params"]["reasoning_effort"] == "high"
+    assert preset["params"]["reasoning_effort"] == "xhigh"
     assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert "generate_image" not in preset["params"]["system"]
 

@@ -66,7 +66,7 @@ The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must st
 
 ## The presets (`hearth/webui/models/`)
 
-`hearth` (default, public read) sits on `muse-glimmer-gptq` with native function calling, `reasoning_effort: medium`, default features
+`hearth` (default, public read) sits on `muse-glimmer-gptq` with native function calling, `reasoning_effort: high`, default features
 `image_generation` and `video_generation`, both tools, and four suggestion prompts. Its system prompt:
 
 > You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.
@@ -85,7 +85,7 @@ The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must st
 >
 > Editing an uploaded photo is not available; say so. Uploaded photos and documents are already visible to you.
 
-`hearth-code` has no image or video defaults, `reasoning_effort: high`:
+`hearth-code` has no image or video defaults, `reasoning_effort: xhigh`:
 
 > You are Hearth Code, a careful coding helper. Explain the idea first in a few sentences, then show the code. Ask for the exact error text and the code involved before guessing. Never invent library functions or APIs: if you are not sure something exists, say so and suggest how to check the documentation. Keep examples small and runnable.
 
