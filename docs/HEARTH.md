@@ -50,6 +50,8 @@ Open WebUI reads the env settings of `compose/hearth.yaml` on the first boot onl
 - **Documents:** attach a PDF or office file to a chat; Docling parses it and Glimmer answers from the text.
 - **Images and video:** just ask ("a watercolour of our dog on a beach", "a 5 second video of waves"). The first request after a quiet period loads the model, which takes longer; the chat shows that it is loading. A video can take several minutes.
 - **Read aloud:** the speaker button on a reply uses the speech models (see below).
+- **Voices and conversations:** ask for something to be read in a voice by name, including a saved one ("read this as Grandma"), or give a
+  back-and-forth ("make this an audio conversation between Grandma and Adam"); you get one audio file, also in the gallery.
 - **The gallery:** menu, Library, Media shows everything you made, with filters, the prompt, "Open chat" and "Make again".
 
 Better retrieval (RAG) comes later; for now the chat uses Open WebUI's own document pipeline.

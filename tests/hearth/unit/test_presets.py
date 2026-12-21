@@ -57,7 +57,7 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
         "image_generation",
         "video_generation",
     ]
-    assert preset["meta"]["toolIds"] == ["hearth_switchboard"]
+    assert preset["meta"]["toolIds"] == ["hearth_switchboard", "hearth_conversation"]
     assert preset["params"]["function_calling"] == "native"
     assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert len(preset["meta"]["suggestion_prompts"]) == 4
@@ -122,4 +122,10 @@ def test_hearth_prompt_says_when_to_use_the_recording_tools():
     system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
     for tool in ("clean_audio", "separate_sound", "who_spoke_when", "transcribe_audio"):
         assert tool in system
+    assert len(system.split()) < 250
+
+
+def test_hearth_prompt_says_when_to_make_a_conversation():
+    system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
+    assert "generate_conversation" in system
     assert len(system.split()) < 250
