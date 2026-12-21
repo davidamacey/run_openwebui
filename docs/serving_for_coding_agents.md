@@ -50,3 +50,13 @@ python3 scripts/tool_loop_probe.py --port 8020 --model gemma4-31b-qat --no-reaso
 4. Qwen4 only when two GPUs are free and OpenTranscribe has posted its end note.
 
 GPU 0 only, one run at a time; stop when OpenTranscribe mails.
+
+## Reasoning settings per model (bake-off must use the same level)
+
+| Model | Setting | Source |
+|---|---|---|
+| Glimmer | `reasoningEffort: high` (xhigh exists, not used) | OpenCode provider setting |
+| Qwen3.8 | thinking on (the template default; Qwen has no effort levels) | chat template |
+| Gemma 4 | `chat_template_kwargs.enable_thinking: true` (its template default is OFF) | request body |
+
+The first Gemma 31B v2 round ran with thinking off (template default). That run is kept as a "thinking off" data point and Gemma is re-run with thinking on.
