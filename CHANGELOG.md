@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Hearth platform: Open WebUI built from our v0.14.3 branch (`scripts/hearth_webui_build.sh`) with the `compose/hearth.yaml` overlay (LAN, accounts with approval, image, video and document settings), Docling cu13 pinned on GPU 0, Tika pinned by digest, the compose project pinned to `run_openwebui`, and a restart policy that brings the set back after a reboot.
+- `scripts/hearth_configure.py`: idempotent setup of image and video connections, speech (default model and voice), default permissions, tools with valves and model presets through Open WebUI's admin API, with `--dry-run`; unit tests in `tests/hearth/unit/`.
+- `scripts/hearth_fork_check.sh` (does our Open WebUI branch rebase onto a newer tag) and `scripts/hearth_family_test.py` (phone-sized browser test of the two family prompts and the gallery).
+- Documentation: `docs/HEARTH.md`.
 - Model layers for Muse Glimmer 1.5 (BF16 two-card, community FP8, community GPTQ INT4 with Meta's drafter, INT4 GGUF on llama.cpp), Inkling 2 Mini, Gemma 4 (31B and 12B QAT INT4), Qwen3.8-27B (FP8 and INT4) and Qwen4-35B-A3B (community INT4 on the official `qwen4` vLLM image), started with `scripts/stack.sh`.
 - Model archive: pinned, checksum-verified downloads from manifests (`scripts/archive_models.sh`, `models/*.manifest`), vetting scripts for third-party quantizations, and a model test matrix with saved results.
 - Local coding agent setup: OpenCode install and local-only config (`opencode/`), serving settings for agents, and a tool-call loop probe.
@@ -12,5 +16,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Documentation: model guide, bake-off guide, serving guide, documentation index.
 
 ### Changed
+- Gemma 4 E4B moved from `docker-compose.yaml` to the optional overlay `compose/gemma4-e4b.yaml` (GPU from `GEMMA4_E4B_GPU`, no restart policy); the base file points Open WebUI at Glimmer. Docling no longer uses GPU 1 and no service publishes a port on all interfaces except Open WebUI and the Gemma overlay.
 - README restructured around the two purposes: the Open WebUI chatbot and local coding agents.
 - Gemma 4 31B layer defaults reflect what one 48 GB card can hold for a single request (47,104 tokens); fp8 KV cache is refused on Ampere GPUs.

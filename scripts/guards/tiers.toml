@@ -3,15 +3,15 @@
 # Split this tier (unit, integration, e2e, ...) as the suite grows. Globs: ** crosses directories.
 
 [tier.unit]
-description = "Hearth unit and contract tests: registry, render, gateway (mocked upstreams). No Docker, no GPU."
-runs = ".venv/bin/pytest -v tests/hearth/unit -k 'not configure'"
+description = "Hearth unit and contract tests: registry, render, gateway, tools and configure (mocked upstreams). No Docker, no network, no GPU."
+runs = ".venv/bin/pytest -v -m 'not wave' tests/hearth/unit"
 needs = []
 paths = ["tests/hearth/unit/**"]
 markers = []
 
 [tier.wave]
-description = "Hearth tests against the running stack (llama-swap, gateway, models). Coordinator only; marked `wave` in pytest.ini."
+description = "Live runs on the real stack (Docker, GPUs, a browser): the coordinator's test wave only; marked `wave` in pytest.ini. Steps in docs/design/hearth_lanes/90_wave.md."
 runs = ".venv/bin/pytest -v -m wave tests/hearth/wave"
-needs = ["docker", "gpu", "running hearth stack"]
-paths = ["tests/hearth/wave/**"]
-markers = []
+needs = ["docker", "gpu", "browser", "running hearth stack"]
+paths = ["tests/hearth/wave/**", "scripts/hearth_family_test.py"]
+markers = ["wave"]

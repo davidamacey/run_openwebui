@@ -7,11 +7,10 @@ This file provides guidance to Claude Code when working with code in this reposi
 Docker Compose stack for running Open WebUI with local AI models on a home server. Active services:
 
 - **Open WebUI** — chat interface (port 8010)
-- **vllm-gemma4-e4b** — Gemma4 4B, BF16, 128K context, text + vision + audio (port 8012, GPU 2)
-- **Docling** — GPU-accelerated document/PDF extraction (port 5001, GPU 1)
+- **Docling** — GPU-accelerated document/PDF extraction (port 5001, GPU 0, shares the card with Glimmer)
 - **Apache Tika** — document extraction fallback (port 8009)
 
-Additional services are preserved as commented-out YAML blocks.
+The household setup (Hearth) is described in [`docs/HEARTH.md`](docs/HEARTH.md). Gemma4 E4B (port 8012) is the optional overlay `compose/gemma4-e4b.yaml`. Additional services are preserved as commented-out YAML blocks.
 
 ### Model layers (separate compose files, loaded with `scripts/stack.sh`)
 
@@ -61,8 +60,8 @@ Manifests also list the community builds (`fp8-community`, `gptq-community`), ea
 # Start all services
 docker compose up -d
 
-# Start specific service
-docker compose up -d vllm-gemma4-e4b
+# Start the optional Gemma overlay
+docker compose -f docker-compose.yaml -f compose/gemma4-e4b.yaml up -d vllm-gemma4-e4b
 
 # View logs
 docker compose logs -f vllm-gemma4-e4b
@@ -83,9 +82,9 @@ curl http://localhost:8009        # Tika
 
 | GPU | Hardware | VRAM | Role |
 |-----|----------|------|------|
-| 0 | RTX A6000 | 48 GB | Reserved / testing; any one-card model layer (`glimmer-fp8`, `gguf`), or half of `vllm-glimmer` |
-| 1 | RTX 3080 Ti | 12 GB | Docling |
-| 2 | RTX A6000 | 48 GB | vllm-gemma4-e4b, or the other half of `vllm-glimmer` (layer) |
+| 0 | RTX A6000 | 48 GB | Docling and Glimmer (Hearth); any one-card model layer (`glimmer-fp8`, `gguf`), or half of `vllm-glimmer` |
+| 1 | RTX 3080 Ti | 12 GB | free (planned: speech models) |
+| 2 | RTX A6000 | 48 GB | optional vllm-gemma4-e4b overlay, or the other half of `vllm-glimmer` (layer) |
 
 ### Network and Volumes
 
