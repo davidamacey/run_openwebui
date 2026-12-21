@@ -63,6 +63,7 @@ VOCAB = {
     },
     "image": {"text-in-image", "editing", "multi-reference", "photoreal", "fast"},
     "video": {"text-to-video", "image-to-video", "audio", "long-clip", "hd"},
+    "transcription": {"timestamps", "diarization", "multilingual", "streaming"},
 }
 
 
@@ -217,3 +218,14 @@ def test_validate_does_not_mutate_input(registry):
     before = copy.deepcopy(registry)
     validate(registry)
     assert registry == before and REGISTRY.is_file()
+
+
+def test_transcription_entry_exists_and_needs_a_service_url(registry):
+    spec = registry["models"]["whisper-1"]
+    assert (
+        spec["kind"] == "transcription"
+        and registry["defaults"]["transcription"] == "whisper-1"
+    )
+    del spec["base_url"]
+    with pytest.raises(RegistryError, match="base_url"):
+        validate(registry)

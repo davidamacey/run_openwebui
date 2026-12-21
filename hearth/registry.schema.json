@@ -16,7 +16,8 @@
       "properties": {
         "image": {"$ref": "#/$defs/id"},
         "video": {"$ref": "#/$defs/id"},
-        "speech": {"$ref": "#/$defs/id"}
+        "speech": {"$ref": "#/$defs/id"},
+        "transcription": {"$ref": "#/$defs/id"}
       }
     },
     "gpus": {
@@ -92,7 +93,8 @@
       "enum": [
         "voice-cloning", "streaming", "multilingual", "expressive", "multi-speaker", "long-form", "low-latency",
         "text-in-image", "editing", "multi-reference", "photoreal", "fast",
-        "text-to-video", "image-to-video", "audio", "long-clip", "hd"
+        "text-to-video", "image-to-video", "audio", "long-clip", "hd",
+        "timestamps", "diarization"
       ]
     },
     "placement": {
@@ -172,7 +174,7 @@
         },
         {"if": {"required": ["kind"], "properties": {"kind": {"const": "video"}}}, "then": {"required": ["video"]}},
         {
-          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["image", "video", "speech"]}}},
+          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["image", "video", "speech", "transcription"]}}},
           "then": {"required": ["capabilities", "summary", "best_for", "home_use_only"]}
         },
         {
@@ -186,12 +188,19 @@
         {
           "if": {"required": ["kind"], "properties": {"kind": {"const": "speech"}}},
           "then": {
-            "required": ["voices_url"],
+            "required": ["voices_url", "base_url"],
             "properties": {"capabilities": {"items": {"enum": ["voice-cloning", "streaming", "multilingual", "expressive", "multi-speaker", "long-form", "low-latency"]}}}
           }
         },
         {
-          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["chat", "document", "transcription", "embedding"]}}},
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "transcription"}}},
+          "then": {
+            "required": ["base_url"],
+            "properties": {"capabilities": {"items": {"enum": ["timestamps", "diarization", "multilingual", "streaming"]}}}
+          }
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["chat", "document", "embedding"]}}},
           "then": {"properties": {"capabilities": {"maxItems": 0}}}
         },
         {"if": {"required": ["kind"], "properties": {"kind": {"const": "image"}}}, "then": {"required": ["defaults"]}}

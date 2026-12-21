@@ -9,6 +9,7 @@ defaults:
   image: flux-3-image-klein
   video: ltx-2.5-distilled
   speech: kokoro
+  transcription: whisper-1
 
 gpus: # total memory in MiB per GPU index; a gpu_memory_utilization is placement vram_mb over this
   "0": {name: RTX A6000, total_mb: 49140}
@@ -307,3 +308,23 @@ models:
     expected_load_s: null
     placement:
       home: {gpu: 1, vram_mb: 8192}
+
+  # Speech to text (OpenAI POST /v1/audio/transcriptions). OpenSpeakers' own ASR uses faster-whisper for reference audio; the base_url
+  # points at the service that will serve the endpoint (a different service is a one-line change here).
+  whisper-1:
+    name: Whisper (speech to text)
+    kind: transcription
+    route: static
+    licence: MIT
+    capabilities: [timestamps, multilingual]
+    summary: Turns recorded speech into text with segment and word times, in many languages.
+    best_for: Dictating a message or transcribing a voice note or meeting recording.
+    vram_gb: 3
+    home_use_only: false
+    base_url: http://open_speakers-backend:8080/v1
+    health_url: http://open_speakers-backend:8080/health
+    status_url: http://open_speakers-backend:8080/api/models/status
+    measured: false
+    expected_load_s: null
+    placement:
+      home: {gpu: 1, vram_mb: 3072}
