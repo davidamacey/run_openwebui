@@ -58,7 +58,7 @@ def normalise_foreign(item: dict[str, Any], source: str) -> dict[str, Any]:
         "expected_load_s": item.get("expected_load_s"),
         "since": item.get("since"),
         "busy": bool(item.get("busy", False)),
-        "available": state != "unavailable",
+        "available": state != "unavailable" and item.get("available") is not False,
         "reason": item.get("reason"),
         "source": item.get("source", source),
     }
