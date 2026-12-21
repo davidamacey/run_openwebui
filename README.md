@@ -1,15 +1,24 @@
-# Open WebUI with Local AI Models
+# Local AI at home: Open WebUI chat and local coding agents
 
-Run AI models **100% locally** on your home server — no API keys, no cloud costs, no data leaving your network. This Docker Compose setup gives you a production-ready AI stack with a beautiful web interface.
+Run AI models **100% locally** on your own server: no API keys, no cloud costs, nothing leaves your network. This repo does two things:
 
-## Model testing and the coding-agent bake-off
+| | What | Start here |
+|---|---|---|
+| **1. A private chatbot** | Open WebUI in front of a local vLLM model, with GPU document extraction (Docling, Tika), vision and audio | [Quick Start](#quick-start) below |
+| **2. Local coding agents** | Which open models are good enough to code offline on one 48 GB GPU, how to serve them, and a head-to-head test where each model builds the same web app unattended | [Local coding agents](#local-coding-agents-and-the-models-for-them) below |
 
-This repo also holds the tests and comparisons of the newest local models on one RTX A6000 (Glimmer, Gemma 4, Qwen3.8 and Qwen4, INT4 and FP8):
+Everything runs in Docker Compose. Tested on one RTX A6000 (48 GB) per model with other GPUs for helpers; the numbers in the docs are from that hardware.
 
-- [`docs/MODEL_GUIDE.md`](docs/MODEL_GUIDE.md): which model for coding agents, image labeling and video, with the measured numbers and settings
-- [`docs/BAKEOFF.md`](docs/BAKEOFF.md): the experiment (each model builds the same web app through OpenCode, unattended), how it runs and what is measured
-- [`docs/bakeoff_report.md`](docs/bakeoff_report.md): the comparison (time, tokens, effort, gates, walkthrough GIFs and screenshots)
-- [`docs/serving_for_coding_agents.md`](docs/serving_for_coding_agents.md), [`docs/glimmer_inkling_notes.md`](docs/glimmer_inkling_notes.md), [`docs/local_coding_agent.md`](docs/local_coding_agent.md): serving flags, test results, agent setup
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `docker-compose.yaml` | the chat stack: Open WebUI, vLLM (Gemma 4 E4B), Docling, Tika |
+| `docker-compose.<layer>.yaml` | one model per layer (Glimmer, Gemma 4, Qwen3.8, Qwen4, GGUF/llama.cpp, Inkling, Ollama); run with `scripts/stack.sh <layer> up -d <service>` |
+| `scripts/` | stack helper, smoke tests, model archive and test matrix, agent runner, bake-off queue, report and walkthrough tools |
+| `models/` | manifests for downloading pinned model revisions into a model store |
+| `opencode/` | OpenCode config template and helper tools for the local coding agent |
+| `docs/` | guides and results, indexed in [`docs/README.md`](docs/README.md) |
 
 ## What You Get
 
@@ -233,3 +242,27 @@ Gemma4 E4B supports audio input natively. To send audio:
 - **Open WebUI not using Docling**: Go to Admin → Settings → Documents and verify the engine is set to Docling.
 - **Services can't reach each other**: All services must be on the `oi_net` network. Check with `docker network inspect run_openwebui_oi_net`.
 - **Wrong GPU used**: Verify `CUDA_VISIBLE_DEVICES` in each service. Use `CUDA_DEVICE_ORDER: PCI_BUS_ID` (already set in `x-common-env`) so GPU indices match `nvidia-smi` output.
+
+## Local coding agents and the models for them
+
+Question: **which model that fits on one 48 GB GPU can build a real application on its own, offline?** Each candidate is served with vLLM,
+driven by [OpenCode](https://opencode.ai) with no human help, and given the same job: build a home-lab project board (SvelteKit, FastAPI,
+PostgreSQL, Docker). Time, tokens, nudges, code churn, independent test gates and screenshots are recorded for each.
+
+- **Which model for which job** (coding, image labeling, video; speeds and accuracy measured here): [`docs/MODEL_GUIDE.md`](docs/MODEL_GUIDE.md)
+- **The comparison** (summary table, walkthrough GIFs, settings per run): [`docs/bakeoff_report.md`](docs/bakeoff_report.md)
+- **How the experiment works** and how to add a model: [`docs/BAKEOFF.md`](docs/BAKEOFF.md)
+- **Serving settings that make agents work** (context limit, chat template, reasoning, KV cache): [`docs/serving_for_coding_agents.md`](docs/serving_for_coding_agents.md)
+- **Setting up OpenCode** (install, config, skills): [`docs/local_coding_agent.md`](docs/local_coding_agent.md)
+- **Test results and vetting of third-party quantizations**: [`docs/glimmer_inkling_notes.md`](docs/glimmer_inkling_notes.md)
+
+Try a model in a few commands:
+
+```bash
+scripts/stack.sh glimmer-gptq+glimmer-gptq-draft up -d vllm-glimmer-gptq     # Glimmer 1.5 INT4 on GPU 0, port 8018
+scripts/smoke_test.sh 8018 muse-glimmer-gptq                                 # models, chat, tool call
+scripts/install_opencode.sh && cd <your project> && opencode                 # see docs/local_coding_agent.md for the provider config
+```
+
+Model weights are not in this repo: `scripts/archive_models.sh models/<family>.manifest` downloads pinned, checksum-verified revisions into
+a model store (default `/mnt/nas/ai/models`; set `NAS` to change it).
