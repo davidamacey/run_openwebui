@@ -239,3 +239,25 @@ def test_template_check_refuses_to_pass_without_pre_commit(box):
 def test_template_run_fails_until_the_project_writes_it(box):
     project = template_project(box, {})
     assert box("bash", "scripts/run.sh", cwd=project).returncode != 0
+
+
+def test_a_guard_that_needs_an_earlier_commit_does_not_block_the_first_one(box):
+    """The kit's parity-ledger guard runs `git diff HEAD`, which fails in a repository with no commit yet."""
+    script = (box.root / "std/scripts/bootstrap_repo.py").read_text()
+    script = script.replace(
+        "sys.exit(1)",
+        'hook = target / ".git/hooks/pre-commit"\n'
+        'hook.write_text("#!/bin/sh\\ngit rev-parse --verify -q HEAD >/dev/null\\n")\n'
+        "hook.chmod(0o755)\n"
+        "sys.exit(1)",
+    )
+    (box.root / "std/scripts/bootstrap_repo.py").write_text(script)
+
+    result = box("hearth-new-project", "chores", "an idea")
+
+    assert result.returncode == 0, result.stderr
+    project = box.root / "projects/chores"
+    assert box("git", "status", "--porcelain", cwd=project).stdout == ""
+    assert box(
+        "git", "show", "--stat", "--format=%s", "base", cwd=project
+    ).stdout.startswith("chore: start chores")

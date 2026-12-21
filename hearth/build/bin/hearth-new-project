@@ -23,6 +23,9 @@ target="$projects/$slug"
 [[ ! -e "$target" ]] || die "$target exists; pick another name or open it"
 
 git init -q -b main "$target"
+# A starting commit before any hook is installed: some of the kit's guards compare against HEAD and fail in a repository
+# without one. The real first commit amends it, so the history still has one commit.
+git -C "$target" commit -q --allow-empty -m "chore: start $slug"
 mkdir -p "$target/docs" "$target/scripts"
 
 # The idea goes in as a quoted block, taken literally (the quotes around the replacement switch off `&` expansion).
@@ -54,7 +57,7 @@ python3 "$std/scripts/bootstrap_repo.py" --target "$target" "${flags[@]}" || tru
 
 commit() {
     git -C "$target" add -A
-    git -C "$target" commit -q -m "chore: start $slug"
+    git -C "$target" commit -q --amend -m "chore: start $slug"
 }
 # A formatter hook may change files and fail the first try; a second failure is a real finding.
 commit || commit || die "the first commit failed; fix what the hooks report in $target (never --no-verify)"
