@@ -47,7 +47,7 @@ def main() -> int:
             try:
                 page.screenshot(path=str(path), full_page=False)
                 break
-            except Exception:  # noqa: BLE001 - the first capture after launch can fail once
+            except Exception:
                 if attempt == 2:
                     raise
                 page.wait_for_timeout(700)
