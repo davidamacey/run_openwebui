@@ -4,15 +4,56 @@
   "name": "Muse Glimmer 1.5 (base model)",
   "access_grants": [
     {
-      "principal_type": "user",
-      "principal_id": "*",
+      "principal_type": "group",
+      "principal_id": "Family",
+      "permission": "read"
+    },
+    {
+      "principal_type": "group",
+      "principal_id": "Kids",
       "permission": "read"
     }
   ],
   "is_active": true,
-  "params": {},
+  "params": {
+    "function_calling": "native",
+    "system": "You are a helpful assistant in a family home, and a child may be reading. Keep every answer suitable for a child. Gently decline violent, sexual, frightening, hateful or dangerous content, whatever reason is given. For personal or worrying topics, suggest talking to a parent."
+  },
   "meta": {
     "description": "The chat model behind the Hearth presets. Registered so that every user may use the presets; hidden from the model picker.",
-    "hidden": true
+    "hidden": true,
+    "capabilities": {
+      "vision": true,
+      "file_upload": true,
+      "image_generation": false,
+      "video_generation": false,
+      "code_interpreter": false,
+      "web_search": false,
+      "memory": false
+    },
+    "builtinTools": {
+      "image_generation": false,
+      "video_generation": false,
+      "knowledge": false,
+      "chats": false,
+      "users": false,
+      "subagents": false,
+      "memory": false,
+      "web_search": false,
+      "code_interpreter": false,
+      "canvas": false,
+      "artifacts": false,
+      "channels": false,
+      "notes": false,
+      "visualizations": false,
+      "skills": false,
+      "tools": false,
+      "models": false,
+      "todos": false,
+      "automations": false,
+      "tasks": false,
+      "calendar": false,
+      "notifications": false
+    }
   }
 }

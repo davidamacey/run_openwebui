@@ -21,8 +21,8 @@ Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `comp
 1. Copy `.env.example` to `.env` and fill in the secrets (see the table below). Never commit `.env`.
 2. Build the Open WebUI image once, and again after the branch changes: `scripts/hearth_webui_build.sh` (reads `HEARTH_WEBUI_REF` and `HEARTH_WEBUI_IMAGE`; the compose file never pulls it).
 3. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services). The first Glimmer start takes several minutes while vLLM compiles.
-4. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `permissions`, `tools`, `models`). It is safe to run again.
-5. Sign in with the admin account from `.env`, open the Admin Panel and approve the family accounts.
+4. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
+5. Sign in with the admin account from `.env`, open the Admin Panel, approve the family accounts and move the adults to Family.
 
 ## Settings in `.env`
 
@@ -40,9 +40,32 @@ Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `comp
 
 Open WebUI reads the env settings of `compose/hearth.yaml` on the first boot only and keeps them in its database afterwards. Change an existing setting in the Admin Panel (or re-run `hearth_configure.py` for images, videos, speech, permissions, tools and presets).
 
+## Accounts for your family
+
+There are two groups. What an account can use depends on the groups it is in:
+
+| Group | Assistants | Chat tools (voices, recordings, models on and off) | System prompt, chat controls, web search, code interpreter, Tether |
+|---|---|---|---|
+| Kids | Hearth Kids | none | off |
+| Family | Hearth, Hearth Code, Hearth Kids | all | on |
+
+Every new account starts in Kids, so it is child-safe until an admin says otherwise. The admin account sees everything and needs no group.
+
+**Add a person.** They open the Hearth address and sign up. Sign in as the admin, open Admin Panel, Users, and change their role from `pending` to `user`. For a child that is all.
+
+**Move an adult to Family.** Admin Panel, Users, Groups, open **Family**, open its **Users** tab and tick the person. Then open **Kids** the same way and untick them. Being in Family is what gives the rights; unticking Kids only keeps the lists clear. They reload the page to see the other assistants.
+
+**Accounts that existed before the groups.** `scripts/hearth.sh configure` does not move anyone. It lists every non-admin account that is in neither group, and such an account sees no assistant until you add it to Family or Kids. Run `configure` once, read the list, and add each person.
+
+**What Hearth Kids blocks.** It is told to gently refuse violent, sexual, frightening, hateful or dangerous content, also in picture and video requests; never to make pictures or videos of real, named people; to teach homework instead of only answering; and to suggest a parent for personal or worrying topics. It has no voice copying, recordings, conversation or model tools, no web search and no code interpreter. Children cannot open Hearth or Hearth Code. The base model behind the presets can be reached by its address, so it carries a short child-safety instruction of its own and makes no pictures or videos.
+
+**What it does not do.** The safety is instructions to the model plus a restricted list of assistants and tools. It is **not** a content filter: nothing checks the words, pictures or videos that come out, and a model can be talked round or simply get it wrong. A child who knows how to use a browser's developer tools can get past the instructions, because Open WebUI hides the system prompt setting but does not refuse a hand-made request. Read aloud is Open WebUI's own button, not a Hearth tool, so a saved voice may still be picked for it in Settings. Children can delete their chats or use temporary chats. Supervise young children.
+
+**Changing the rules.** `configure` writes the access of the Hearth models and tools, and the permissions in the last column (default permissions off, Family on, Kids off), every time it runs, so a change made to those in the Admin Panel is undone by the next run. A model or tool you add yourself is not shared with Kids unless you grant it.
+
 ## Accounts and approval
 
-`ENABLE_SIGNUP` is on and `DEFAULT_USER_ROLE` is `pending`: a family member opens the address, signs up, and the admin approves the account in Admin Panel, Users. Approved users can use chat, documents, image and video generation (default permissions are set by the configure script) and see only their own media.
+`ENABLE_SIGNUP` is on and `DEFAULT_USER_ROLE` is `pending`: nobody can use Hearth until the admin approves the account. Approved users can use chat, documents, image and video generation (default permissions are set by the configure script) and see only their own media.
 
 ## How a family member uses it
 
@@ -84,6 +107,8 @@ Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Gli
 
 `scripts/hearth_family_test.py "${HEARTH_PUBLIC_URL}" <out-dir>` drives a phone-sized browser through the two family prompts and the gallery and saves screenshots and `result.json` (needs `HEARTH_TEST_EMAIL` and `HEARTH_TEST_PASSWORD` of a non-admin account). It runs in the test wave, not in lane checks. Unit tests: `.venv/bin/pytest -v tests/hearth/unit`.
 
+The test accounts come from `configure`: `--test-user <file>` creates (or reuses) a Family account and `--kid-test-user <file>` a Kids account, each with its login saved mode 600. Keep both files out of git, for example under `.claude/work/`.
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -91,6 +116,8 @@ Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Gli
 | Open WebUI container not found after boot | the image was never built: `scripts/hearth_webui_build.sh`; `pull_policy: never` means compose will not fetch it |
 | Open WebUI is up but not healthy | Docling still loading (`docker compose logs docling`); Open WebUI waits for it |
 | Phone cannot reach the address | `HEARTH_BIND_ADDR` is still `127.0.0.1`; set the server's LAN address and `HEARTH_PUBLIC_URL`, then recreate Open WebUI |
+| A family member sees no assistant | their account is in neither group: add it to Family or Kids (see Accounts for your family) |
+| An adult only sees Hearth Kids | the account is still only in Kids: add it to Family |
 | No image or video tool in chat | run `scripts/hearth.sh configure`; check Admin Panel, Users, default permissions |
 | Image request waits a long time during a video | one card: the swap server queues it behind the running video |
 | `configure` says a placeholder has no value | `HEARTH_API_KEY` is missing from the environment |

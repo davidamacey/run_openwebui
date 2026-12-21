@@ -7,7 +7,9 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import urllib.error
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -119,15 +121,28 @@ def test_permissions_switch_image_and_video_on_and_keep_the_rest():
         "features": {"image_generation": False, "notes": True},
     }
     out = hc.permissions_payload(current)
-    assert out["features"] == {
-        "image_generation": True,
-        "video_generation": True,
-        "notes": True,
-    }
-    assert out["chat"] == {"file_upload": True}
+    assert out["features"]["image_generation"] is True
+    assert out["features"]["video_generation"] is True
+    assert out["features"]["notes"] is True
+    assert out["chat"]["file_upload"] is True
     assert current["features"]["image_generation"] is False  # input untouched
+    assert "system_prompt" not in current["chat"]
     allowed = clone_fields("routers/users.py", "FeaturesPermissions")
     assert {"image_generation", "video_generation"} <= allowed
+
+
+def test_default_permissions_switch_off_the_ways_round_the_child_rules():
+    """Group permissions only add rights, so what a child must not have is off by default."""
+    out = hc.permissions_payload(
+        {"chat": {"controls": True}, "features": {"web_search": True}}
+    )
+    assert out["chat"] == {"controls": False, "system_prompt": False, "params": False}
+    for name in ("web_search", "code_interpreter", "tether"):
+        assert out["features"][name] is False
+    assert set(out["chat"]) <= clone_fields("routers/users.py", "ChatPermissions")
+    assert set(out["features"]) <= clone_fields(
+        "routers/users.py", "FeaturesPermissions"
+    )
 
 
 def test_speech_payload_sets_both_engines_from_the_rendered_sections():
@@ -159,22 +174,46 @@ def test_speech_payload_leaves_the_microphone_alone_without_transcription():
     assert hc.speech_payload(current, speech, None)["stt"] == {"ENGINE": ""}
 
 
-def test_tool_form_has_public_read_grant_and_toolform_fields():
+GROUP_IDS = {"Family": "g-family", "Kids": "g-kids"}
+
+
+def group_read(group_id):
+    return {"principal_type": "group", "principal_id": group_id, "permission": "read"}
+
+
+def test_tool_form_is_readable_by_family_only_and_has_toolform_fields():
     source = (
         '"""\ntitle: Make images\ndescription: Draw a picture\n"""\nclass Tools: ...\n'
     )
-    form = hc.tool_form("generate_image", source)
+    form = hc.tool_form("generate_image", source, "g-family")
     assert form["name"] == "Make images"
     assert form["meta"]["description"] == "Draw a picture"
-    assert form["access_grants"] == [
-        {"principal_type": "user", "principal_id": "*", "permission": "read"}
-    ]
+    assert form["access_grants"] == [group_read("g-family")]
     assert set(form) <= clone_fields("models/tools.py", "ToolForm")
 
 
-def test_model_form_gets_a_grant_only_when_missing():
-    assert hc.model_form({"id": "hearth"})["access_grants"] == [hc.PUBLIC_READ]
-    assert hc.model_form({"id": "hearth", "access_grants": []})["access_grants"] == []
+def test_model_form_turns_group_names_into_ids():
+    body = {"id": "m", "access_grants": [group_read("Family"), group_read("Kids")]}
+    form = hc.model_form(body, GROUP_IDS)
+    assert form["access_grants"] == [group_read("g-family"), group_read("g-kids")]
+    assert body["access_grants"][0]["principal_id"] == "Family"  # input untouched
+
+
+def test_model_form_without_grants_is_family_only_and_an_empty_list_stays_empty():
+    assert hc.model_form({"id": "m"}, GROUP_IDS)["access_grants"] == [
+        group_read("g-family")
+    ]
+    assert (
+        hc.model_form({"id": "m", "access_grants": []}, GROUP_IDS)["access_grants"]
+        == []
+    )
+
+
+def test_an_unknown_group_name_in_a_preset_is_an_error():
+    with pytest.raises(hc.ConfigureError, match="Grown-ups"):
+        hc.model_form(
+            {"id": "m", "access_grants": [group_read("Grown-ups")]}, GROUP_IDS
+        )
 
 
 class FakeResponse(io.BytesIO):
@@ -252,32 +291,394 @@ def test_tool_is_created_then_updated_with_valves(tmp_path):
     routes = {
         ("GET", "/api/v1/tools/id/t1"): 404,
         ("POST", "/api/v1/tools/create"): {},
+        ("POST", "/api/v1/tools/id/t1/access/update"): {},
         ("POST", "/api/v1/tools/id/t1/valves/update"): {},
     }
     client, calls = make_client(routes)
-    hc.Applier(client, tmp_path, ENV, dry_run=False).tools()
+    applier = hc.Applier(client, tmp_path, ENV, dry_run=False)
+    applier._group_ids = dict(GROUP_IDS)
+    applier.tools()
     assert [c[:2] for c in calls] == [
         ("GET", "/api/v1/tools/id/t1"),
         ("POST", "/api/v1/tools/create"),
+        ("POST", "/api/v1/tools/id/t1/access/update"),
         ("POST", "/api/v1/tools/id/t1/valves/update"),
     ]
-    assert calls[2][2] == {"api_key": "sk-secret-123"}
+    assert calls[3][2] == {"api_key": "sk-secret-123"}
 
 
-def test_test_user_is_created_once_as_a_plain_user(tmp_path):
-    client, calls = make_client({("POST", "/api/v1/auths/add"): {"id": "u1"}})
+class FakeWebUI:
+    """The routes the script uses, with state. As in v0.14.3 the model and tool *update* routes ignore
+    access_grants; only the access/update routes change who may read."""
+
+    def __init__(self):
+        self.groups = []
+        self.users = [
+            {
+                "id": "admin",
+                "name": "Admin",
+                "email": "a@example.org",
+                "role": "admin",
+            }
+        ]
+        self.models = {}
+        self.tools = {}
+        self.permissions = {"chat": {"file_upload": True}, "features": {"notes": True}}
+        self.admin_config = {
+            "ENABLE_SIGNUP": True,
+            "DEFAULT_USER_ROLE": "pending",
+            "DEFAULT_GROUP_ID": "",
+            "ENABLE_MFA": False,
+            "MFA_ALLOW_OAUTH_BYPASS": False,
+            "MFA_ALLOW_TRUSTED_HEADER_BYPASS": False,
+            "ENABLE_REAUTHENTICATION": False,
+            "REAUTHENTICATION_MAX_AGE": "1h",
+        }
+        self.posts = []
+
+    def add_user(self, name, role="user", email=None, **extra):
+        user = {
+            "id": f"u-{len(self.users)}",
+            "name": name,
+            "email": email or f"{name.lower()}@example.org",
+            "role": role,
+            **extra,
+        }
+        self.users.append(user)
+        return user
+
+    def members(self, group_name):
+        group = next(g for g in self.groups if g["name"] == group_name)
+        return {u["name"] for u in self.users if u["id"] in group["user_ids"]}
+
+    def readers(self, resource):
+        names = {g["id"]: g["name"] for g in self.groups}
+        return sorted(
+            names.get(g["principal_id"], g["principal_id"])
+            for g in resource["access_grants"]
+        )
+
+    def opener(self, request, timeout):
+        url = urllib.parse.urlsplit(request.full_url)
+        body = json.loads(request.data) if request.data else None
+        method = request.get_method()
+        if method == "POST":
+            self.posts.append((url.path, body))
+        result = self.route(
+            method, url.path, dict(urllib.parse.parse_qsl(url.query)), body
+        )
+        if result is None:
+            raise urllib.error.HTTPError(
+                request.full_url, 404, "x", {}, io.BytesIO(b'{"detail": "nope"}')
+            )
+        return FakeResponse(json.dumps(result).encode())
+
+    def route(self, method, path, query, body):
+        parts = path.removeprefix("/api/v1/").split("/")
+        handler = getattr(self, f"_{parts[0]}")
+        return handler(method, parts[1:], query, body)
+
+    def _auths(self, method, parts, query, body):
+        if parts == ["signin"]:
+            return {"token": "t"}
+        if parts == ["admin", "config"]:
+            if method == "POST":
+                self.admin_config.update(body)
+            return self.admin_config
+        assert parts == ["add"]
+        user = self.add_user(body["name"], body["role"], body["email"])
+        for group in self.groups:
+            if group["id"] == self.admin_config["DEFAULT_GROUP_ID"]:
+                group["user_ids"].add(user["id"])
+        return user
+
+    def _groups(self, method, parts, query, body):
+        def public(group):
+            return {k: v for k, v in group.items() if k != "user_ids"}
+
+        if parts == [""]:
+            return [public(g) for g in self.groups]
+        if parts == ["create"]:
+            group = {"id": f"g-{body['name'].lower()}", "user_ids": set(), **body}
+            self.groups.append(group)
+            return public(group)
+        group = next(g for g in self.groups if g["id"] == parts[1])
+        if parts[2:] == ["update"]:
+            group.update(body)
+        elif parts[2:] == ["users", "add"]:
+            group["user_ids"].update(body["user_ids"])
+        else:
+            assert parts[2:] == ["users", "remove"]
+            group["user_ids"].difference_update(body["user_ids"])
+        return public(group)
+
+    def _users(self, method, parts, query, body):
+        if parts == ["all"]:
+            listed = [
+                {
+                    **user,
+                    "groups": [
+                        {"id": g["id"], "name": g["name"]}
+                        for g in self.groups
+                        if user["id"] in g["user_ids"]
+                    ],
+                }
+                for user in self.users
+            ]
+            return {"users": listed, "total": len(listed)}
+        assert parts == ["default", "permissions"]
+        if method == "POST":
+            self.permissions = body
+        return self.permissions
+
+    def _models(self, method, parts, query, body):
+        if parts == ["model"]:
+            return self.models.get(query["id"])
+        if parts == ["create"]:
+            self.models[body["id"]] = dict(body)
+        elif parts == ["model", "update"]:
+            grants = self.models[body["id"]]["access_grants"]
+            self.models[body["id"]] = {**body, "access_grants": grants}
+        else:
+            assert parts == ["model", "access", "update"]
+            self.models[body["id"]]["access_grants"] = body["access_grants"]
+        return self.models[body["id"]]
+
+    def _tools(self, method, parts, query, body):
+        if parts == ["create"]:
+            self.tools[body["id"]] = dict(body)
+            return body
+        tool = self.tools.get(parts[1])
+        if parts[2:] == ["update"]:
+            self.tools[parts[1]] = {**body, "access_grants": tool["access_grants"]}
+        elif parts[2:] == ["access", "update"]:
+            tool["access_grants"] = body["access_grants"]
+        elif parts[2:] == ["valves", "update"]:
+            return body
+        return tool
+
+
+def applier_for(fake, root=REPO, dry_run=False):
+    return hc.Applier(hc.Client("http://webui", fake.opener), root, ENV, dry_run)
+
+
+@pytest.fixture
+def configured(tmp_path, monkeypatch):
+    """main() over a copy of the real presets and tools, against a server that already has the old
+    public-read rows and two family accounts."""
+    shutil.copytree(REPO / "hearth/webui", tmp_path / "hearth/webui")
+    fake = FakeWebUI()
+    everyone = [{"principal_type": "user", "principal_id": "*", "permission": "read"}]
+    fake.models = {
+        name: {"id": name, "access_grants": list(everyone)}
+        for name in ("hearth", "muse-glimmer-gptq")
+    }
+    fake.tools = {
+        "hearth_switchboard": {
+            "id": "hearth_switchboard",
+            "access_grants": list(everyone),
+        }
+    }
+    fake.add_user("Grandma")
+    fake.add_user("Newcomer", role="pending")
+    fake.add_user("Gone", archived_at=1)
+    monkeypatch.setattr(hc.urllib.request, "urlopen", fake.opener)
+    for name, value in {
+        "HEARTH_PUBLIC_URL": "http://webui",
+        "WEBUI_ADMIN_EMAIL": "a@example.org",
+        "WEBUI_ADMIN_PASSWORD": "pw-secret-456",
+        "HEARTH_API_KEY": "sk-secret-123",
+    }.items():
+        monkeypatch.setenv(name, value)
+    argv = [
+        "--root",
+        str(tmp_path),
+        "--test-user",
+        str(tmp_path / "test_user.env"),
+        "--kid-test-user",
+        str(tmp_path / "kid_user.env"),
+    ]
+    return fake, argv, tmp_path
+
+
+def test_configure_grants_models_and_tools_to_the_groups(configured):
+    fake, argv, _ = configured
+    assert hc.main(argv) == 0
+    assert {g["name"] for g in fake.groups} == {"Family", "Kids"}
+    readers = {name: fake.readers(model) for name, model in fake.models.items()}
+    assert readers == {
+        "hearth": ["Family"],
+        "hearth-code": ["Family"],
+        "hearth-kids": ["Family", "Kids"],
+        "muse-glimmer-gptq": ["Family", "Kids"],
+    }
+    assert set(fake.tools) == {
+        "hearth_conversation",
+        "hearth_recordings",
+        "hearth_switchboard",
+    }
+    for tool in fake.tools.values():
+        assert fake.readers(tool) == ["Family"]
+
+
+def test_a_second_run_creates_no_group_account_or_setting_again(configured):
+    fake, argv, _ = configured
+    assert hc.main(argv) == 0
+    users, groups = len(fake.users), len(fake.groups)
+    fake.posts.clear()
+    assert hc.main(argv) == 0
+    assert (len(fake.users), len(fake.groups)) == (users, groups)
+    paths = [path for path, _ in fake.posts]
+    assert "/api/v1/groups/create" not in paths
+    assert "/api/v1/auths/admin/config" not in paths
+    assert not [
+        p for p in paths if p.startswith("/api/v1/groups/id/") and p.endswith("/update")
+    ]
+
+
+def test_new_accounts_are_put_in_kids_without_touching_the_sign_in_policy(configured):
+    fake, argv, _ = configured
+    assert hc.main(argv) == 0
+    assert fake.admin_config["DEFAULT_GROUP_ID"] == "g-kids"
+    sent = next(b for p, b in fake.posts if p == "/api/v1/auths/admin/config")
+    assert sent["ENABLE_SIGNUP"] is True and sent["DEFAULT_USER_ROLE"] == "pending"
+    for name in clone_fields("utils/mfa.py", "MfaConfigForm") | {
+        "ENABLE_REAUTHENTICATION",
+        "REAUTHENTICATION_MAX_AGE",
+    }:
+        assert name not in sent
+    assert "DEFAULT_GROUP_ID" in clone_fields("routers/auths.py", "AdminConfig")
+
+
+def test_family_keeps_the_rights_that_are_off_by_default(configured):
+    fake, argv, _ = configured
+    assert hc.main(argv) == 0
+    family, kids = (
+        next(g for g in fake.groups if g["name"] == name)["permissions"]
+        for name in ("Family", "Kids")
+    )
+    for section, names in (
+        ("chat", ("controls", "system_prompt", "params")),
+        ("features", ("web_search", "code_interpreter", "tether")),
+    ):
+        for name in names:
+            assert fake.permissions[section][name] is False
+            assert family[section][name] is True
+            assert kids[section][name] is False
+
+
+def test_an_existing_group_keeps_the_admins_other_settings():
+    fake = FakeWebUI()
+    fake.groups = [
+        {
+            "id": "abc",
+            "name": "Family",
+            "description": "ours",
+            "permissions": {"workspace": {"models": True}},
+            "user_ids": set(),
+        }
+    ]
+    applier = applier_for(fake)
+    assert applier.group_ids() == {"Family": "abc", "Kids": "g-kids"}
+    family = fake.groups[0]
+    assert family["description"] == "ours"
+    assert family["permissions"]["workspace"] == {"models": True}
+    assert family["permissions"]["chat"]["system_prompt"] is True
+    fields = clone_fields("models/groups.py", "GroupForm")
+    for path, body in fake.posts:
+        assert set(body) <= fields, path
+
+
+def test_family_is_granted_before_the_defaults_are_taken_away():
+    fake = FakeWebUI()
+    applier_for(fake).permissions()
+    paths = [path for path, _ in fake.posts]
+    assert paths.index("/api/v1/groups/create") < paths.index(
+        "/api/v1/users/default/permissions"
+    )
+
+
+def test_accounts_in_neither_group_are_listed_and_left_alone(configured, caplog):
+    fake, argv, _ = configured
+    with caplog.at_level("INFO", logger="hearth_configure"):
+        assert hc.main(argv) == 0
+    listed = [r.getMessage() for r in caplog.records if "in neither" in r.getMessage()]
+    assert sorted(line.rsplit(": ", 1)[1] for line in listed) == [
+        "Grandma (user)",
+        "Newcomer (pending)",
+    ]
+    assert fake.members("Family") == {"Family test"}
+    assert fake.members("Kids") == {"Kid test"}
+
+
+def test_dry_run_with_groups_reads_only(configured, caplog):
+    fake, argv, root = configured
+    with caplog.at_level("INFO", logger="hearth_configure"):
+        assert hc.main([*argv, "--dry-run"]) == 0
+    assert [path for path, _ in fake.posts] == ["/api/v1/auths/signin"]
+    assert "would POST /api/v1/groups/create" in caplog.text
+    assert not (root / "kid_user.env").exists()
+
+
+def test_test_accounts_are_plain_users_with_a_private_login_file(configured):
+    fake, argv, root = configured
+    assert hc.main(argv) == 0
+    for file_name, account in (
+        ("test_user.env", "Family test"),
+        ("kid_user.env", "Kid test"),
+    ):
+        target = root / file_name
+        saved = dict(line.split("=", 1) for line in target.read_text().splitlines())
+        user = next(u for u in fake.users if u["name"] == account)
+        assert user["role"] == "user"
+        assert saved["HEARTH_TEST_EMAIL"] == user["email"]
+        sent = next(
+            b
+            for p, b in fake.posts
+            if p == "/api/v1/auths/add" and b["name"] == account
+        )
+        assert saved["HEARTH_TEST_PASSWORD"] == sent["password"]
+        assert oct(target.stat().st_mode & 0o777) == "0o600"
+
+
+def test_a_test_account_from_an_earlier_run_is_moved_into_family(tmp_path):
+    fake = FakeWebUI()
+    old = fake.add_user("Family test", email=hc.FAMILY_TEST_EMAIL)
     target = tmp_path / "test_user.env"
+    target.write_text(f"HEARTH_TEST_EMAIL={old['email']}\nHEARTH_TEST_PASSWORD=x\n")
+    client = hc.Client("http://webui", fake.opener)
+    ids = applier_for(fake).group_ids()
 
-    hc.ensure_test_user(client, target)
-    hc.ensure_test_user(client, target)
+    hc.ensure_test_user(client, target, ids, "Family")
 
-    assert len(calls) == 1
-    method, path, body = calls[0]
-    assert (method, path, body["role"]) == ("POST", "/api/v1/auths/add", "user")
-    saved = dict(line.split("=", 1) for line in target.read_text().splitlines())
-    assert saved["HEARTH_TEST_EMAIL"] == body["email"]
-    assert saved["HEARTH_TEST_PASSWORD"] == body["password"]
-    assert oct(target.stat().st_mode & 0o777) == "0o600"
+    assert fake.members("Family") == {"Family test"}
+    assert "/api/v1/auths/add" not in [path for path, _ in fake.posts]
+
+
+def test_a_login_file_for_a_deleted_account_is_an_error(tmp_path):
+    fake = FakeWebUI()
+    target = tmp_path / "test_user.env"
+    target.write_text("HEARTH_TEST_EMAIL=gone@example.org\n")
+    client = hc.Client("http://webui", fake.opener)
+
+    with pytest.raises(hc.ConfigureError, match="delete"):
+        hc.ensure_test_user(client, target, GROUP_IDS, "Family")
+
+
+@pytest.mark.parametrize(
+    "router,route",
+    [
+        ("models.py", "@router.post('/model/access/update'"),
+        ("tools.py", "@router.post('/id/{id}/access/update'"),
+        ("groups.py", "@router.post('/create'"),
+        ("groups.py", "@router.post('/id/{id}/users/add'"),
+        ("groups.py", "@router.post('/id/{id}/users/remove'"),
+        ("users.py", "@router.get('/all'"),
+        ("auths.py", "@router.post('/admin/config')"),
+    ],
+)
+def test_the_routes_exist_in_open_webui(router, route):
+    assert route in (CLONE / "backend/open_webui/routers" / router).read_text()
 
 
 def test_the_openspeakers_token_is_optional_and_becomes_empty():

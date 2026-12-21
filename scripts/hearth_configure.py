@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Apply the Hearth settings that Open WebUI keeps in its database, through its admin API.
 
-Image and video connections, speech (read aloud), default permissions, workspace tools (with
-their valves), model presets and the Hearth Build machine have no env form in Open WebUI v0.14.3
-(or are read on the first boot only), so this script signs in as the admin and sets them. It is
-idempotent: run it again after any change. Standard library only, so it runs with
+Image and video connections, speech (read aloud), the family and kids groups, default
+permissions, workspace tools (with their valves), model presets and the Hearth Build machine
+have no env form in Open WebUI v0.14.3 (or are read on the first boot only), so this script signs in as the admin and sets them. It is idempotent: run it
+again after any change. Standard library only, so it runs with
 ``python3 -I scripts/hearth_configure.py`` anywhere.
+
+Who may use what (see docs/HEARTH.md, "Accounts for your family"): models and tools are granted
+to groups, never to everyone. A preset's access_grants name the group ("Family", "Kids"); the
+script turns the name into the group's id. New accounts are put in Kids by default.
 
 Input files (a missing one is reported and skipped):
   hearth/generated/webui-connections.json   {"images": <ImagesConfig>, "videos": <VideosConfig>,
@@ -17,11 +21,14 @@ Environment: HEARTH_PUBLIC_URL, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD, HEARTH_
 HEARTH_BUILD_KEY for the build machine (without it that step is skipped).
 Secrets are never printed; --dry-run shows them as ***.
 
-Endpoints (Open WebUI v0.14.3, backend/open_webui/routers): auths.py /signin, images.py
-/config and /config/update, videos.py /config and /config/update, audio/__init__.py /config
-and /config/update, users.py /default/permissions, tools.py /create, /id/{id},
-/id/{id}/update, /id/{id}/valves/update, models.py /create, /model, /model/update,
-configs.py /machines and /machines/verify, chats.py /config.
+Endpoints (Open WebUI v0.14.3, backend/open_webui/routers): auths.py /signin, /add,
+/admin/config, images.py /config and /config/update, videos.py /config and /config/update,
+audio/__init__.py /config and /config/update, groups.py /, /create, /id/{id}/update,
+/id/{id}/users/add and /remove, users.py /all and /default/permissions, tools.py /create,
+/id/{id}, /id/{id}/update, /id/{id}/access/update, /id/{id}/valves/update, models.py /create,
+/model, /model/update, /model/access/update, configs.py /machines and /machines/verify, chats.py
+/config. The model and tool update routes ignore
+access_grants, so the access/update routes are what narrow an existing row.
 """
 
 from __future__ import annotations
@@ -45,10 +52,47 @@ log = logging.getLogger("hearth_configure")
 ROOT = Path(__file__).resolve().parent.parent
 TIMEOUT_S = 30
 OWN_PREFIX = "hearth-"
-STEPS = ("images", "videos", "speech", "permissions", "tools", "models", "machine")
+STEPS = (
+    "images",
+    "videos",
+    "speech",
+    "groups",
+    "permissions",
+    "tools",
+    "models",
+    "machine",
+)
 # compose/hearth-build.yaml: the sandbox's name on the network Open WebUI shares with it
 MACHINE_URL = "http://hearth-build:8000"
-PUBLIC_READ = {"principal_type": "user", "principal_id": "*", "permission": "read"}
+FAMILY = "Family"
+KIDS = "Kids"
+GROUPS = {
+    FAMILY: "Adults: every Hearth model and tool.",
+    KIDS: "Children: the Hearth Kids assistant only, no tools.",
+}
+# Open WebUI gives every account these by default, and each is a way round the child rules.
+# Group permissions only ever add rights (utils/access_control combine_permissions), so they
+# are off in the default permissions and granted to Family.
+ADULT_PERMISSIONS = {
+    "chat": ("controls", "system_prompt", "params"),
+    "features": ("web_search", "code_interpreter", "tether"),
+}
+# Fields of the admin config that are only written when sent (auths.py update_admin_config).
+# Changing them needs a fresh human sign-in, and this script has no business with them.
+SIGN_IN_POLICY_FIELDS = (
+    "ENABLE_MFA",
+    "MFA_ALLOW_OAUTH_BYPASS",
+    "MFA_ALLOW_TRUSTED_HEADER_BYPASS",
+    "ENABLE_REAUTHENTICATION",
+    "REAUTHENTICATION_MAX_AGE",
+)
+# Made-up addresses; .invalid never resolves.
+FAMILY_TEST_EMAIL = "family-test@hearth.invalid"  # public-scan: ok
+KID_TEST_EMAIL = "kid-test@hearth.invalid"  # public-scan: ok
+TEST_ACCOUNTS = {
+    FAMILY: ("Family test", FAMILY_TEST_EMAIL),
+    KIDS: ("Kid test", KID_TEST_EMAIL),
+}
 PLACEHOLDER = re.compile(r"\$\{([A-Z0-9_]+)\}")
 SECRET_ENV = ("HEARTH_API_KEY", "WEBUI_ADMIN_PASSWORD", "HEARTH_BUILD_KEY")
 OPTIONAL_ENV = (
@@ -131,13 +175,25 @@ def machine_connection(key: str) -> dict:
     }
 
 
-def permissions_payload(current: dict) -> dict:
-    """The default permissions with image and video generation switched on for everyone."""
+def with_adult_permissions(current: dict, allowed: bool) -> dict:
+    """Permissions with every ADULT_PERMISSIONS entry set to `allowed`, the rest kept."""
     body = json.loads(json.dumps(current))
-    features = body.setdefault("features", {})
+    for section, names in ADULT_PERMISSIONS.items():
+        body.setdefault(section, {}).update(dict.fromkeys(names, allowed))
+    return body
+
+
+def permissions_payload(current: dict) -> dict:
+    """The default permissions: image and video generation on, the adult rights off."""
+    body = with_adult_permissions(current, False)
+    features = body["features"]
     features["image_generation"] = True
     features["video_generation"] = True
     return body
+
+
+def read_grant(group: str) -> dict:
+    return {"principal_type": "group", "principal_id": group, "permission": "read"}
 
 
 def speech_payload(
@@ -165,22 +221,35 @@ def _frontmatter(source: str, key: str) -> str | None:
     return match.group(1).strip() if match else None
 
 
-def tool_form(tool_id: str, source: str) -> dict:
-    """ToolForm body (models/tools.py); without a public-read grant non-admins cannot see it."""
+def tool_form(tool_id: str, source: str, family_id: str) -> dict:
+    """ToolForm body (models/tools.py). Only Family may use a tool."""
     return {
         "id": tool_id,
         "name": _frontmatter(source, "title") or tool_id,
         "content": source,
         "meta": {"description": _frontmatter(source, "description") or ""},
-        "access_grants": [dict(PUBLIC_READ)],
+        "access_grants": [read_grant(family_id)],
     }
 
 
-def model_form(body: dict) -> dict:
-    """ModelForm body (models/models.py); a preset without grants is readable by everyone."""
+def model_form(body: dict, group_ids: dict[str, str]) -> dict:
+    """ModelForm body (models/models.py) with group names in the grants turned into ids.
+
+    A preset without access_grants is readable by Family only.
+    """
     form = dict(body)
-    if form.get("access_grants") is None:
-        form["access_grants"] = [dict(PUBLIC_READ)]
+    grants = form.get("access_grants")
+    if grants is None:
+        grants = [read_grant(FAMILY)]
+    resolved = []
+    for grant in grants:
+        if grant.get("principal_type") == "group":
+            name = grant["principal_id"]
+            if name not in group_ids:
+                raise ConfigureError(f"model {form.get('id')}: unknown group {name}")
+            grant = {**grant, "principal_id": group_ids[name]}
+        resolved.append(grant)
+    form["access_grants"] = resolved
     return form
 
 
@@ -253,14 +322,16 @@ class Applier:
         self.env = env
         self.dry_run = dry_run
         self.secrets = [env.get(name, "") for name in SECRET_ENV] + [client.token]
+        self._group_ids: dict[str, str] | None = None
 
-    def _write(self, label: str, path: str, body: Any) -> None:
+    def _write(self, label: str, path: str, body: Any) -> Any:
+        """POST the body and return the answer; None in a dry run."""
         if self.dry_run:
             shown = json.dumps(mask(body, self.secrets), indent=2, sort_keys=True)
             log.info("would POST %s (%s)\n%s", path, label, shown)
-            return
+            return None
         log.info("%s: POST %s", label, path)
-        self.client.call("POST", path, body)
+        return self.client.call("POST", path, body)
 
     def _generated(self, section: str) -> dict | None:
         generated = load_json(self.root / "hearth/generated/webui-connections.json")
@@ -292,7 +363,59 @@ class Applier:
             speech_payload(current, speech, transcription),
         )
 
+    def group_ids(self) -> dict[str, str]:
+        """Name to id of the Family and Kids groups, creating or correcting them on first use."""
+        if self._group_ids is None:
+            existing = self.client.call("GET", "/api/v1/groups/") or []
+            self._group_ids = {name: self._group(name, existing) for name in GROUPS}
+        return self._group_ids
+
+    def _group(self, name: str, existing: list[dict]) -> str:
+        found = next((g for g in existing if g.get("name") == name), None)
+        current = (found or {}).get("permissions") or {}
+        permissions = with_adult_permissions(current, name == FAMILY)
+        form = {
+            "name": name,
+            "description": (found or {}).get("description") or GROUPS[name],
+            "permissions": permissions,
+        }
+        if found is None:
+            created = self._write(f"group {name}", "/api/v1/groups/create", form)
+            return created["id"] if created else f"<id of {name}>"
+        if current != permissions:
+            route = f"/api/v1/groups/id/{found['id']}/update"
+            self._write(f"group {name}", route, form)
+        return found["id"]
+
+    def groups(self) -> None:
+        """Create the groups and put every new account in Kids until an admin moves it."""
+        kids = self.group_ids()[KIDS]
+        current = self.client.call("GET", "/api/v1/auths/admin/config") or {}
+        if current.get("DEFAULT_GROUP_ID") == kids:
+            return
+        body = {k: v for k, v in current.items() if k not in SIGN_IN_POLICY_FIELDS}
+        body["DEFAULT_GROUP_ID"] = kids
+        self._write(f"default group {KIDS}", "/api/v1/auths/admin/config", body)
+
+    def report_ungrouped(self) -> None:
+        """Name the non-admin accounts in neither group; their membership is not changed."""
+        ours = set(self.group_ids().values())
+        listing = self.client.call("GET", "/api/v1/users/all") or {}
+        for user in listing.get("users", []):
+            if user.get("role") == "admin" or user.get("archived_at"):
+                continue
+            if ours & {group["id"] for group in user.get("groups") or []}:
+                continue
+            log.warning(
+                "in neither %s nor %s, so it sees no Hearth model until an admin adds it: %s (%s)",
+                FAMILY,
+                KIDS,
+                user.get("name"),
+                user.get("role"),
+            )
+
     def permissions(self) -> None:
+        self.group_ids()  # Family gets the adult rights before the defaults lose them
         current = self.client.call("GET", "/api/v1/users/default/permissions") or {}
         self._write(
             "default permissions",
@@ -343,7 +466,8 @@ class Applier:
             return
         for source_path in sorted(folder.glob("*.py")):
             tool_id = source_path.stem
-            form = tool_form(tool_id, source_path.read_text())
+            family_id = self.group_ids()[FAMILY]
+            form = tool_form(tool_id, source_path.read_text(), family_id)
             exists = self.client.call(
                 "GET", f"/api/v1/tools/id/{tool_id}", allow_404=True
             )
@@ -353,6 +477,11 @@ class Applier:
                 else "/api/v1/tools/create"
             )
             self._write(f"tool {tool_id}", route, form)
+            self._write(
+                f"access to tool {tool_id}",
+                f"/api/v1/tools/id/{tool_id}/access/update",
+                {"access_grants": form["access_grants"]},
+            )
             valves = load_json(folder / f"{tool_id}.valves.json")
             if valves is not None:
                 self._write(
@@ -367,35 +496,71 @@ class Applier:
             log.warning("skipped, not found: %s", folder)
             return
         for path in sorted(folder.glob("*.json")):
-            body = model_form(json.loads(path.read_text()))
+            body = model_form(json.loads(path.read_text()), self.group_ids())
             query = urllib.parse.urlencode({"id": body["id"]})
             exists = self.client.call(
                 "GET", f"/api/v1/models/model?{query}", allow_404=True
             )
             route = "/api/v1/models/model/update" if exists else "/api/v1/models/create"
             self._write(f"model {body['id']}", route, body)
+            self._write(
+                f"access to model {body['id']}",
+                "/api/v1/models/model/access/update",
+                {"id": body["id"], "access_grants": body["access_grants"]},
+            )
 
 
-def ensure_test_user(client: Client, target: Path) -> None:
-    """Create a plain (non-admin) account for the family test unless `target` already holds one.
+def _create_test_user(client: Client, target: Path, group: str) -> str:
+    """Add a plain (non-admin) account, save its login to `target` (mode 600) and return its id.
 
-    The login goes to `target` (mode 600, kept out of git) so the admin password never leaves .env.
+    The login goes to a file kept out of git, so the admin password never leaves .env.
     """
-    if target.exists():
-        log.info("test user: %s already exists", target)
-        return
-    email = "family-test@hearth.invalid"  # public-scan: ok (placeholder, not a mailbox)
+    name, email = TEST_ACCOUNTS[group]
     password = secrets.token_urlsafe(18)
-    client.call(
+    created = client.call(
         "POST",
         "/api/v1/auths/add",
-        {"name": "Family test", "email": email, "password": password, "role": "user"},
+        {"name": name, "email": email, "password": password, "role": "user"},
     )
     target.parent.mkdir(parents=True, exist_ok=True)
     descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, "w") as handle:
         handle.write(f"HEARTH_TEST_EMAIL={email}\nHEARTH_TEST_PASSWORD={password}\n")
     log.info("test user: created, login saved to %s", target)
+    return created["id"]
+
+
+def _saved_user_id(client: Client, target: Path) -> str:
+    """The id of the account whose login `target` holds."""
+    match = re.search(
+        r"^HEARTH_TEST_EMAIL=(.+)$", target.read_text(), flags=re.MULTILINE
+    )
+    email = match.group(1).strip().lower() if match else ""
+    listing = client.call("GET", "/api/v1/users/all") or {}
+    for user in listing.get("users", []):
+        if str(user.get("email", "")).lower() == email:
+            return user["id"]
+    raise ConfigureError(
+        f"no account for the login in {target}; delete the file and run again"
+    )
+
+
+def ensure_test_user(
+    client: Client, target: Path, group_ids: dict[str, str], group: str
+) -> None:
+    """Make sure the test account saved in `target` exists and is in `group` and not the other."""
+    if target.exists():
+        log.info("test user: %s already exists", target)
+        user_id = _saved_user_id(client, target)
+    else:
+        user_id = _create_test_user(client, target, group)
+    for name, group_id in group_ids.items():
+        action = "add" if name == group else "remove"
+        client.call(
+            "POST",
+            f"/api/v1/groups/id/{group_id}/users/{action}",
+            {"user_ids": [user_id]},
+        )
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -415,7 +580,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--test-user",
         type=Path,
         metavar="FILE",
-        help="also create a non-admin test account and save its login to FILE (mode 600)",
+        help="also create a non-admin test account in Family, login saved to FILE (mode 600)",
+    )
+    parser.add_argument(
+        "--kid-test-user",
+        type=Path,
+        metavar="FILE",
+        help="also create a test account in Kids, login saved to FILE (mode 600)",
     )
     parser.add_argument(
         "--root",
@@ -436,6 +607,18 @@ def run(applier: Applier, steps: list[str]) -> None:
             getattr(applier, step)()
 
 
+def apply(applier: Applier, args: argparse.Namespace) -> None:
+    """The chosen steps, then the test accounts, then the accounts left in neither group."""
+    steps = args.only or list(STEPS)
+    run(applier, steps)
+    if not applier.dry_run:
+        for target, group in ((args.test_user, FAMILY), (args.kid_test_user, KIDS)):
+            if target:
+                ensure_test_user(applier.client, target, applier.group_ids(), group)
+    if {"groups", "models"} & set(steps):
+        applier.report_ungrouped()
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     args = parse_args(argv)
@@ -448,9 +631,7 @@ def main(argv: list[str] | None = None) -> int:
     client = Client(env["HEARTH_PUBLIC_URL"])
     try:
         client.sign_in(env["WEBUI_ADMIN_EMAIL"], env["WEBUI_ADMIN_PASSWORD"])
-        run(Applier(client, args.root, env, args.dry_run), args.only or list(STEPS))
-        if args.test_user and not args.dry_run:
-            ensure_test_user(client, args.test_user)
+        apply(Applier(client, args.root, env, args.dry_run), args)
     except ConfigureError as error:
         log.error("failed: %s", error)
         return 1

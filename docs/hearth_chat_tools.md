@@ -75,7 +75,7 @@ The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must st
 
 ## The presets (`hearth/webui/models/`)
 
-`hearth` (default, public read) sits on `muse-glimmer-gptq` with native function calling, `reasoning_effort: high`, default features
+`hearth` (default, readable by the Family group) sits on `muse-glimmer-gptq` with native function calling, `reasoning_effort: high`, default features
 `image_generation` and `video_generation`, the three tools, and four suggestion prompts. Its system prompt:
 
 > You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.
@@ -94,9 +94,17 @@ The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must st
 >
 > Editing an uploaded photo is not available; say so. Uploaded photos and documents are already visible to you.
 
-`hearth-code` has no image or video defaults, `reasoning_effort: xhigh`:
+`hearth-code` (Family) has no image or video defaults, `reasoning_effort: xhigh`:
 
 > You are Hearth Code, a careful coding helper. Explain the idea first in a few sentences, then show the code. Ask for the exact error text and the code involved before guessing. Never invent library functions or APIs: if you are not sure something exists, say so and suggest how to check the documentation. Keep examples small and runnable.
+
+`hearth-kids` ("Hearth Kids", readable by Family and Kids) is the children's assistant: image and video generation on, no tools, no web search, no
+code interpreter, and every other built-in tool category switched off (a category that `meta.builtinTools` does not name is on). Its child-safety
+system prompt is in `hearth/webui/models/hearth-kids.json`. The hidden base `muse-glimmer-gptq` must be readable by both groups for the presets to
+work, so a child can open it by address; it therefore has its own short child-safety prompt and no generation tools. The presets do not inherit it.
+
+The tools are granted to the Family group only. Open WebUI's model and tool update routes ignore `access_grants`, so the configure script
+sets access through `model/access/update` and `tools/id/{id}/access/update`.
 
 OpenCode on the host talks to the same Glimmer server directly (contract section 7), not through these presets.
 
