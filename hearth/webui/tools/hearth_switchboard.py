@@ -197,7 +197,7 @@ class Tools:
         """
         Read text aloud: makes an audio file, saves it to the user's media library and plays it in the chat.
         :param text: The words to speak.
-        :param voice: Optional voice name or id, including a cloned voice (see list_voices). Leave empty for the default voice.
+        :param voice: Optional voice name or id, including a saved (cloned) voice by name (see list_voices). Leave empty for the default voice.
         :param model: Optional voice model id or name. Leave empty for the default one.
         """
         text = (text or "").strip()
@@ -208,21 +208,18 @@ class Tools:
                 __event_emitter__,
                 f"That is too long to read aloud in one go (the limit is {MAX_SPEECH_CHARS} characters).",
             )
+        saved = None
         try:
             self._require_key()
-            voices = [m for m in await self._creative_models() if m["kind"] == "speech"]
-            target = self._resolve(model or "speech", voices)
-            if not target["available"]:
-                reason = target.get("reason") or "it is not available"
-                return await self._done(
-                    __event_emitter__,
-                    f"{target['name']} cannot speak right now: {reason}.",
-                )
+            speech = [m for m in await self._creative_models() if m["kind"] == "speech"]
+            saved = await self._saved_voice(voice)
+            target = self._speech_model(speech, model, saved)
             await self._status(
                 __event_emitter__, f"Making the voice with {target['name']}.", False
             )
-            voice_name = voice or self.valves.default_voice
-            audio, seconds = await self._speak(target["id"], text, voice_name)
+            voice_name = saved["name"] if saved else voice or self.valves.default_voice
+            voice_id = str(saved["id"]) if saved else voice_name
+            audio, seconds = await self._speak(target["id"], text, voice_id)
             meta = {
                 "kind": "audio",
                 "model": target["id"],
@@ -234,6 +231,11 @@ class Tools:
             self._link_to_message(meta, __metadata__, __chat_id__, __message_id__)
             stored = await self._store(__request__, __user__, audio, meta)
         except _UnknownVoice:
+            if saved:
+                return await self._done(
+                    __event_emitter__,
+                    f'The saved voice "{saved["name"]}" does not work with {target["name"]}. Please try another voice model.',
+                )
             known = await self._voice_lines()
             return await self._done(
                 __event_emitter__,
@@ -246,6 +248,27 @@ class Tools:
             self._player([(stored["url"], text[:200])]),
             f"The spoken audio is saved as {stored.get('name')} and playing in the chat, made with {target['name']}.",
         )
+
+    def _speech_model(self, speech, model, saved):
+        """The model to speak with: the one named, else one that can copy voices for a saved voice, else the default."""
+        cloners = self._cloners(speech)
+        if saved and not model and cloners:
+            target = self._first_usable(cloners)
+        else:
+            target = self._resolve(model or "speech", speech)
+        if not target["available"]:
+            reason = target.get("reason") or "it is not available"
+            raise _GatewayError(f"{target['name']} cannot speak right now: {reason}.")
+        if saved and target not in cloners:
+            raise _GatewayError(
+                f'"{saved["name"]}" is a saved voice, and {target["name"]} cannot use one. '
+                "Leave the model empty, or pick one that can copy voices."
+            )
+        return target
+
+    @staticmethod
+    def _cloners(models):
+        return [m for m in models if "voice-cloning" in (m.get("capabilities") or [])]
 
     @staticmethod
     def _link_to_message(meta, metadata, chat_id, message_id):
@@ -705,9 +728,7 @@ class Tools:
         try:
             self._require_key()
             voices = [m for m in await self._all_models() if m["kind"] == "speech"]
-            cloners = [
-                m for m in voices if "voice-cloning" in (m.get("capabilities") or [])
-            ]
+            cloners = self._cloners(voices)
             if not cloners:
                 return "None of the voice models can do voice cloning right now."
             target = (
@@ -820,18 +841,37 @@ class Tools:
             raise _GatewayError(
                 "The voice service is not answering right now. Please try again in a minute."
             )
-        cloned = {}
-        status, extra = await self._request(
-            "GET", "/api/voices", base=self.valves.speech_url
-        )
-        if status == 200 and isinstance(extra, dict):
-            cloned = {str(v.get("id")): v for v in extra.get("voices", [])}
+        cloned = {str(v.get("id")): v for v in await self._saved_voices()}
         lines = []
-        for voice in body.get("voices", []):
+        for voice in sorted(
+            body.get("voices", []), key=lambda v: str(v.get("id")) not in cloned
+        ):
             made = cloned.get(str(voice.get("id")))
             tag = f" (cloned, for {made.get('model_id')})" if made else ""
             lines.append(f"{voice.get('name') or voice.get('id')}{tag}")
         return "\n".join(lines) or "No voices are set up."
+
+    async def _saved_voices(self):
+        """The saved (cloned) voices; empty when the list cannot be read, so preset names still work."""
+        try:
+            status, body = await self._request(
+                "GET", "/api/voices", base=self.valves.speech_url
+            )
+        except _GatewayError:
+            return []
+        if status != 200 or not isinstance(body, dict):
+            return []
+        return body.get("voices", [])
+
+    async def _saved_voice(self, wanted):
+        """The saved voice with this name or id (any capitals, newest first), else None."""
+        key = (wanted or "").strip().casefold()
+        found = [
+            v
+            for v in (await self._saved_voices() if key else [])
+            if key in (str(v.get("id")).casefold(), str(v.get("name", "")).casefold())
+        ]
+        return max(found, key=lambda v: str(v.get("created_at", ""))) if found else None
 
     @staticmethod
     def _first_usable(models):

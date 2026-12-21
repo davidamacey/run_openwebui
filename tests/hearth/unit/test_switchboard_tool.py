@@ -590,6 +590,60 @@ def test_generate_speech_unknown_voice_lists_voices():
     assert "nobody" in text and "Grandpa" in text
 
 
+def cloning_feed():
+    """A default voice model that cannot copy voices, and one that can."""
+    feed = json.loads(json.dumps(FEED))
+    plain = next(m for m in feed["models"] if m["kind"] == "speech")
+    plain.update(capabilities=["low-latency"], state="ready")
+    cloner = dict(plain, id="f5-tts", name="F5-TTS", state="stopped")
+    cloner["capabilities"] = ["voice-cloning"]
+    feed["models"].append(cloner)
+    return feed
+
+
+def saved_voice_routes(seen):
+    return {
+        STATUS: (200, cloning_feed()),
+        SPEECH: speech_route(seen),
+        PROFILES: (200, PROFILE_LIST),
+    }
+
+
+def test_generate_speech_with_a_saved_voice_picks_a_model_that_can_copy_voices():
+    seen = []
+    result, gw = scenario(
+        saved_voice_routes(seen),
+        lambda t: t.generate_speech("Hi", voice="grandpa"),
+    )
+    assert seen[0][0]["model"] == "f5-tts" and seen[0][0]["voice"] == "0b1c"
+    assert gw.store.calls[0]["metadata"]["voice"] == "Grandpa"
+    assert "F5-TTS" in result[1]
+
+
+def test_generate_speech_with_a_preset_voice_keeps_the_default_model():
+    seen = []
+    scenario(
+        saved_voice_routes(seen), lambda t: t.generate_speech("Hi", voice="af_heart")
+    )
+    assert seen[0][0]["model"] == "kokoro-tts" and seen[0][0]["voice"] == "af_heart"
+
+
+def test_generate_speech_refuses_a_saved_voice_on_a_model_that_cannot_copy_voices():
+    seen = []
+    text, _ = scenario(
+        saved_voice_routes(seen),
+        lambda t: t.generate_speech("Hi", voice="Grandpa", model="kokoro-tts"),
+    )
+    assert seen == [] and "Grandpa" in text and "saved voice" in text
+
+
+def test_list_voices_shows_saved_voices_by_name_first():
+    routes = {VOICES: (200, VOICE_LIST), PROFILES: (200, PROFILE_LIST)}
+    text, _ = scenario(routes, lambda t: t.list_voices())
+    assert text.splitlines()[0].startswith("Grandpa (cloned")
+    assert "0b1c" not in text
+
+
 CREATE = ("POST", "/api/voices")
 FILES = [{"id": "f1", "type": "file", "name": "me.wav"}]
 
