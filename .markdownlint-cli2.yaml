@@ -1,0 +1,18 @@
+# Prose is one paragraph per line, so there is no line-length rule. Tighten as the docs allow.
+config:
+  default: true
+  MD013: false
+  MD033: false
+  MD041: false
+  # Layout-only rules that fire on every older and generated document without catching mistakes:
+  MD004: false
+  MD012: false
+  MD022: false
+  MD031: false
+  MD032: false
+  MD034: false
+  MD036: false
+  MD040: false
+  MD060: false
+  MD024:
+    siblings_only: true

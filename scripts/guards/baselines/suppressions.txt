@@ -1,0 +1,7 @@
+# key<TAB>value<TAB>reason. May only shrink: fix, then run the guard with --tighten.
+scripts/app_tour.py	1	adopted: existed when the guard landed; fix and run --tighten
+scripts/check_fp8_dequant.py	1	adopted: existed when the guard landed; fix and run --tighten
+scripts/eval_imaging.py	3	adopted: existed when the guard landed; fix and run --tighten
+scripts/model_eval.py	1	adopted: existed when the guard landed; fix and run --tighten
+scripts/run_bakeoff_queue.sh	2	adopted: existed when the guard landed; fix and run --tighten
+scripts/run_model_matrix.sh	1	adopted: existed when the guard landed; fix and run --tighten

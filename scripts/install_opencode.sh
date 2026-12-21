@@ -11,15 +11,17 @@ bin_dir="$HOME/.local/bin"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
+command -v curl > /dev/null || {
+    echo "curl is required" >&2; exit 1
+}
 curl -fsSL --max-time 60 https://opencode.ai/v2/install -o "$tmp/install.sh"
-echo "installer: $(wc -l <"$tmp/install.sh") lines, sha256 $(sha256sum "$tmp/install.sh" | cut -d' ' -f1)"
+echo "installer: $(wc -l < "$tmp/install.sh") lines, sha256 $(sha256sum "$tmp/install.sh" | cut -d' ' -f1)"
 echo "reviewed 2026-12-20: downloads the platform package from the npm registry, installs to ~/.opencode/bin, no sudo"
 
 if [[ -n "$version" ]]; then
-  bash "$tmp/install.sh" --no-modify-path --version "$version"
+    bash "$tmp/install.sh" --no-modify-path --version "$version"
 else
-  bash "$tmp/install.sh" --no-modify-path
+    bash "$tmp/install.sh" --no-modify-path
 fi
 
 mkdir -p "$bin_dir"

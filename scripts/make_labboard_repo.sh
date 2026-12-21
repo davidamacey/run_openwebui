@@ -10,7 +10,9 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 repo="/mnt/nvm/repos/labboard2-$tag"
 rules="/mnt/nvm/repos/claude-setup/rules"
 
-[[ ! -e "$repo" ]] || { echo "$repo exists" >&2; exit 1; }
+[[ ! -e "$repo" ]] || {
+    echo "$repo exists" >&2; exit 1
+}
 mkdir -p "$repo/docs/standards" "$repo/tools"
 git -C "$repo" init -q -b main
 cp "$here/docs/design/labboard2_AGENTS.md" "$repo/AGENTS.md"
@@ -19,7 +21,7 @@ for f in python api database svelte docker shell security; do cp "$rules/$f.md" 
 cp "$here"/opencode/labboard_tools/*.sh "$repo/tools/"
 cp "$here/opencode/opencode.jsonc" "$repo/opencode.jsonc"
 sed -i "s#^  \"model\": \"[^\"]*\"#  \"model\": \"$model\"#" "$repo/opencode.jsonc"
-printf '.claude/\n.opencode/\nnode_modules/\n__pycache__/\n.venv/\n.env\n*.pyc\n' >"$repo/.gitignore"
+printf '.claude/\n.opencode/\nnode_modules/\n__pycache__/\n.venv/\n.env\n*.pyc\n' > "$repo/.gitignore"
 git -C "$repo" add -A
 git -C "$repo" commit -q -m "chore: start LabBoard v2 with spec, standards, tools and local OpenCode config"
 git -C "$repo" tag base

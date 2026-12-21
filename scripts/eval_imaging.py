@@ -273,7 +273,7 @@ def run_cluster(
         try:
             results[mode] = cluster_run(base, model, effort, names, clusters, mode)
             LOG.info("cluster %s: %s", mode, results[mode])
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - a failed model call is a result for that sample, not a crash
             LOG.error("cluster %s FAILED: %s", mode, exc)
             results[mode] = {"error": str(exc)}
     return results

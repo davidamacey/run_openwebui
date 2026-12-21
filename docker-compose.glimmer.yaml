@@ -62,4 +62,3 @@ services:
       start_period: 600s
     networks:
       - oi_net
-

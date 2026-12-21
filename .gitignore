@@ -5,3 +5,7 @@
 docs/agent_runs/**/events.jsonl
 docs/agent_runs/**/agent.err
 docs/agent_runs/**/server.container.log
+.venv/
+.tmp/
+__pycache__/
+*.pyc

@@ -365,7 +365,7 @@ def main() -> None:
         # One failing group is recorded and the others still run.
         try:
             results[name] = runs[name]()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001 - a failed model call is a result for that sample, not a crash
             LOG.error("group %s FAILED: %s", name, exc)
             results[name] = {"error": str(exc)}
             failed.append(name)
