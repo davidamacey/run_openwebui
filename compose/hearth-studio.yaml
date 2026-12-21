@@ -48,6 +48,7 @@ services:
       TZ: America/New_York
       HEARTH_API_KEY: ${HEARTH_API_KEY:?set HEARTH_API_KEY in .env}
       HEARTH_PROFILE: ${HEARTH_PROFILE:-one-card}
+      OPENSPEAKERS_API_TOKEN: ${OPENSPEAKERS_API_TOKEN:-}
     volumes:
       - ./hearth/registry.yaml:/etc/hearth/registry.yaml:ro
       - ./hearth/registry.schema.json:/etc/hearth/registry.schema.json:ro

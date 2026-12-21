@@ -24,6 +24,9 @@ GATEWAY_URL = "http://hearth-gateway:8000"
 SWAP_CONNECTION = "hearth-images"
 VIDEO_CONNECTION = "hearth-video"
 KEY_PLACEHOLDER = "${HEARTH_API_KEY}"
+SPEECH_KEY_PLACEHOLDER = (
+    "${OPENSPEAKERS_API_TOKEN}"  # OpenSpeakers has its own API_TOKEN
+)
 CONTAINER_PREFIX = "hearth-m-"
 SWAP_ROUTES = ("swap", "gateway")
 
@@ -238,7 +241,7 @@ def _audio_section(
     return {
         "engine": "openai",
         "url": data["models"][default]["base_url"],
-        "key": KEY_PLACEHOLDER,
+        "key": SPEECH_KEY_PLACEHOLDER,
         "model_ids": ids,
         "default_model": default,
     }

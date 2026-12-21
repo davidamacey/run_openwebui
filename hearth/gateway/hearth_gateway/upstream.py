@@ -18,11 +18,15 @@ class Upstream:
         api_key: str,
         probe_timeout_s: float,
         video_timeout: httpx.Timeout,
+        service_token: str = "",
     ):
         self._swap = swap_url
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._probe = httpx.Timeout(probe_timeout_s)
         self._video = video_timeout
+        self._service = (
+            {"Authorization": f"Bearer {service_token}"} if service_token else {}
+        )
         self._client = httpx.AsyncClient()
 
     async def aclose(self) -> None:
@@ -55,13 +59,13 @@ class Upstream:
         return resp.status_code < 400
 
     async def fetch_feed(self, url: str) -> list[dict[str, Any]]:
-        resp = await self._client.get(url, timeout=self._probe)
+        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
         resp.raise_for_status()
         body = resp.json()
         return list(body.get("models", [])) if isinstance(body, dict) else []
 
     async def get_json(self, url: str) -> Any:
-        resp = await self._client.get(url, timeout=self._probe)
+        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
         resp.raise_for_status()
         return resp.json()
 

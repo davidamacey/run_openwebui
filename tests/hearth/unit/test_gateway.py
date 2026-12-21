@@ -208,7 +208,7 @@ def test_models_list_uses_the_llama_swap_object_shape(stack):
         json={"running": [{"model": "ltx-2.5-distilled", "state": "ready"}]}
     )
     _mock_static()
-    respx.get(f"{SPEAK}/api/models/status").respond(json={"models": []})
+    respx.get(f"{SPEAK}/v1/status").respond(json={"models": []})
     with TestClient(create_app(stack)) as client:
         body = client.get("/v1/models", headers=AUTH).json()
     assert body == {
@@ -312,7 +312,7 @@ def test_status_feed_covers_states_pools_and_speech(stack):
         json={"running": [{"model": "flux-3-image-klein", "state": "starting"}]}
     )
     _mock_static(503)
-    respx.get(f"{SPEAK}/api/models/status").respond(
+    respx.get(f"{SPEAK}/v1/status").respond(
         json={
             "models": [
                 {
@@ -382,7 +382,7 @@ def test_status_feed_covers_states_pools_and_speech(stack):
 def test_feed_carries_capabilities_best_for_and_voices_endpoint(stack):
     respx.get(f"{SWAP}/running").respond(json={"running": []})
     _mock_static()
-    respx.get(f"{SPEAK}/api/models/status").respond(json={"models": []})
+    respx.get(f"{SPEAK}/v1/status").respond(json={"models": []})
     with TestClient(create_app(stack)) as client:
         models = {
             m["id"]: m
@@ -442,7 +442,7 @@ def test_voices_error_is_a_502(stack):
 def test_unreachable_speech_feed_is_reported_as_error(stack):
     respx.get(f"{SWAP}/running").respond(json={"running": []})
     _mock_static()
-    respx.get(f"{SPEAK}/api/models/status").mock(side_effect=httpx.ConnectError("down"))
+    respx.get(f"{SPEAK}/v1/status").mock(side_effect=httpx.ConnectError("down"))
     with TestClient(create_app(stack)) as client:
         models = {
             m["id"]: m
@@ -455,7 +455,7 @@ def test_unreachable_speech_feed_is_reported_as_error(stack):
 def test_swap_down_marks_started_models_as_error(stack):
     respx.get(f"{SWAP}/running").mock(side_effect=httpx.ConnectError("down"))
     _mock_static()
-    respx.get(f"{SPEAK}/api/models/status").respond(json={"models": []})
+    respx.get(f"{SPEAK}/v1/status").respond(json={"models": []})
     with TestClient(create_app(stack)) as client:
         models = {
             m["id"]: m
@@ -495,7 +495,7 @@ def test_load_answers_202_and_unload_calls_llama_swap(stack):
 def test_unload_is_refused_while_a_video_runs_on_the_model(stack):
     respx.get(f"{SWAP}/running").respond(json={"running": []})
     _mock_static()
-    respx.get(f"{SPEAK}/api/models/status").respond(json={"models": []})
+    respx.get(f"{SPEAK}/v1/status").respond(json={"models": []})
     with TestClient(create_app(stack)) as client:
         client.app.state.jobs._running.add("ltx-2.5-distilled")
         resp = client.post("/v1/hearth/models/ltx-2.5-distilled/unload", headers=AUTH)
@@ -507,3 +507,21 @@ def test_unload_is_refused_while_a_video_runs_on_the_model(stack):
 def test_settings_require_an_api_key():
     with pytest.raises(RuntimeError, match="HEARTH_API_KEY"):
         Settings.from_env({})
+
+
+@respx.mock
+def test_service_token_is_sent_to_the_speech_service_only(stack):
+    from dataclasses import replace
+
+    live = respx.get(f"{SPEAK}/v1/audio/voices").respond(json={"voices": []})
+    swap = respx.get(f"{SWAP}/running").respond(json={"running": []})
+    _mock_static()
+    respx.get(f"{SPEAK}/v1/status").respond(json={"models": []})
+    with TestClient(create_app(replace(stack, service_token="speak-token"))) as client:
+        client.get("/v1/hearth/models/kokoro/voices", headers=AUTH)
+        client.get("/v1/hearth/status", headers=AUTH)
+    assert live.calls.last.request.headers["authorization"] == "Bearer speak-token"
+    assert (
+        swap.calls.last.request.headers["authorization"]
+        == f"Bearer {AUTH['Authorization'].split()[1]}"
+    )

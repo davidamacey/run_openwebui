@@ -230,7 +230,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
-    status_url: http://open_speakers-backend:8080/api/models/status
+    status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
     expected_load_s: null
@@ -248,7 +248,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
-    status_url: http://open_speakers-backend:8080/api/models/status
+    status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
     expected_load_s: null
@@ -266,7 +266,7 @@ models:
     home_use_only: true
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
-    status_url: http://open_speakers-backend:8080/api/models/status
+    status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
     expected_load_s: null
@@ -284,7 +284,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
-    status_url: http://open_speakers-backend:8080/api/models/status
+    status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
     expected_load_s: null
@@ -302,7 +302,7 @@ models:
     home_use_only: true
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
-    status_url: http://open_speakers-backend:8080/api/models/status
+    status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
     expected_load_s: null
@@ -323,7 +323,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
-    status_url: http://open_speakers-backend:8080/api/models/status
+    status_url: http://open_speakers-backend:8080/v1/status
     measured: false
     expected_load_s: null
     placement:

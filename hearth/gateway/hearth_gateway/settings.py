@@ -18,6 +18,7 @@ class Settings:
     generated_dir: Path
     data_dir: Path
     profile: str
+    service_token: str = ""
     probe_timeout_s: float = 2.0
     status_cache_s: float = 2.0
     video_connect_timeout_s: float = 10.0
@@ -48,4 +49,5 @@ class Settings:
             generated_dir=Path(env.get("HEARTH_GENERATED", "/etc/hearth/generated")),
             data_dir=Path(env.get("HEARTH_GATEWAY_DATA", "/data")),
             profile=env.get("HEARTH_PROFILE") or LEGACY_DEFAULT_PROFILE,
+            service_token=env.get("OPENSPEAKERS_API_TOKEN", ""),
         )
