@@ -1,0 +1,57 @@
+# Hearth chat tools and presets
+
+Open WebUI v0.14.3 already ships `generate_image` and `generate_video` as built-in tools (`backend/open_webui/tools/builtin.py`). They are offered
+when the model has the capability, the built-in category is on, the feature is on in the chat and the user has the permission
+(`utils/tools.py`). So Hearth writes no generation tool of its own. It turns those on by default in a model preset, adds one small workspace
+tool for status, on/off and speech, and writes the system prompts. Sources read: Open WebUI docs `reference/plugins/tools.mdx`,
+`events-and-ui.mdx` and `reference/api/tools-and-runs.md`, and the v0.14.3 source.
+
+## The switchboard tool (`hearth/webui/tools/hearth_switchboard.py`, id `hearth_switchboard`)
+
+Public async methods become tool schemas from their docstrings. Valves: `gateway_url`, `api_key`, `timeout_s`, `speech_url`, `default_voice`,
+`speech_timeout_s` (defaults in `hearth_switchboard.valves.json`; the key is `${HEARTH_API_KEY}`, filled in by the configure script, never echoed).
+
+| Method | What it does |
+|---|---|
+| `list_creative_models()` | One line per image, video and speech model from `GET /v1/hearth/status`: ready, loading, off or unavailable (with the reason), GPU. |
+| `turn_on_model(model)` | Resolves an id, a name, or the words `image`, `video`, `speech`; `POST /v1/hearth/models/<id>/load`; status line with the expected load time. |
+| `turn_off_model(model)` | Same resolution; `POST .../unload`; on 409 says a video is still being made. |
+| `generate_speech(text, voice, model)` | Checks `model` (optional) against the feed's speech models, then `POST <speech_url>/v1/audio/speech` and returns a playable audio embed. An unknown name answers with the list of speech models and their state. |
+
+Errors come back as one sentence for the family, never a traceback. No model name is hardcoded: everything comes from the status feed
+(`kind`, `available`, `reason`, `state`). The tool uses aiohttp, so the Tool Sandbox must stay off (tools.mdx, "Writing tools for the Tool Sandbox").
+
+## The presets (`hearth/webui/models/`)
+
+`hearth` (default, public read) sits on `muse-glimmer-gptq` with native function calling, `reasoning_effort: medium`, default features
+`image_generation` and `video_generation`, the switchboard tool, and four suggestion prompts. Its system prompt:
+
+> You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.
+
+Pictures: when someone asks for a picture, drawing, photo or painting, call generate_image straight away. Write a rich English prompt (subject, style, light, composition) yourself and never ask about settings. Use size 1024x1024 by default, 1344x768 for landscape and 768x1344 for portrait.
+
+Videos: when someone asks for a video, clip or animation, call generate_video with seconds 5 unless they ask for another length (10 at most) and size 960x544 (544x960 for portrait). If the video tool says video needs the second GPU, pass that sentence on.
+
+Speech: when someone asks you to read something aloud or to speak, call generate_speech with the text.
+
+The first picture, video or voice after a quiet while takes longer because the model is loading. Say that once, then describe the finished result in one sentence.
+
+Use list_creative_models, turn_on_model and turn_off_model only when someone asks what can be made or asks to turn something on or off. Never call the video tool for a picture request or for plain chat.
+
+Editing an uploaded photo is not available: say so plainly. Photos people upload can be seen directly, and uploaded documents are already in your context.
+
+`hearth-code` has no image or video defaults, `reasoning_effort: high`:
+
+> You are Hearth Code, a careful coding helper. Explain the idea first in a few sentences, then show the code. Ask for the exact error text and the code involved before guessing. Never invent library functions or APIs: if you are not sure something exists, say so and suggest how to check the documentation. Keep examples small and runnable.
+
+OpenCode on the host talks to the same Glimmer server directly (contract section 7), not through these presets.
+
+## Changing them
+
+Edit the JSON and run `scripts/hearth.sh configure --only models` (it also installs the tools). A user picks another image or video model with the
+"+" menu next to Image and Video in the chat (Open WebUI image and video docs). The model's defaults apply only in the browser; API callers must send
+`tool_ids` and `features` themselves.
+
+## Why no custom generation tool
+
+The built-in tools already save the result, show it in the chat and the gallery, and follow the user's permissions. A copy would need to repeat all of that.
