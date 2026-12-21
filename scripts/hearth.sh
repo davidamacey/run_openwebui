@@ -9,6 +9,7 @@
 #   scripts/hearth.sh models                    # every model of the profile and whether it can start
 #   scripts/hearth.sh configure [args]          # apply the generated settings to Open WebUI
 #   scripts/hearth.sh logs <service> [args]     # docker compose logs -f
+#   scripts/hearth.sh build-sandbox build|up|down|status   # the coding agent's sandbox (docs/HEARTH_BUILD.md)
 #
 # The profile is HEARTH_PROFILE (default one-card; two-card and home are in the registry). .env is read by a
 # small parser, never sourced: values with `$` or spaces stay intact and nothing is evaluated.
@@ -19,6 +20,7 @@ cd "$(dirname "$0")/.."
 PROJECT=run_openwebui
 GENERATED=hearth/generated
 SERVICES=(vllm-glimmer-gptq open-webui docling tika hearth-swap hearth-gateway)
+BUILD_SERVICES=(hearth-build hearth-build-egress)
 GATEWAY_URL="http://127.0.0.1:8032"
 SWAP_URL="http://127.0.0.1:8031"
 
@@ -48,6 +50,27 @@ profile() {
     echo "${HEARTH_PROFILE:-one-card}"
 }
 
+# The sandbox layer also puts Open WebUI and Glimmer on the sandbox network, so once its key exists every compose call
+# includes it: a plain `up` must not recreate them without that network.
+build_enabled() {
+    [[ -n "${HEARTH_BUILD_KEY:-}" ]]
+}
+
+projects_dir() {
+    echo "${HEARTH_BUILD_PROJECTS:-/mnt/nvm/repos/hearth-projects}"
+}
+
+warn_projects_size() {
+    local dir limit="${HEARTH_BUILD_WARN_GB:-50}" kib
+    dir="$(projects_dir)"
+    [[ -d "$dir" ]] || return 0
+    kib="$(du -sk "$dir" 2> /dev/null | cut -f1)"
+    echo "hearth: build projects use $((kib / 1024)) MiB in $dir"
+    if ((kib > limit * 1024 * 1024)); then
+        echo "hearth: warning: the build projects are over $limit GB; clean up $dir" >&2
+    fi
+}
+
 render() {
     python3 -B scripts/hearth_render.py --profile "${1:-$(profile)}"
 }
@@ -61,7 +84,9 @@ compose() {
         [[ -f "compose/$layer.yaml" ]] || die "compose/$layer.yaml is missing"
         files+=(-f "compose/$layer.yaml")
     done
-    for layer in hearth hearth-studio; do
+    local overlays=(hearth hearth-studio)
+    if build_enabled; then overlays+=(hearth-build); fi
+    for layer in "${overlays[@]}"; do
         [[ -f "compose/$layer.yaml" ]] || die "compose/$layer.yaml is missing"
         files+=(-f "compose/$layer.yaml")
     done
@@ -126,7 +151,9 @@ cmd_down() {
     if [[ -n "${HEARTH_API_KEY:-}" ]]; then
         api POST "$SWAP_URL/api/models/unload" > /dev/null 2>&1 || true
     fi
-    compose stop "${SERVICES[@]}"
+    local stop=("${SERVICES[@]}")
+    if build_enabled; then stop+=("${BUILD_SERVICES[@]}"); fi
+    compose stop "${stop[@]}"
     remove_stale_models
 }
 
@@ -136,6 +163,7 @@ cmd_status() {
     if command -v nvidia-smi > /dev/null; then
         nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
     fi
+    if build_enabled; then warn_projects_size; fi
 }
 
 cmd_models() {
@@ -154,6 +182,38 @@ cmd_build() {
     bash scripts/hearth_webui_build.sh
 }
 
+cmd_build_sandbox() {
+    local action="${1:-}" force=0
+    [[ "${2:-}" != "--force" ]] || force=1
+    load_env .env
+    build_enabled || die "HEARTH_BUILD_KEY is not set in .env; run scripts/hearth_env_init.sh <lan-address>"
+    [[ -f "$GENERATED/profile.env" ]] || render
+    case "$action" in
+        build)
+            bash scripts/hearth_build_std.sh
+            render
+            compose build hearth-build
+            ;;
+        up)
+            render
+            [[ -f hearth/build/std/KIT_REV ]] || bash scripts/hearth_build_std.sh
+            ((force)) || check_gpu_free
+            # Made here so they belong to you; the sandbox user is uid 1000, as this account must be.
+            mkdir -p "$(projects_dir)"
+            compose up -d --wait --wait-timeout 900 hearth-build-egress hearth-build vllm-glimmer-gptq open-webui
+            echo "hearth: the build sandbox is up; now run: scripts/hearth.sh configure --only machine"
+            ;;
+        down)
+            compose stop "${BUILD_SERVICES[@]}"
+            ;;
+        status)
+            compose ps "${BUILD_SERVICES[@]}"
+            warn_projects_size
+            ;;
+        *) die "usage: hearth.sh build-sandbox build|up|down|status" ;;
+    esac
+}
+
 cmd="${1:-}"
 if (($# > 0)); then shift; fi
 case "$cmd" in
@@ -166,12 +226,13 @@ case "$cmd" in
     status) cmd_status ;;
     models) cmd_models ;;
     configure) cmd_configure "$@" ;;
+    build-sandbox) cmd_build_sandbox "$@" ;;
     logs)
         load_env .env
         compose logs -f "${1:?service name}" "${@:2}"
         ;;
     *)
-        sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
+        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2
         exit 2
         ;;
 esac

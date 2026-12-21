@@ -39,6 +39,8 @@ SKIP_SUFFIXES = {
 }
 MARKER = "public-scan: ok"
 ALLOWED_EMAILS = {"git@github.com"}
+# A decorator written after a backslash-n escape in source would read as an address: an escape counts as a space.
+ESCAPE = re.compile(r"\\[nrt]")
 
 
 def main(argv: list[str]) -> int:
@@ -55,6 +57,7 @@ def main(argv: list[str]) -> int:
         for number, line in enumerate(lines, 1):
             if MARKER in line:
                 continue
+            line = ESCAPE.sub(" ", line)
             for kind, pattern in PATTERNS.items():
                 for match in pattern.finditer(line):
                     if (

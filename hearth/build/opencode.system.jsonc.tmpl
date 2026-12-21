@@ -1,0 +1,153 @@
+// Hearth Build: OpenCode's system config, mounted read-only at /etc/opencode/opencode.jsonc. Rendered by
+// scripts/hearth_render.py (only whole-line // comments here: they are stripped before the JSON is read, and the
+// renderer copies `permissions` onto the hearth-build agent). OpenCode 2.6.6; the system config overrides every global
+// and project config: https://opencode.ai/v2/docs/config, /permissions, /policies, /websearch, /agents, /commands.
+//
+// The container is the sandbox. `permissions` only decide what runs without a question (and "ask" is answered by the
+// chat's tool permission mode in Open WebUI); `policies` are the hard denials a project cannot lift.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "glimmer/muse-glimmer-gptq",
+  "default_agent": "hearth-build",
+  "share": "disabled",
+  "update": "disable",
+  "skills": ["/opt/std/skills"],
+  "instructions": ["/opt/std/AGENTS.global.md"],
+  "websearch": { "provider": "exa" },
+
+  "providers": {
+    "glimmer": {
+      "name": "Glimmer 1.5 (Hearth)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://glimmer:8000/v1", "apiKey": "EMPTY", "reasoningEffort": "xhigh" },
+      // Sampling from the model card (never greedy); merged into every request body.
+      "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64 },
+      "models": {
+        "muse-glimmer-gptq": {
+          "name": "Muse Glimmer 1.5 INT4",
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"] },
+          "limit": { "context": __GLIMMER_MAX_LEN__, "output": 16384 }
+        }
+      }
+    }
+  },
+
+  // Within one file the last match wins.
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "glimmer", "effect": "allow" },
+    { "action": "websearch.use", "resource": "*", "effect": "deny" },
+    { "action": "websearch.use", "resource": "exa", "effect": "allow" },
+    { "action": "mcp.use", "resource": "*", "effect": "deny" },
+
+    { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git -C * push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git -c * push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git --git-dir* push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:gh *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:docker *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:docker-compose *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:su *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:ssh *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:scp *", "effect": "deny" },
+    // a shell reading its script from a pipe (`curl ... | bash`); each part of a pipe is checked on its own
+    { "action": "tool.use", "resource": "shell:bash", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sh", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:bash -s *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sh -s *", "effect": "deny" },
+
+    { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.example", "effect": "allow" }
+  ],
+
+  "permissions": [
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" },
+
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    { "action": "external_directory", "resource": "/opt/std/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/home/user/projects/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/home/user/.local/share/opencode/tool-output/*", "effect": "allow" },
+
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git *", "effect": "allow" },
+    { "action": "shell", "resource": "python *", "effect": "allow" },
+    { "action": "shell", "resource": "python3 *", "effect": "allow" },
+    { "action": "shell", "resource": "pip *", "effect": "allow" },
+    { "action": "shell", "resource": "pip3 *", "effect": "allow" },
+    { "action": "shell", "resource": "uv *", "effect": "allow" },
+    { "action": "shell", "resource": ".venv/bin/*", "effect": "allow" },
+    { "action": "shell", "resource": "npm *", "effect": "allow" },
+    { "action": "shell", "resource": "npx *", "effect": "allow" },
+    { "action": "shell", "resource": "node *", "effect": "allow" },
+    { "action": "shell", "resource": "pytest *", "effect": "allow" },
+    { "action": "shell", "resource": "ruff *", "effect": "allow" },
+    { "action": "shell", "resource": "mypy *", "effect": "allow" },
+    { "action": "shell", "resource": "pre-commit *", "effect": "allow" },
+    { "action": "shell", "resource": "make *", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/*", "effect": "allow" },
+    { "action": "shell", "resource": "./scripts/*", "effect": "allow" },
+    { "action": "shell", "resource": "bash scripts/*", "effect": "allow" },
+    { "action": "shell", "resource": "bash ./scripts/*", "effect": "allow" },
+    { "action": "shell", "resource": "hearth-new-project *", "effect": "allow" },
+    { "action": "shell", "resource": "hearth-projects *", "effect": "allow" },
+    { "action": "shell", "resource": "hearth-check *", "effect": "allow" },
+    { "action": "shell", "resource": "cd *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "sed *", "effect": "allow" },
+    { "action": "shell", "resource": "find *", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+    { "action": "shell", "resource": "echo *", "effect": "allow" },
+    { "action": "shell", "resource": "test *", "effect": "allow" },
+    { "action": "shell", "resource": "mkdir *", "effect": "allow" }
+  ],
+
+  "agents": {
+    "hearth-build": {
+      "description": "Builds and changes projects for the household: plan, code, tests, check, commit.",
+      "mode": "primary",
+      "steps": 400
+    },
+    // OpenCode's own primary agents have no step cap, so the chat cannot switch to them.
+    "build": { "disabled": true },
+    "plan": { "disabled": true }
+  },
+
+  "commands": {
+    "new-project": {
+      "description": "Create a project from an idea, plan it, build it and check it",
+      "agent": "hearth-build",
+      "template": "Start a new project from this idea: $ARGUMENTS\n\nFollow 'Starting a project' in your global instructions: choose a short slug, run hearth-new-project, write docs/PLAN.md before any code, then build in small committed steps with tests until hearth-check passes, and finish docs/PROGRESS.md."
+    },
+    "projects": {
+      "description": "List the saved projects",
+      "agent": "hearth-build",
+      "template": "Run hearth-projects and show its table. Change nothing."
+    },
+    "change": {
+      "description": "Make a change to this project on its own branch",
+      "agent": "hearth-build",
+      "template": "Change request: $ARGUMENTS\n\nRead AGENTS.md, docs/PROGRESS.md and git log first. Work on a branch change/<yyyymmdd>-<topic>, add or update tests, run hearth-check, merge into main with git merge --no-ff, and update docs/PROGRESS.md."
+    },
+    "check": {
+      "description": "Run every check on a fresh clone of this project",
+      "agent": "hearth-build",
+      "template": "Run hearth-check in this project. If it fails, report the failing step and its output; change nothing unless asked."
+    },
+    "handoff": {
+      "description": "Leave the project ready for Claude Code, Codex or another agent",
+      "agent": "hearth-build",
+      "template": "Prepare a hand-off: bring AGENTS.md (how to set up, test, run), docs/PLAN.md and docs/PROGRESS.md (status, what works, what does not, next steps) up to date with the code, run hearth-check, and commit. Say what is unverified."
+    }
+  }
+}

@@ -34,6 +34,7 @@ add WEBUI_ADMIN_EMAIL "$email"
 add WEBUI_ADMIN_PASSWORD "$(openssl rand -base64 18 | tr -d '/+=')"
 add WEBUI_ADMIN_NAME "Hearth Admin"
 add HEARTH_API_KEY "$(openssl rand -hex 24)"
+add HEARTH_BUILD_KEY "$(openssl rand -hex 24)" # the build sandbox's own key, never HEARTH_API_KEY
 add HEARTH_BIND_ADDR "$addr"
 add HEARTH_PORT "8010"
 add HEARTH_PUBLIC_URL "http://$addr:8010"

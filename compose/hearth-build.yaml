@@ -1,0 +1,126 @@
+# Hearth Build layer: the sandbox where the coding agent works (an Open Terminal "machine" with OpenCode) and its only way
+# to the internet, a filtering proxy. scripts/hearth.sh includes this file once HEARTH_BUILD_KEY is in .env.
+#   scripts/hearth.sh build-sandbox build && scripts/hearth.sh build-sandbox up
+# Security model and what each line is for: docs/HEARTH_BUILD.md.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "3"
+
+x-proxy: &proxy http://hearth-build-egress:3128
+x-direct: &direct glimmer,open-webui,localhost,127.0.0.1,::1
+
+services:
+  hearth-build:
+    image: hearth-build:0.1.0
+    build:
+      context: ./hearth/build
+    pull_policy: never
+    container_name: hearth-build
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 4096
+    mem_limit: 16g
+    cpus: 8
+    shm_size: 1g # the machine's browser
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    environment:
+      TZ: America/New_York
+      # Opens this container and nothing else; never one of the stack's other keys.
+      OPEN_TERMINAL_API_KEY: ${HEARTH_BUILD_KEY:?set HEARTH_BUILD_KEY in .env (scripts/hearth_env_init.sh)}
+      OPEN_TERMINAL_AGENTS: opencode
+      OPEN_TERMINAL_OPENCODE_COMMAND: /usr/local/bin/hearth-opencode-acp
+      HEARTH_BUILD_MAX_S: ${HEARTH_BUILD_MAX_S:-7200}
+      HTTP_PROXY: *proxy
+      HTTPS_PROXY: *proxy
+      http_proxy: *proxy
+      https_proxy: *proxy
+      NO_PROXY: *direct
+      no_proxy: *direct
+      NODE_USE_ENV_PROXY: "1"
+    volumes:
+      # The agent's home (sessions, caches): state that may be thrown away. The work is in the projects folder.
+      - hearth_build_home:/home/user
+      - type: bind
+        source: ${HEARTH_BUILD_PROJECTS:-/mnt/nvm/repos/hearth-projects}
+        target: /home/user/projects
+        bind: { create_host_path: false }
+      # OpenCode's system config: overrides anything a project or the agent writes. Rendered by scripts/hearth_render.py.
+      - type: bind
+        source: ./hearth/generated/opencode
+        target: /etc/opencode
+        read_only: true
+        bind: { create_host_path: false }
+    depends_on:
+      - hearth-build-egress
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    logging: *logging
+    networks:
+      - hearth_build
+
+  hearth-build-egress:
+    image: ubuntu/squid:6.6-24.04_edge@sha256:d9c34c5ab74c6dd41cf1070d9b4221aac072e67e983527ca2d41512958f77506
+    container_name: hearth-build-egress
+    restart: unless-stopped
+    # Squid is run directly as `proxy`, so it needs no capability to drop privileges.
+    user: "13:13"
+    entrypoint: ["/usr/sbin/squid"]
+    command: ["-N", "-f", "/etc/squid/squid.conf"]
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /var/log/squid
+      - /var/spool/squid
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 512m
+    # Squid sizes its tables by the descriptor limit; an unbounded one costs gigabytes.
+    ulimits:
+      nofile: { soft: 4096, hard: 4096 }
+    environment:
+      TZ: America/New_York
+    volumes:
+      - ./hearth/build/squid.conf:/etc/squid/squid.conf:ro
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    logging: *logging
+    networks:
+      - hearth_build
+      - hearth_build_egress
+
+  # The two things the sandbox may reach on the inside: Open WebUI (which connects to the machine) and Glimmer.
+  open-webui:
+    networks:
+      oi_net: {}
+      hearth_build: {}
+
+  vllm-glimmer-gptq:
+    networks:
+      oi_net: {}
+      hearth_build:
+        aliases: [glimmer]
+
+networks:
+  hearth_build:
+    internal: true # no route out: the proxy is the only way
+    driver_opts:
+      # No host address on this bridge, so host services on 0.0.0.0 are not reachable either (Docker 28+).
+      # https://docs.docker.com/engine/network/port-publishing/#gateway-modes
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  hearth_build_egress:
+    driver: bridge
+
+volumes:
+  hearth_build_home:

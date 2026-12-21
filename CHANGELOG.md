@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Hearth Build (`docs/HEARTH_BUILD.md`): an admin-only Open WebUI machine where OpenCode on Glimmer turns an idea into a saved, tested project. Sandbox image and compose layer, egress proxy that refuses private networks, system OpenCode config, project helpers, an export of the owner's standards and skills, `scripts/hearth.sh build-sandbox`, and a nightly bundle backup (timer not installed by default).
+- OpenCode (`opencode/opencode.jsonc`): web search (Exa) and web fetch are on, for current documentation. The bake-off repo keeps web search off.
 - Hearth platform: Open WebUI built from our v0.14.3 branch (`scripts/hearth_webui_build.sh`) with the `compose/hearth.yaml` overlay (LAN, accounts with approval, image, video and document settings), Docling cu13 pinned on GPU 0, Tika pinned by digest, the compose project pinned to `run_openwebui`, and a restart policy that brings the set back after a reboot.
 - `scripts/hearth_configure.py`: idempotent setup of image and video connections, speech (default model and voice), default permissions, tools with valves and model presets through Open WebUI's admin API, with `--dry-run`; unit tests in `tests/hearth/unit/`.
 - `scripts/hearth_fork_check.sh` (does our Open WebUI branch rebase onto a newer tag) and `scripts/hearth_family_test.py` (phone-sized browser test of the two family prompts and the gallery).

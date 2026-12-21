@@ -1,0 +1,11 @@
+# Enable: see docs/HEARTH_BUILD.md.
+[Unit]
+Description=Nightly backup of the Hearth Build projects
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

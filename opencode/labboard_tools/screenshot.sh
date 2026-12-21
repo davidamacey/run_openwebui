@@ -5,7 +5,9 @@ set -euo pipefail
 url="${1:?usage: screenshot.sh <url> <out.png> [WxH]}"
 out="${2:?}"
 size="${3:-1280x900}"
-chrome="$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2> /dev/null | sort | tail -n 1)"
+chrome="$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2> /dev/null | sort | tail -n 1)" || chrome=""
+# the Hearth Build sandbox has a system Chromium instead
+[[ -x "$chrome" ]] || chrome="$(command -v chromium)" || chrome=""
 [[ -x "$chrome" ]] || {
     echo "no headless Chromium found" >&2; exit 1
 }

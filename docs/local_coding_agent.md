@@ -19,8 +19,8 @@ from opencode.ai metadata and the npm registry).
 ## Config: local only
 
 `opencode/opencode.jsonc` is the template (docs: /docs/config, /docs/providers, /docs/models, /docs/policies). `scripts/opencode_project_init.sh <dir> [provider/model]`
-copies it into a project as `opencode.jsonc`. It defines one OpenAI-compatible provider per server, denies every other provider and web search
-(`policies`, last match wins), turns sharing off and sets `update: notify` (a version check against opencode.ai; use `disable` to stop that too).
+copies it into a project as `opencode.jsonc`. It defines one OpenAI-compatible provider per server and denies every other model provider
+(`policies`, last match wins), turns web search (Exa, no key) and web fetch on for current documentation, turns sharing off and sets `update: notify` (a version check against opencode.ai; use `disable` to stop that too).
 vLLM auto-discovery starts models with tools disabled, so the models are listed explicitly with `capabilities.tools: true`.
 
 | Provider / model | Server to start first | Port |

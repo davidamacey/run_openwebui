@@ -1,0 +1,20 @@
+#!/bin/bash
+# List the saved projects: name, last commit and the status line of docs/PROGRESS.md.
+set -euo pipefail
+
+projects="${HEARTH_PROJECTS_DIR:-/home/user/projects}"
+found=0
+for dir in "$projects"/*/; do
+    dir="${dir%/}"
+    [[ -d "$dir/.git" ]] || continue
+    if ((! found)); then
+        echo "| project | last commit | status |"
+        echo "|---|---|---|"
+        found=1
+    fi
+    last="$(git -C "$dir" log -1 --format='%cs %s' 2> /dev/null || echo 'no commits')"
+    status=""
+    [[ -f "$dir/docs/PROGRESS.md" ]] && status="$(sed -n 's/^Status:[[:space:]]*//p' "$dir/docs/PROGRESS.md" | head -n 1)"
+    echo "| ${dir##*/} | ${last//|//} | ${status:-no status line in docs/PROGRESS.md} |"
+done
+((found)) || echo "no projects yet in $projects"

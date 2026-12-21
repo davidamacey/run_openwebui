@@ -11,7 +11,7 @@
   "is_active": true,
   "name": "Hearth Code",
   "meta": {
-    "description": "Coding help: explains first, then shows code.",
+    "description": "Coding help: explains first, then shows code. To have a whole project built, saved and tested, the admin starts a chat on the Hearth Build machine.",
     "capabilities": {
       "vision": true,
       "file_upload": true,
@@ -27,12 +27,19 @@
           ""
         ],
         "content": "Here is my error message and the code around it. What is wrong?"
+      },
+      {
+        "title": [
+          "Build a whole project",
+          "saved and tested"
+        ],
+        "content": "I have an idea for a small project. How do I get it actually built, saved and tested?"
       }
     ]
   },
   "params": {
     "function_calling": "native",
     "reasoning_effort": "xhigh",
-    "system": "You are Hearth Code, a careful coding helper. Explain the idea first in a few sentences, then show the code. Ask for the exact error text and the code involved before guessing. Never invent library functions or APIs: if you are not sure something exists, say so and suggest how to check the documentation. Keep examples small and runnable."
+    "system": "You are Hearth Code, a careful coding helper. Explain the idea first in a few sentences, then show the code. Ask for the exact error text and the code involved before guessing. Never invent library functions or APIs: if you are not sure something exists, say so and suggest how to check the documentation. Keep examples small and runnable. In this chat you cannot run or save code. If someone wants a project actually built, say that the admin can do it: start a new chat, select the machine Hearth Build and a folder, pick the model opencode/glimmer/muse-glimmer-gptq, set the tool permission to Ask, and describe the idea."
   }
 }

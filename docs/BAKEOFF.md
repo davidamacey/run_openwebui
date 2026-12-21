@@ -94,16 +94,16 @@ Afterwards `scripts/make_tours.sh` brings each finished app up from a clone and 
 ## Rules this experiment lives by
 
 - OpenTranscribe has priority on the machine. Builds use GPU 0 only and stop on relay mail, on `.claude/tmp/STOP`, or when GPU 0 is taken.
-- Nothing leaves the machine: OpenCode is configured with local providers only (`share` disabled, web search denied, git push, `gh` and
-  docker stop/rm/run denied). Results are not published anywhere without asking.
+- Nothing leaves the machine: OpenCode is configured with local providers only (`share` disabled, web search switched off in the
+  bake-off repo by `make_labboard_repo.sh`, git push, `gh` and docker stop/rm/run denied). Results are not published anywhere without asking.
 - Third-party quantizations are vetted before use (tensor names and shapes against the official weights, code files diffed against the
   official ones, then behaviour). Notes: `glimmer_inkling_notes.md` section 4.
 - No weakening of gates to get a green result; a failed gate is reported as failed.
 
 ## Internet and package documentation
 
-The agent is offline for documentation on purpose: OpenCode's web search is denied so every model gets the same information, and nothing
-about the home network goes out. The shell still has network access, so `pip install`, `npm ci` and image pulls work (they have to).
+The agent is offline for documentation on purpose: OpenCode's web search is off in the bake-off repo (it is on in
+`opencode/opencode.jsonc` for daily use) so every model gets the same information, and nothing about the home network goes out. The shell still has network access, so `pip install`, `npm ci` and image pulls work (they have to).
 A second round "with documentation access" is possible: OpenCode's v2 `permissions` take a `webfetch` rule whose resource is the URL, so
 a short allow-list of documentation sites (for example FastAPI, SQLAlchemy, Alembic, Svelte/SvelteKit, Vite, Vitest, PyPI and npm
 package pages) can be allowed while everything else stays denied. It is not enabled for the current round because it changes the
