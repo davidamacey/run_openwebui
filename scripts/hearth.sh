@@ -9,6 +9,7 @@
 #   scripts/hearth.sh models                    # every model of the profile and whether it can start
 #   scripts/hearth.sh configure [args]          # apply the generated settings to Open WebUI
 #   scripts/hearth.sh logs <service> [args]     # docker compose logs -f
+#   scripts/hearth.sh dev-ui [port]             # web UI from the fork's source with live reload, against the running Hearth
 #   scripts/hearth.sh build-sandbox build|up|down|status   # the coding agent's sandbox (docs/HEARTH_BUILD.md)
 #
 # The profile is HEARTH_PROFILE (default one-card; two-card and home are in the registry). .env is read by a
@@ -175,6 +176,22 @@ cmd_configure() {
     exec python3 -I scripts/hearth_configure.py "$@"
 }
 
+cmd_dev_ui() {
+    load_env .env
+    [[ -n "${HEARTH_PUBLIC_URL:-}" ]] || die "HEARTH_PUBLIC_URL is not set in .env"
+    local repo src node
+    repo="${HEARTH_WEBUI_REPO:-/mnt/nvm/repos/open-webui}"
+    # The checkout (main or a worktree) that has our branch; a change saved there shows in the browser at once.
+    src="$(git -C "$repo" worktree list --porcelain | awk -v ref="refs/heads/${HEARTH_WEBUI_REF:-feat/media-gallery}" \
+        '$1 == "worktree" { dir = $2 } $1 == "branch" && $2 == ref { print dir }')"
+    [[ -n "$src" ]] || die "no checkout of ${HEARTH_WEBUI_REF:-feat/media-gallery} under $repo"
+    node="${HEARTH_NODE_BIN:-$HOME/.nvm/versions/node/v22.22.0/bin}"
+    [[ -x "$node/npm" ]] || die "Node 22 not found at $node (set HEARTH_NODE_BIN); Open WebUI does not build on newer Node"
+    echo "hearth: dev UI from $src on port ${1:-5273}, API from $HEARTH_PUBLIC_URL (stop with Ctrl-C)"
+    cd "$src"
+    PATH="$node:$PATH" WEBUI_BACKEND_URL="$HEARTH_PUBLIC_URL" exec npm run dev -- --port "${1:-5273}" --strictPort
+}
+
 cmd_build() {
     load_env .env
     [[ -d "$GENERATED" ]] || render
@@ -221,6 +238,7 @@ case "$cmd" in
         if [[ "${1:-}" == "--profile" ]]; then render "${2:?profile name}"; else render; fi
         ;;
     build) cmd_build ;;
+    dev-ui) cmd_dev_ui "$@" ;;
     up) cmd_up "$@" ;;
     down) cmd_down ;;
     status) cmd_status ;;
