@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hearth-registry",
+  "title": "Hearth model registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "models_root", "active_profile_env", "defaults", "gpus", "engines", "profiles", "models"],
+  "properties": {
+    "version": {"const": 1},
+    "models_root": {"type": "string", "minLength": 1},
+    "active_profile_env": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "video"],
+      "properties": {
+        "image": {"$ref": "#/$defs/id"},
+        "video": {"$ref": "#/$defs/id"},
+        "speech": {"$ref": "#/$defs/id"}
+      }
+    },
+    "gpus": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[0-9]+$"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "total_mb"],
+        "properties": {"name": {"type": "string"}, "total_mb": {"type": "integer", "minimum": 1}}
+      }
+    },
+    "engines": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["image", "port"],
+        "properties": {
+          "image": {"type": "string"},
+          "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "port": {"type": "integer", "minimum": 1, "maximum": 65535}
+        }
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "glimmer", "docling", "pools"],
+        "properties": {
+          "description": {"type": "string"},
+          "glimmer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["layers", "gpu", "gpu_util", "max_len", "max_seqs"],
+            "properties": {
+              "layers": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z0-9-]+$"}},
+              "gpu": {"type": "integer", "minimum": 0},
+              "gpu_util": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+              "max_len": {"type": "integer", "minimum": 1},
+              "max_seqs": {"type": "integer", "minimum": 1}
+            }
+          },
+          "docling": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gpu", "budget_mb"],
+            "properties": {"gpu": {"type": "integer", "minimum": 0}, "budget_mb": {"type": "integer", "minimum": 1}}
+          },
+          "pools": {
+            "type": "object",
+            "propertyNames": {"pattern": "^gpu[0-9]+$"},
+            "additionalProperties": {"type": "integer", "minimum": 1}
+          }
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/model"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "capability": {
+      "description": "Controlled vocabulary shown as pills and quoted by the chat model; extend it here, never per model.",
+      "enum": [
+        "voice-cloning", "streaming", "multilingual", "expressive", "multi-speaker", "long-form", "low-latency",
+        "text-in-image", "editing", "multi-reference", "photoreal", "fast",
+        "text-to-video", "image-to-video", "audio", "long-clip", "hd"
+      ]
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gpu", "vram_mb"],
+      "properties": {
+        "pool": {"type": "string", "pattern": "^gpu[0-9]+$"},
+        "gpu": {"type": "integer", "minimum": 0},
+        "vram_mb": {"type": "integer", "minimum": 1},
+        "extra_args": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "route", "licence", "measured", "placement"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["chat", "image", "video", "speech", "transcription", "embedding", "document"]},
+        "route": {"enum": ["swap", "gateway", "static"]},
+        "engine": {"type": "string"},
+        "weights": {"type": "string", "pattern": "^[A-Za-z0-9._/-]+$"},
+        "licence": {"type": "string"},
+        "serve_args": {"type": "array", "items": {"type": "string"}},
+        "extra_mounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["host", "container"],
+            "properties": {"host": {"type": "string"}, "container": {"type": "string"}}
+          }
+        },
+        "env": {"type": "object", "additionalProperties": {"type": "string"}},
+        "measured": {"type": "boolean"},
+        "defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"size": {"type": "string", "pattern": "^[0-9]+x[0-9]+$"}}
+        },
+        "video": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fps", "frame_rule", "size_multiple", "default_size", "default_seconds", "max_seconds"],
+          "properties": {
+            "fps": {"type": "integer", "minimum": 1},
+            "frame_rule": {"const": "8k+1"},
+            "size_multiple": {"type": "integer", "minimum": 1},
+            "default_size": {"type": "string", "pattern": "^[0-9]+x[0-9]+$"},
+            "default_seconds": {"type": "integer", "minimum": 1},
+            "max_seconds": {"type": "integer", "minimum": 1}
+          }
+        },
+        "ttl_s": {"type": "integer", "minimum": 0},
+        "evict_cost": {"type": "integer", "minimum": 0},
+        "expected_load_s": {"type": ["integer", "null"], "minimum": 1},
+        "capabilities": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/capability"}},
+        "summary": {"type": "string", "minLength": 1},
+        "best_for": {"type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[^\\n]*$"},
+        "vram_gb": {"type": "number", "exclusiveMinimum": 0},
+        "home_use_only": {"type": "boolean"},
+        "voices_url": {"type": "string"},
+        "base_url": {"type": "string"},
+        "health_url": {"type": "string"},
+        "status_url": {"type": "string"},
+        "placement": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/placement"}
+        }
+      },
+      "allOf": [
+        {
+          "if": {"required": ["route"], "properties": {"route": {"enum": ["swap", "gateway"]}}},
+          "then": {"required": ["engine", "weights", "ttl_s", "evict_cost", "expected_load_s", "serve_args", "extra_mounts", "env"]}
+        },
+        {"if": {"required": ["kind"], "properties": {"kind": {"const": "video"}}}, "then": {"required": ["video"]}},
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["image", "video", "speech"]}}},
+          "then": {"required": ["capabilities", "summary", "best_for", "home_use_only"]}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "image"}}},
+          "then": {"properties": {"capabilities": {"items": {"enum": ["text-in-image", "editing", "multi-reference", "photoreal", "fast"]}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "video"}}},
+          "then": {"properties": {"capabilities": {"items": {"enum": ["text-to-video", "image-to-video", "audio", "long-clip", "hd"]}}}}
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "speech"}}},
+          "then": {
+            "required": ["voices_url"],
+            "properties": {"capabilities": {"items": {"enum": ["voice-cloning", "streaming", "multilingual", "expressive", "multi-speaker", "long-form", "low-latency"]}}}
+          }
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["chat", "document", "transcription", "embedding"]}}},
+          "then": {"properties": {"capabilities": {"maxItems": 0}}}
+        },
+        {"if": {"required": ["kind"], "properties": {"kind": {"const": "image"}}}, "then": {"required": ["defaults"]}}
+      ]
+    }
+  }
+}
