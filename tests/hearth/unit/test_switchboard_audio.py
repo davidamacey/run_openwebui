@@ -1,0 +1,424 @@
+"""Unit tests for the OpenAudio tools of the Hearth switchboard (clean, separate, diarize, transcribe).
+
+OpenAudio is a tiny aiohttp server on loopback (see test_switchboard_tool.py for why not aioresponses).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import types
+
+import pytest
+from aiohttp import web
+from test_switchboard_tool import (
+    SECRET,
+    Emitter,
+    FakeFiles,
+    Gateway,
+    load_tool_module,
+    make_tool,
+)
+
+JOB_ID = "11111111-1111-1111-1111-111111111111"
+OUT_A = "22222222-2222-2222-2222-222222222222"
+OUT_B = "33333333-3333-3333-3333-333333333333"
+SUBMIT = ("POST", "/v1/jobs")
+POLL = ("GET", f"/v1/jobs/{JOB_ID}")
+WAV = b"RIFF....WAVEclean"
+REST = b"RIFF....WAVErest"
+FILES = [{"id": "f1", "type": "file", "name": "party.wav"}]
+USER = {"id": "u1", "role": "user"}
+
+
+def output(out_id, name, kind="audio", fmt="wav", media="audio/wav"):
+    return {
+        "id": out_id,
+        "name": name,
+        "kind": kind,
+        "format": fmt,
+        "media_type": media,
+        "bytes": 10,
+        "url": f"/v1/outputs/{out_id}",
+    }
+
+
+def job(status, operation="clean", outputs=(), summary="", error=None):
+    return {
+        "job_id": JOB_ID,
+        "operation": operation,
+        "status": status,
+        "progress": 0.5,
+        "summary": summary,
+        "outputs": list(outputs),
+        "error": error,
+    }
+
+
+class OpenAudio:
+    """Fake OpenAudio: records the submission, walks a job through `states`, serves the output files."""
+
+    def __init__(self, states, outputs=None, submit_status=202):
+        self.states = list(states)
+        self.files = outputs or {}
+        self.submit_status = submit_status
+        self.submitted = None
+        self.polls = 0
+
+    def routes(self):
+        routes = {SUBMIT: self.submit, POLL: self.poll}
+        for out_id in self.files:
+            routes[("GET", f"/v1/outputs/{out_id}")] = self.download(out_id)
+        return routes
+
+    async def submit(self, request):
+        form = await request.post()
+        self.submitted = {
+            "file": form["file"].file.read(),
+            "filename": form["file"].filename,
+            "operation": form["operation"],
+            "params": json.loads(form.get("params") or "{}"),
+            "auth": request.headers.get("Authorization"),
+        }
+        if self.submit_status != 202:
+            return web.json_response(
+                {"detail": "no", "code": "x"}, status=self.submit_status
+            )
+        return web.json_response(
+            {"job_id": JOB_ID, "status": "queued", "poll": f"/v1/jobs/{JOB_ID}"},
+            status=202,
+        )
+
+    async def poll(self, request):
+        self.polls += 1
+        index = min(self.polls - 1, len(self.states) - 1)
+        return web.json_response(self.states[index])
+
+    def download(self, out_id):
+        async def handler(request):
+            body = self.files[out_id]
+            if body is None:
+                return web.json_response({"detail": "gone", "code": "x"}, status=404)
+            return web.Response(body=body, content_type="audio/wav")
+
+        return handler
+
+
+def audio_tool(gateway):
+    tool = make_tool(gateway)
+    tool.valves.audio_url = gateway.url
+    tool.valves.audio_poll_s = 0.01
+    tool.valves.audio_timeout_s = 5
+    tool._read_chat_file = FakeFiles({"f1": ("party.wav", "audio/wav", b"RIFFinput")})
+    return tool
+
+
+def run(oa, call, routes=None):
+    """Run `call(tool)` against a fake OpenAudio (and optional extra routes); return (result, gateway)."""
+
+    async def go():
+        async with Gateway({**oa.routes(), **(routes or {})}) as gw:
+            tool = audio_tool(gw)
+            gw.store = tool._store_audio
+            return await call(tool), gw
+
+    return asyncio.run(go())
+
+
+def ctx(**kw):
+    kw.setdefault("__files__", FILES)
+    kw.setdefault("__user__", USER)
+    kw.setdefault("__chat_id__", "chat-1")
+    kw.setdefault("__message_id__", "msg-1")
+    return kw
+
+
+def text_ctx(**kw):
+    """The injected arguments the text answers (who_spoke_when, transcribe_audio) take."""
+    kw.setdefault("__files__", FILES)
+    kw.setdefault("__user__", USER)
+    return kw
+
+
+def test_clean_audio_submits_polls_and_saves_the_result_as_an_audio_file():
+    emitter = Emitter()
+    done = job(
+        "succeeded", outputs=[output(OUT_A, "party-clean.wav")], summary="Cleaned"
+    )
+    oa = OpenAudio([job("queued"), job("running"), done], outputs={OUT_A: WAV})
+    result, gw = run(oa, lambda t: t.clean_audio(**ctx(__event_emitter__=emitter)))
+    assert oa.submitted["operation"] == "clean"
+    assert oa.submitted["file"] == b"RIFFinput"
+    assert oa.submitted["filename"] == "party.wav"
+    assert oa.polls == 3
+    (stored,) = gw.store.calls
+    assert stored["audio"] == WAV and stored["user"] == USER
+    assert stored["metadata"] == {
+        "kind": "audio",
+        "model": "openaudio",
+        "operation": "clean",
+        "prompt": "clean: party.wav",
+        "chat_id": "chat-1",
+        "message_id": "msg-1",
+    }
+    page, text = result
+    html = page.body.decode()
+    assert "<audio controls" in html and 'src="/api/v1/files/file-1/content"' in html
+    assert "saved" in text and "speech.mp3" in text
+    emitter.assert_ends_done()
+
+
+def test_audio_service_gets_no_hearth_key():
+    oa = OpenAudio([job("succeeded", outputs=[output(OUT_A, "a.wav")])], {OUT_A: WAV})
+    result, gw = run(oa, lambda t: t.clean_audio(**ctx()))
+    assert oa.submitted["auth"] is None
+    assert all(auth is None for _, _, auth in gw.requests)
+    assert SECRET not in str(result)
+
+
+def test_an_instant_answer_from_the_submit_needs_no_polling():
+    oa = OpenAudio([], {OUT_A: WAV})
+
+    async def instant(request):
+        await oa.submit(request)
+        return web.json_response(
+            job("succeeded", outputs=[output(OUT_A, "a.wav")]), status=200
+        )
+
+    result, gw = run(oa, lambda t: t.clean_audio(**ctx()), routes={SUBMIT: instant})
+    assert oa.polls == 0 and len(gw.store.calls) == 1
+    assert "saved" in result[1]
+
+
+def test_separate_sound_sends_the_prompt_and_saves_the_sound_and_the_rest():
+    done = job(
+        "succeeded",
+        operation="separate",
+        outputs=[output(OUT_A, "horn.wav"), output(OUT_B, "rest.wav")],
+    )
+    oa = OpenAudio([done], outputs={OUT_A: WAV, OUT_B: REST})
+    result, gw = run(oa, lambda t: t.separate_sound("car horn", **ctx()))
+    assert oa.submitted["operation"] == "separate"
+    assert oa.submitted["params"] == {"prompt": "car horn"}
+    assert [c["audio"] for c in gw.store.calls] == [WAV, REST]
+    assert gw.store.calls[0]["metadata"]["prompt"] == "separate: car horn"
+    page, text = result
+    assert page.body.decode().count("<audio controls") == 2
+    assert "car horn" in text
+
+
+def test_separate_sound_needs_a_description():
+    oa = OpenAudio([job("queued")])
+    text, _ = run(oa, lambda t: t.separate_sound("  ", **ctx()))
+    assert oa.submitted is None and "describe" in text.lower()
+
+
+def test_who_spoke_when_returns_the_summary_and_the_report_text():
+    report = output(OUT_A, "speakers.txt", kind="report", fmt="txt", media="text/plain")
+    done = job(
+        "succeeded",
+        operation="diarize",
+        outputs=[report],
+        summary="2 speakers in 1:10",
+    )
+    oa = OpenAudio([done], outputs={OUT_A: b"SPEAKER_00 0.0-5.0\nSPEAKER_01 5.0-9.0\n"})
+    text, gw = run(oa, lambda t: t.who_spoke_when(**text_ctx()))
+    assert oa.submitted["operation"] == "diarize"
+    assert "2 speakers in 1:10" in text and "SPEAKER_01 5.0-9.0" in text
+    assert gw.store.calls == []
+
+
+def test_a_long_report_is_cut_to_a_readable_length():
+    report = output(OUT_A, "t.txt", kind="labels", fmt="txt", media="text/plain")
+    oa = OpenAudio(
+        [job("succeeded", operation="transcribe", outputs=[report], summary="done")],
+        {OUT_A: b"word " * 5000},
+    )
+    text, _ = run(oa, lambda t: t.transcribe_audio(**text_ctx()))
+    assert len(text) < 7000 and "cut" in text
+
+
+def test_transcribe_audio_passes_the_language():
+    oa = OpenAudio([job("succeeded", operation="transcribe", summary="Hello there")])
+    text, _ = run(oa, lambda t: t.transcribe_audio(language="de", **text_ctx()))
+    assert oa.submitted["operation"] == "transcribe"
+    assert oa.submitted["params"] == {"language": "de"}
+    assert "Hello there" in text
+
+
+def test_transcribe_without_a_language_sends_no_params():
+    oa = OpenAudio([job("succeeded", operation="transcribe", summary="Hi")])
+    run(oa, lambda t: t.transcribe_audio(**text_ctx()))
+    assert oa.submitted["params"] == {}
+
+
+def test_a_failed_job_is_a_sentence_with_the_reason():
+    emitter = Emitter()
+    oa = OpenAudio([job("running"), job("failed", error="model ran out of memory")])
+    text, gw = run(oa, lambda t: t.clean_audio(**ctx(__event_emitter__=emitter)))
+    assert "could not" in text.lower() and "model ran out of memory" in text
+    assert "Traceback" not in text and gw.store.calls == []
+    emitter.assert_ends_done()
+
+
+def test_a_cancelled_job_is_a_sentence():
+    oa = OpenAudio([job("cancelled")])
+    text, _ = run(oa, lambda t: t.clean_audio(**ctx()))
+    assert "cancel" in text.lower()
+
+
+def test_a_job_that_never_finishes_times_out_with_a_sentence():
+    oa = OpenAudio([job("running")])
+
+    def call(tool):
+        tool.valves.audio_timeout_s = 1
+        return tool.clean_audio(**ctx())
+
+    text, _ = run(oa, call)
+    assert "stopped waiting" in text.lower() and oa.polls >= 2
+
+
+def test_service_unreachable_is_a_sentence():
+    async def go():
+        async with Gateway({}) as gw:
+            tool = audio_tool(gw)
+            tool.valves.audio_url = "http://127.0.0.1:1"
+            return await tool.clean_audio(**ctx())
+
+    text = asyncio.run(go())
+    assert "not answering" in text and "Traceback" not in text
+
+
+@pytest.mark.parametrize(
+    ("status", "words"),
+    [
+        (413, "too large"),
+        (422, "could not read"),
+        (503, "not ready"),
+        (500, "could not"),
+    ],
+)
+def test_submit_errors_are_sentences(status, words):
+    oa = OpenAudio([], submit_status=status)
+    text, _ = run(oa, lambda t: t.clean_audio(**ctx()))
+    assert words in text.lower() and "Traceback" not in text
+
+
+def test_a_missing_result_file_is_a_sentence():
+    oa = OpenAudio([job("succeeded", outputs=[output(OUT_A, "a.wav")])], {OUT_A: None})
+    text, gw = run(oa, lambda t: t.clean_audio(**ctx()))
+    assert "result" in text.lower() and gw.store.calls == []
+
+
+def test_a_job_with_no_audio_result_says_so():
+    oa = OpenAudio([job("succeeded", outputs=[], summary="Nothing to clean")])
+    text, _ = run(oa, lambda t: t.clean_audio(**ctx()))
+    assert "no audio" in text.lower()
+
+
+def test_save_failure_is_a_sentence():
+    oa = OpenAudio([job("succeeded", outputs=[output(OUT_A, "a.wav")])], {OUT_A: WAV})
+
+    def call(tool):
+        tool._store_audio.fail = True
+        return tool.clean_audio(**ctx())
+
+    text, _ = run(oa, call)
+    assert "could not save" in text
+
+
+def test_no_attached_file_does_not_call_the_service():
+    oa = OpenAudio([job("queued")])
+    text, _ = run(oa, lambda t: t.clean_audio(**ctx(__files__=[])))
+    assert oa.submitted is None and "attach" in text.lower()
+
+
+def test_a_file_is_picked_by_its_name_when_several_are_attached():
+    oa = OpenAudio([job("succeeded", outputs=[output(OUT_A, "a.wav")])], {OUT_A: WAV})
+    files = [*FILES, {"id": "f2", "type": "file", "name": "other.wav"}]
+    run(oa, lambda t: t.clean_audio(file="PARTY.wav", **ctx(__files__=files)))
+    assert oa.submitted["filename"] == "party.wav"
+
+
+def test_several_files_and_no_name_asks_which_one():
+    oa = OpenAudio([job("queued")])
+    files = [*FILES, {"id": "f2", "type": "file", "name": "other.wav"}]
+    text, _ = run(oa, lambda t: t.clean_audio(**ctx(__files__=files)))
+    assert oa.submitted is None and "party.wav" in text and "other.wav" in text
+
+
+def test_the_four_tools_say_when_to_use_them():
+    tools = load_tool_module().Tools
+    for name in ("clean_audio", "separate_sound", "who_spoke_when", "transcribe_audio"):
+        doc = getattr(tools, name).__doc__.lower()
+        assert "audio" in doc or "recording" in doc, name
+
+
+def test_the_default_audio_address_is_the_container_name():
+    assert load_tool_module().Tools().valves.audio_url == "http://openaudio-api:8080"
+
+
+@pytest.fixture
+def stored_file(tmp_path, monkeypatch):
+    """Stand-ins for Open WebUI's file records and storage, so the real reader runs."""
+    path = tmp_path / "big.wav"
+    path.write_bytes(b"x" * (2 * 1024 * 1024))
+
+    record = types.SimpleNamespace(
+        user_id="u1",
+        filename="big.wav",
+        meta={"content_type": "audio/wav"},
+        path=str(path),
+    )
+
+    class Files:
+        @staticmethod
+        async def get_file_by_id(file_id):
+            return record
+
+    class Storage:
+        @staticmethod
+        def get_file(stored_path):
+            return stored_path
+
+    modules = {
+        "open_webui": types.ModuleType("open_webui"),
+        "open_webui.models": types.ModuleType("open_webui.models"),
+        "open_webui.models.files": types.SimpleNamespace(Files=Files),
+        "open_webui.storage": types.ModuleType("open_webui.storage"),
+        "open_webui.storage.provider": types.SimpleNamespace(Storage=Storage),
+    }
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+
+
+def test_a_file_over_the_local_limit_is_refused_before_it_is_read(stored_file):
+    oa = OpenAudio([job("queued")])
+
+    async def go():
+        async with Gateway(oa.routes()) as gw:
+            tool = make_tool(gw)
+            tool.valves.audio_url = gw.url
+            tool.valves.audio_max_mb = 1
+            return await tool.clean_audio(**ctx())
+
+    text = asyncio.run(go())
+    assert "too large" in text.lower() and "1 MB" in text and oa.submitted is None
+
+
+def test_a_file_under_the_local_limit_is_sent(stored_file):
+    oa = OpenAudio([job("succeeded", outputs=[output(OUT_A, "a.wav")])], {OUT_A: WAV})
+
+    async def go():
+        async with Gateway(oa.routes()) as gw:
+            tool = make_tool(gw)
+            tool.valves.audio_url = gw.url
+            tool.valves.audio_poll_s = 0.01
+            tool.valves.audio_max_mb = 5
+            gw.store = tool._store_audio
+            return await tool.clean_audio(**ctx())
+
+    result = asyncio.run(go())
+    assert oa.submitted, result
+    assert len(oa.submitted["file"]) == 2 * 1024 * 1024

@@ -129,7 +129,7 @@ class Gateway:
         return web.json_response(payload, status=status)
 
     async def __aenter__(self):
-        app = web.Application()
+        app = web.Application(client_max_size=16 * 1024 * 1024)
         app.router.add_route("*", "/{tail:.*}", self._handle)
         self.server = TestServer(app)
         await self.server.start_server()
@@ -150,10 +150,12 @@ class FakeStore:
         self.calls = []
         self.fail = False
 
-    async def __call__(self, request, user, audio, metadata):
+    async def __call__(self, request, user, audio, metadata, **kind):
         if self.fail:
             raise OSError("disk full")
-        self.calls.append({"user": user, "audio": audio, "metadata": metadata})
+        self.calls.append(
+            {"user": user, "audio": audio, "metadata": metadata, "kind": kind}
+        )
         return {
             "id": "file-1",
             "url": "/api/v1/files/file-1/content",
@@ -319,13 +321,17 @@ def test_public_methods_are_exactly_the_documented_tools():
         and inspect.iscoroutinefunction(getattr(module.Tools, n))
     )
     assert public == [
+        "clean_audio",
         "clone_voice",
         "generate_speech",
         "list_creative_models",
         "list_models",
         "list_voices",
+        "separate_sound",
+        "transcribe_audio",
         "turn_off_model",
         "turn_on_model",
+        "who_spoke_when",
     ]
 
 
@@ -594,7 +600,7 @@ class FakeFiles:
     def __init__(self, files):
         self.files = files
 
-    async def __call__(self, file_id, chat_files, user):
+    async def __call__(self, file_id, chat_files, user, max_bytes=0):
         if file_id not in self.files or not any(
             f["id"] == file_id for f in chat_files or []
         ):
