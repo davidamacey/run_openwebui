@@ -35,7 +35,7 @@ profiles:
     pools: {gpu2: 46080}
   home: # target layout: GPU 1 (3080 Ti) for speech, GPU 2 for images and video
     description: Glimmer on GPU 0, image and video on GPU 2, speech on GPU 1.
-    glimmer: {layers: [glimmer-gptq, glimmer-gptq-draft], gpu: 0, gpu_util: 0.86, max_len: 131072, max_seqs: 16}
+    glimmer: {layers: [glimmer-gptq], gpu: 0, gpu_util: 0.74, max_len: 262144, max_seqs: 8}
     docling: {gpu: 0, budget_mb: 4096}
     pools: {gpu2: 46080, gpu1: 11264}
 

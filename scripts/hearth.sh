@@ -27,7 +27,7 @@ die() {
     exit 1
 }
 
-# Export KEY=VALUE lines of a file; one pair of surrounding quotes is removed; comments and blank lines are skipped.
+# Export KEY=VALUE lines of a file (keys already set in the environment are kept); one pair of surrounding quotes is removed; comments and blank lines are skipped.
 load_env() {
     local file="$1" line key value
     [[ -f "$file" ]] || die "$file is missing"
@@ -38,6 +38,8 @@ load_env() {
         if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then
             value="${BASH_REMATCH[1]}"
         fi
+        # A value already in the environment wins over the file, as with docker compose: HEARTH_PROFILE=home scripts/hearth.sh up
+        [[ -z "${!key+x}" ]] || continue
         export "$key=$value"
     done < "$file"
 }
