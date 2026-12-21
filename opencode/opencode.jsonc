@@ -111,7 +111,7 @@
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": { "baseURL": "http://127.0.0.1:8020/v1", "apiKey": "EMPTY" },
       // Sampling from the model card (never greedy); merged into every request body.
-      "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64 },
+      "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64, "chat_template_kwargs": { "enable_thinking": true } },
       "models": {
         "gemma4-31b-qat": {
           "name": "Gemma 4 31B QAT",
@@ -125,7 +125,7 @@
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": { "baseURL": "http://127.0.0.1:8021/v1", "apiKey": "EMPTY" },
       // Sampling from the model card (never greedy); merged into every request body.
-      "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64 },
+      "body": { "temperature": 1.0, "top_p": 0.95, "top_k": 64, "chat_template_kwargs": { "enable_thinking": true } },
       "models": {
         "gemma4-12b-qat": {
           "name": "Gemma 4 12B QAT",
