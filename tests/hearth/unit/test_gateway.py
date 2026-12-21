@@ -391,7 +391,7 @@ def test_status_feed_covers_states_pools_and_speech(stack):
         models["brand-new"]["state"] == "loading"
         and models["brand-new"]["capabilities"] == []
     )
-    assert {"name": "gpu2", "gpu": 2, "limit_mb": 46080, "used_mb": 20480} in feed[
+    assert {"name": "gpu2", "gpu": 2, "limit_mb": 40960, "used_mb": 20480} in feed[
         "pools"
     ]
     assert {"name": "gpu1", "gpu": 1, "limit_mb": 11264, "used_mb": 0} in feed["pools"]

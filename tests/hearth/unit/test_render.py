@@ -43,7 +43,7 @@ def _swap(registry, profile, env):
         ),
         (
             "two-card",
-            {"gpu2": 46080},
+            {"gpu2": 40960},
             2,
             {
                 "flux-3-image-klein",
@@ -56,7 +56,7 @@ def _swap(registry, profile, env):
         ),
         (
             "home",
-            {"gpu2": 46080, "gpu1": 11264},
+            {"gpu2": 40960, "gpu1": 11264},
             2,
             {
                 "flux-3-image-klein",

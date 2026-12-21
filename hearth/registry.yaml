@@ -32,12 +32,12 @@ profiles:
     description: Glimmer on GPU 0, image and video models on GPU 2.
     glimmer: {layers: [glimmer-gptq, glimmer-gptq-draft], gpu: 0, gpu_util: 0.86, max_len: 131072, max_seqs: 16}
     docling: {gpu: 0, budget_mb: 4096}
-    pools: {gpu2: 46080}
+    pools: {gpu2: 40960}  # 48 GB card minus about 6 GiB for OpenSpeakers and OpenAudio workers
   home: # target layout: GPU 1 (3080 Ti) for speech, GPU 2 for images and video
     description: Glimmer on GPU 0, image and video on GPU 2, speech on GPU 1.
     glimmer: {layers: [glimmer-gptq], gpu: 0, gpu_util: 0.74, max_len: 262144, max_seqs: 8}
     docling: {gpu: 0, budget_mb: 4096}
-    pools: {gpu2: 46080, gpu1: 11264}
+    pools: {gpu2: 40960, gpu1: 11264}  # gpu2: 48 GB minus about 6 GiB for OpenSpeakers and OpenAudio workers
 
 models:
   muse-glimmer-gptq:
@@ -86,8 +86,8 @@ models:
     placement:
       one-card:
         {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--diffusion-offload-config", '{"mode":"module","components":["text_encoder"]}']}
-      two-card: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: []}
-      home: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: []}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 22528, extra_args: []}
+      home: {pool: gpu2, gpu: 2, vram_mb: 22528, extra_args: []}
   flux-2-klein-4b:
     name: FLUX.2 klein 4B
     kind: image
@@ -111,8 +111,8 @@ models:
     placement:
       one-card:
         {pool: gpu0, gpu: 0, vram_mb: 8192, extra_args: ["--diffusion-offload-config", '{"mode":"module","components":["dit","text_encoder"]}']}
-      two-card: {pool: gpu2, gpu: 2, vram_mb: 16384, extra_args: []}
-      home: {pool: gpu2, gpu: 2, vram_mb: 16384, extra_args: []}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: []}
+      home: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: []}
   flux-2-klein-9b:
     name: FLUX.2 klein 9B
     kind: image
@@ -134,8 +134,8 @@ models:
     expected_load_s: null
     placement:
       one-card: {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
-      two-card: {pool: gpu2, gpu: 2, vram_mb: 24576, extra_args: []}
-      home: {pool: gpu2, gpu: 2, vram_mb: 24576, extra_args: []}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 39936, extra_args: []}
+      home: {pool: gpu2, gpu: 2, vram_mb: 39936, extra_args: []}
   flux-2-dev:
     name: FLUX.2 dev
     kind: image
@@ -180,8 +180,8 @@ models:
     expected_load_s: null
     placement:
       one-card: {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
-      two-card: {pool: gpu2, gpu: 2, vram_mb: 30720, extra_args: ["--enable-layerwise-offload"]}
-      home: {pool: gpu2, gpu: 2, vram_mb: 30720, extra_args: ["--enable-layerwise-offload"]}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 23552, extra_args: ["--enable-layerwise-offload"]}
+      home: {pool: gpu2, gpu: 2, vram_mb: 23552, extra_args: ["--enable-layerwise-offload"]}
 
   ltx-2.5-distilled:
     name: LTX-2.5 distilled
@@ -213,8 +213,8 @@ models:
       one-card:
         {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
       # Measured 2026-12-21: without offload the 22B weights (45 GiB) run out of memory on a 48 GB card; with layer-wise offload the peak is about 14 GiB.
-      two-card: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: ["--enable-layerwise-offload"]}
-      home: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: ["--enable-layerwise-offload"]}
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 21504, extra_args: ["--enable-layerwise-offload"]}
+      home: {pool: gpu2, gpu: 2, vram_mb: 21504, extra_args: ["--enable-layerwise-offload"]}
 
   # Speech: one entry per OpenSpeakers model (ids, licences, VRAM and languages from OpenSpeakers configs/models.yaml). OpenSpeakers does its own
   # loading; Hearth aggregates its status feed (status_url, matched by model id) and passes through its live voice list (voices_url,

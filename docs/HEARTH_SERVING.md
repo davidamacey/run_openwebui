@@ -47,7 +47,7 @@ Profiles live in `hearth/registry.yaml`; `HEARTH_PROFILE` picks one (default `on
 | Profile | Chat | Images and video | Speech and transcription |
 |---|---|---|---|
 | `one-card` | Glimmer on GPU 0 (`gpu_util` 0.74, 262144 context) | pool `gpu0` of 15360 MiB, one model at a time | not placed (no GPU), shown as unavailable |
-| `two-card` | Glimmer with drafter on GPU 0 (0.86, 131072) | pool `gpu2` of 46080 MiB | not placed |
+| `two-card` | Glimmer with drafter on GPU 0 (0.86, 131072) | pool `gpu2` of 40960 MiB | not placed |
 | `home` | as `two-card` | pool `gpu2` | GPU 1 (RTX 3080 Ti), pool `gpu1` of 11264 MiB |
 
 GPU 1 and GPU 2 belong to OpenTranscribe by default (decision D4, D7). The yield rule stays: `scripts/gpu_yield_watchdog.sh <container> <gpus>` stops a container when another project's process appears on its GPUs, and relay mail asking for a GPU also means stop; the wave decides how it is attached to the `hearth-m-*` containers (they are started by llama-swap, so the watchdog is started per container).
@@ -66,7 +66,7 @@ One-card queueing: llama-swap queues a request when serving it would stop a busy
 
 ```json
 {"profile": "home", "updated_at": 1766300000,
- "pools": [{"name": "gpu2", "gpu": 2, "limit_mb": 46080, "used_mb": 20480}],
+ "pools": [{"name": "gpu2", "gpu": 2, "limit_mb": 40960, "used_mb": 20480}],
  "models": [{"id": "flux-3-image-klein", "name": "FLUX.3 Image Klein", "kind": "image", "state": "ready",
              "gpu": 2, "vram_mb": 20480, "expected_load_s": null, "since": 1766299900, "busy": false,
              "available": true, "reason": null, "source": "llama-swap",

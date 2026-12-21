@@ -9,12 +9,12 @@ Whether the weights are downloaded is checked when the stack starts (`availabili
 |---|---|---|---|---|---|---|---|---|
 | `muse-glimmer-gptq` | chat | static | Muse Glimmer licence | GPU 0 / 27027 | GPU 0 / 42260 | GPU 0 / 42260 | to measure | no |
 | `docling` | document | static | MIT | GPU 0 / 4096 | GPU 0 / 4096 | GPU 0 / 4096 | to measure | no |
-| `flux-3-image-klein` | image | swap | FLUX Kommunity (home use) | GPU 0 / 15360 | GPU 2 / 20480 | GPU 2 / 20480 | to measure | no |
-| `flux-2-klein-4b` | image | swap | Apache-2.0 | GPU 0 / 8192 | GPU 2 / 16384 | GPU 2 / 16384 | to measure | no |
-| `flux-2-klein-9b` | image | swap | FLUX Non-Commercial (home use) | GPU 0 / 15360 | GPU 2 / 24576 | GPU 2 / 24576 | to measure | no |
+| `flux-3-image-klein` | image | swap | FLUX Kommunity (home use) | GPU 0 / 15360 | GPU 2 / 22528 | GPU 2 / 22528 | to measure | no |
+| `flux-2-klein-4b` | image | swap | Apache-2.0 | GPU 0 / 8192 | GPU 2 / 20480 | GPU 2 / 20480 | to measure | no |
+| `flux-2-klein-9b` | image | swap | FLUX Non-Commercial (home use) | GPU 0 / 15360 | GPU 2 / 39936 | GPU 2 / 39936 | to measure | no |
 | `flux-2-dev` | image | swap | FLUX Non-Commercial (home use) | GPU 0 / 15360 | GPU 2 / 30720 | GPU 2 / 30720 | to measure | no |
-| `qwen-image-2512` | image | swap | Apache-2.0 | GPU 0 / 15360 | GPU 2 / 30720 | GPU 2 / 30720 | to measure | no |
-| `ltx-2.5-distilled` | video | gateway | LTX-2.x Community Licence | GPU 0 / 15360 | GPU 2 / 20480 | GPU 2 / 20480 | to measure | no |
+| `qwen-image-2512` | image | swap | Apache-2.0 | GPU 0 / 15360 | GPU 2 / 23552 | GPU 2 / 23552 | to measure | no |
+| `ltx-2.5-distilled` | video | gateway | LTX-2.x Community Licence | GPU 0 / 15360 | GPU 2 / 21504 | GPU 2 / 21504 | to measure | no |
 | `kokoro` | speech | static | Apache-2.0 | no | no | GPU 1 / 512 | to measure | no |
 | `vibevoice` | speech | static | MIT | no | no | GPU 1 / 4608 | to measure | no |
 | `f5-tts` | speech | static | CC-BY-NC-4.0 | no | no | GPU 1 / 3072 | to measure | no |
