@@ -43,8 +43,8 @@ class Tools:
         )
         timeout_s: int = Field(10, description="Seconds to wait for the gateway")
         speech_url: str = Field(
-            "http://hearth-swap:8080",
-            description="Base URL that serves /v1/audio/speech (llama-swap or OpenSpeakers)",
+            "http://open_speakers-backend:8080",
+            description="Base URL of the OpenSpeakers service: /v1/audio/speech, /v1/audio/voices and /api/voices",
         )
         default_voice: str = Field(
             "alloy", description="Voice sent when the user does not name one"

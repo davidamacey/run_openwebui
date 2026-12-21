@@ -36,7 +36,7 @@ services:
       TRITON_CACHE_DIR: "/root/.triton/gemma4-e4b"
       CUDA_CACHE_PATH: "/root/.cache/nvrtc/gemma4-e4b"
     # Right-sized for the killboy workloads (see triton-api
-    # docs/design/gemma_vllm_sizing.md). Measured worst-case request is
+    # the sizing note in that repo's design docs). Measured worst-case request is
     # ~1835 tokens (vehicle-label batch with 4 crops + 81-class registry);
     # 8192 leaves ~4x headroom for richer prompts. KV-cache memory scales
     # linearly with max-model-len, so the 16x shrink frees enough budget
