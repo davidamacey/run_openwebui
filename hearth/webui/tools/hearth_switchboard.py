@@ -638,7 +638,7 @@ class Tools:
         """
         List every model (chat, image, video, voice, documents) with its status, what it can do, what it is best for and whether it is ready.
         Use this to advise which model fits a task.
-        :param kind: Optional filter: chat, image, video, speech, transcription or document. Leave empty for all.
+        :param kind: Optional filter: chat, image, video, speech, transcription, audio-processing or document. Leave empty for all.
         """
         wanted = (kind or "").strip().lower()
         try:

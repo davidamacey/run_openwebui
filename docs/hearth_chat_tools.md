@@ -9,20 +9,37 @@ tool for status, on/off and speech, and writes the system prompts. Sources read:
 ## The switchboard tool (`hearth/webui/tools/hearth_switchboard.py`, id `hearth_switchboard`)
 
 Public async methods become tool schemas from their docstrings. Valves: `gateway_url`, `api_key`, `timeout_s`, `speech_url`, `default_voice`,
-`speech_timeout_s` (defaults in `hearth_switchboard.valves.json`; the key is `${HEARTH_API_KEY}`, filled in by the configure script, never echoed).
+`speech_timeout_s`, `audio_url`, `audio_timeout_s`, `audio_poll_s`, `audio_max_mb` (defaults in `hearth_switchboard.valves.json`; the key is `${HEARTH_API_KEY}`, filled in by the configure script, never echoed).
 
 | Method | What it does |
 |---|---|
 | `list_creative_models()` | One line per image, video and speech model from `GET /v1/hearth/status`: ready, loading, off or unavailable (with the reason), GPU. |
 | `turn_on_model(model)` | Resolves an id, a name, or the words `image`, `video`, `speech`; `POST /v1/hearth/models/<id>/load`; status line with the expected load time. |
 | `turn_off_model(model)` | Same resolution; `POST .../unload`; on 409 says a video is still being made. |
-| `list_models(kind)` | Every model (kinds chat, image, video, speech, transcription, document) of every kind with state, capability pills (`capabilities`), `summary` and `best_for` from the status feed, so the chat model can advise which one fits a task. |
+| `list_models(kind)` | Every model (kinds chat, image, video, speech, transcription, audio-processing, document) of every kind with state, capability pills (`capabilities`), `summary` and `best_for` from the status feed, so the chat model can advise which one fits a task. |
 | `list_voices()` | The voices the speech service offers now (`GET <speech_url>/v1/audio/voices`), cloned ones marked from `GET /api/voices`. |
 | `clone_voice(name, file_id, transcript, model, confirmed_own_voice)` | Turns a recording uploaded in the chat into a named voice (`POST <speech_url>/api/voices`, multipart `name`, `model_id`, `reference_audio`, `reference_text`). Refuses until the user confirmed the voice is their own or permitted. Only files the user uploaded in this chat are read. |
 | `generate_speech(text, voice, model)` | Checks `model` (optional) against the feed's speech models, calls `POST <speech_url>/v1/audio/speech`, then saves the audio as a real file through Open WebUI's own upload (`routers/images.py upload_image`, the handler images and videos use) with metadata `kind: audio`, `model`, `prompt` (the text), `voice` and `seconds` (when the service sends `X-Audio-Seconds`), linked to the chat message when `chat_id` and `message_id` are known (from `__chat_id__`, `__message_id__` or `__metadata__`; temporary and channel chats are not linked). The reply shows a player pointing at the stored file URL, so the audio also appears in the gallery and can be downloaded. An unknown name answers with the list of speech models and their state. |
 
+| `clean_audio(file)` | Takes the recording attached to the chat (by file name, or the only attached file), sends it to OpenAudio and returns the noise-cleaned audio. See "Recording tools" below. |
+| `separate_sound(what, file)` | Pulls the described sound (for example "car horn") out of the recording; saves the isolated sound and the rest of the recording as audio files. |
+| `who_spoke_when(file)` | Finds the speakers and when each one speaks; answers in text. |
+| `transcribe_audio(file, language)` | Writes down the spoken words with who said them; answers in text. `language` is optional (detected when empty). |
+
 Errors come back as one sentence for the family, never a traceback. No model name is hardcoded: everything comes from the status feed
 (`kind`, `available`, `reason`, `state`). The tool uses aiohttp, so the Tool Sandbox must stay off (tools.mdx, "Writing tools for the Tool Sandbox").
+
+## Recording tools (OpenAudio)
+
+OpenAudio is a separate service (its own repo and container, alias `openaudio-api`, port 8080 on the `oi_net` network, no token). Hearth only calls its HTTP API (`audio_url` valve, default `http://openaudio-api:8080`); OpenAudio chooses and loads its own models and GPU.
+
+1. The tool reads the user's attached recording from `__files__` (a file name or id picks one when several are attached; only files this user uploaded in this chat are read). A recording over `audio_max_mb` (default 200 MB) is refused with a sentence before it is read into memory; OpenAudio itself takes up to 2 GB and 4 hours.
+2. `POST /v1/jobs` (multipart `file`, `operation` = `clean`, `separate`, `diarize` or `transcribe`, `params` as JSON: `{"prompt": "<what>"}` for separate, `{"language": "<code>"}` for transcribe). It answers 202 with a `job_id`.
+3. The tool polls `GET /v1/jobs/<job_id>` every `audio_poll_s` seconds (default 2) until the status is `succeeded`, `failed` or `cancelled`, and gives up after `audio_timeout_s` (default 600 seconds, upload to result). It does not rely on `wait_s`: cleaning a 5 minute clip takes about 40 seconds on CPU. The chat shows the job progress in its status line.
+4. For clean and separate, each `audio` output is downloaded (`GET /v1/outputs/<id>`) and saved through Open WebUI's own upload, exactly like generated speech (metadata `kind: audio`, `model: openaudio`, `operation`, `prompt`, chat and message ids), so it plays in the chat and appears in Library > Media. Separate saves the isolated sound and the rest. For diarize and transcribe the answer is the job summary plus the first text report (txt, srt, vtt, json, csv, tsv or rttm), cut to 6000 characters.
+5. Every failure is one sentence: service down, too large (413), unreadable file (400 or 422), service not ready (503), job failed (with its reason), cancelled, result file gone, or no longer waiting (timeout).
+
+The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must stay off (the tool uses aiohttp).
 
 ## The presets (`hearth/webui/models/`)
 
@@ -31,17 +48,19 @@ Errors come back as one sentence for the family, never a traceback. No model nam
 
 > You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.
 >
-> Pictures: when someone asks for a picture, drawing, photo or painting, call generate_image straight away. Write a rich English prompt (subject, style, light, composition) yourself and never ask about settings. Use size 1024x1024 by default, 1344x768 for landscape and 768x1344 for portrait.
+> Pictures: when someone asks for a picture, drawing, photo or painting, call generate_image. Write a rich English prompt (subject, style, light, composition) yourself and never ask about settings. Use size 1024x1024 by default, 1344x768 for landscape and 768x1344 for portrait.
 >
 > Videos: when someone asks for a video, clip or animation, call generate_video with seconds 5 unless they ask for another length (10 at most) and size 960x544 (544x960 for portrait). If the video tool says video needs the second GPU, pass that sentence on.
 >
 > Speech: to read something aloud, call generate_speech with the text (and a voice if named); it saves an audio file.
 >
-> The first picture, video or voice after a quiet while takes longer because the model is loading. Say that once, then describe the finished result in one sentence.
+> Recordings: for an attached recording call clean_audio (remove noise), separate_sound (pull out one sound), who_spoke_when (speakers) or transcribe_audio (words).
 >
-> Use list_models, list_voices, turn_on_model and turn_off_model only when someone asks what can be made, which model, voice or transcription model suits a task, or asks to turn something on or off; recommend from each model's best_for line. Before clone_voice, ask whether the recording is their own voice or the speaker agreed, and only then continue. Never call the video tool for a picture request or for plain chat.
+> The first picture, video or voice after a quiet while is slower (the model is loading). Say that once, then describe the result in one sentence.
 >
-> Editing an uploaded photo is not available: say so plainly. Photos people upload can be seen directly, and uploaded documents are already in your context.
+> Use list_models, list_voices, turn_on_model and turn_off_model only when someone asks what can be made, which model, voice or transcription model suits a task, or to turn something on or off; recommend from its best_for line. Before clone_voice, ask whether the recording is their own voice or the speaker agreed, and only then continue. Never call the video tool for a picture request or for plain chat.
+>
+> Editing an uploaded photo is not available; say so. Uploaded photos and documents are already visible to you.
 
 `hearth-code` has no image or video defaults, `reasoning_effort: high`:
 

@@ -1,4 +1,4 @@
-# Hearth serving: image, video, speech and transcription models
+# Hearth serving: image, video, speech, transcription and audio models
 
 Lane B of Hearth. One registry file (`hearth/registry.yaml`) drives everything below; `scripts/hearth_render.py` turns it into the files each service reads, and `scripts/hearth.sh` starts and stops the stack. The interface contract is `docs/design/hearth_lanes/00_contract.md`; the model table is `docs/hearth_models.md` (generated).
 
@@ -8,6 +8,7 @@ Lane B of Hearth. One registry file (`hearth/registry.yaml`) drives everything b
 Open WebUI --images--> hearth-swap (llama-swap v285) --docker run--> hearth-m-<id>  (vLLM-Omni, one model)
            --video---> hearth-gateway --one open POST /upstream/<id>/v1/videos/sync--> hearth-swap --> hearth-m-<id>
            --speech--> OpenSpeakers (its own loading; Hearth reads its status feed and voice list)
+ chat tool --audio---> OpenAudio (clean, separate, diarize, transcribe; its own models and GPU; Hearth reads its status feed)
 ```
 
 - llama-swap starts a model on the first request, unloads it after `ttl_s` of quiet, and decides which models may share a GPU with the capacity router (`routing.router.use: capacity`, pools such as `gpu0`, per-model `capacities` and `evict_cost`; llama-swap docs `config.example.yaml` and `kb/guides/routing/capacity-and-queues.md`, `kb/guides/model-runtime/ttl-and-unloading.md`).
@@ -75,9 +76,10 @@ One-card queueing: llama-swap queues a request when serving it would stop a busy
              "voices_endpoint": null}]}
 ```
 
-- `kind`: `chat`, `image`, `video`, `speech`, `transcription`, `document` (and `embedding`). `state`: `stopped`, `loading`, `ready`, `unloading`, `unavailable`, `error`. llama-swap states map `starting` to `loading`, `ready` to `ready`, `stopping` to `unloading`, `shutdown` to `error`, absent to `stopped`.
-- `capabilities` come from one vocabulary defined in `hearth/registry.schema.json` and checked by `hearth_render.py --check`: speech `voice-cloning streaming multilingual expressive multi-speaker long-form low-latency`; image `text-in-image editing multi-reference photoreal fast`; video `text-to-video image-to-video audio long-clip hd`; transcription `timestamps diarization multilingual streaming`. Add a word to the schema, never per model. `best_for` is one line the chat model can quote; `home_use_only` is true for licences that forbid commercial use.
+- `kind`: `chat`, `image`, `video`, `speech`, `transcription`, `audio-processing`, `document` (and `embedding`). `state`: `stopped`, `loading`, `ready`, `unloading`, `unavailable`, `error`. llama-swap states map `starting` to `loading`, `ready` to `ready`, `stopping` to `unloading`, `shutdown` to `error`, absent to `stopped`.
+- `capabilities` come from one vocabulary defined in `hearth/registry.schema.json` and checked by `hearth_render.py --check`: speech `voice-cloning streaming multilingual expressive multi-speaker long-form low-latency`; image `text-in-image editing multi-reference photoreal fast`; video `text-to-video image-to-video audio long-clip hd`; transcription `timestamps diarization multilingual streaming`; audio-processing `denoise speech-enhancement separation text-prompted-isolation diarization speaker-embeddings overlap-detection speech-detection silence-trim split-at-pauses sound-event-tagging speech-emotion labelling transcription word-timestamps multilingual`. Add a word to the schema, never per model. `best_for` is one line the chat model can quote; `home_use_only` is true for licences that forbid commercial use.
 - Speech and transcription entries use `route: static` and a `status_url`. The gateway reads that feed (OpenSpeakers `GET /v1/status`: `idle`, `loading`, `loaded`, `unloading`, `failed` map to `stopped`, `loading`, `ready`, `unloading`, `error`), matches models by id, and also lists models the service reports that the registry does not know, so the list is never hardcoded. The key for it is `OPENSPEAKERS_API_TOKEN` (the service's own `API_TOKEN`).
+- OpenAudio is one `audio-processing` entry (`openaudio`, `route: static`, `status_url: http://openaudio-api:8080/v1/status`, no token, container network only). It stands for the whole service: `ready` while its status feed answers, `error` when it does not, `busy` while any of its models is busy. Its models (denoiser, separator, diarizer, transcribers, tagger) are not hardcoded; they come from the same feed and are listed as the service reports them, with kind `audio-processing`. OpenAudio manages its own GPU, so the placement in every profile is `gpu: null, vram_mb: 0` ("no GPU of ours" in `docs/hearth_models.md`) and it takes nothing from the pools. Placement `gpu: null` is accepted by the schema for this kind only. The chat tools that call it are in `docs/hearth_chat_tools.md`.
 - `GET /v1/hearth/models/<id>/voices` passes the service's live voice list through unchanged (`voices_url`, OpenSpeakers `GET /v1/audio/voices`: built-in and cloned voices).
 - `POST /v1/hearth/models/<id>/load` answers 202 and warms the model through llama-swap; `.../unload` answers 409 while a video job runs on it, and 409 for models Hearth does not start (`static`).
 
@@ -86,7 +88,7 @@ One-card queueing: llama-swap queues a request when serving it would stop a busy
 ## Adding a model
 
 1. Add the weights to the model store with `scripts/archive_models.sh` (a `<rev>.sha256` file appears beside the folder when it is whole).
-2. Add one entry under `models:` in `hearth/registry.yaml`: `kind`, `route`, `engine`, `weights`, `serve_args`, `capabilities`, `summary`, `best_for`, `licence`, `home_use_only`, and a `placement` per profile (a missing profile means "unavailable there"). Speech and transcription entries use `route: static` with `base_url`, `status_url` and, for speech, `voices_url`.
+2. Add one entry under `models:` in `hearth/registry.yaml`: `kind`, `route`, `engine`, `weights`, `serve_args`, `capabilities`, `summary`, `best_for`, `licence`, `home_use_only`, and a `placement` per profile (a missing profile means "unavailable there"). Speech and transcription entries use `route: static` with `base_url`, `status_url` and, for speech, `voices_url`; an audio-processing entry needs `base_url` and `status_url`.
 3. `python3 scripts/hearth_render.py --check`, then `python3 scripts/hearth_render.py --docs` (rewrites `docs/hearth_models.md`), commit both, `scripts/hearth.sh up`. llama-swap watches its config file, so a running stack picks the change up.
 
 Switching profile: set `HEARTH_PROFILE` in `.env` and run `scripts/hearth.sh up`; the glimmer layers, memory settings and pools all change together.
