@@ -27,7 +27,7 @@ profiles:
     description: One RTX A6000 shared by Glimmer, Docling and one image or video model at a time.
     glimmer: {layers: [glimmer-gptq], gpu: 0, gpu_util: 0.74, max_len: 262144, max_seqs: 8}
     docling: {gpu: 0, budget_mb: 4096}
-    pools: {gpu0: 8192}
+    pools: {gpu0: 15360}
   two-card: # video and images on the second A6000, Glimmer gets its drafter
     description: Glimmer on GPU 0, image and video models on GPU 2.
     glimmer: {layers: [glimmer-gptq, glimmer-gptq-draft], gpu: 0, gpu_util: 0.86, max_len: 131072, max_seqs: 16}

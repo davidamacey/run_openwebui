@@ -94,7 +94,7 @@ profiles:
   one-card:
     glimmer: {layers: [glimmer-gptq], gpu_util: 0.74, max_len: 262144, max_seqs: 8}       # measured (section 7)
     docling: {gpu: 0, budget_mb: 4096}
-    pools: {gpu0: 8192}
+    pools: {gpu0: 15360}
   two-card:
     glimmer: {layers: [glimmer-gptq, glimmer-gptq-draft], gpu_util: 0.86, max_len: 131072, max_seqs: 16}
     docling: {gpu: 0, budget_mb: 4096}
@@ -215,8 +215,8 @@ tested starting point and the fallback for a household with one GPU.
 | DFlash drafter | off | 5.5 GB | `compose/glimmer-gptq-draft.yaml` comment |
 | Glimmer total (`--gpu-memory-utilization`) | 0.74 x 49140 = 36364 MiB (35.5 GiB); measured: weights 21.25 GiB, KV 5.09 GiB = 332,975 tokens, 1.27x concurrency at 262,144 tokens (0.55 failed: KV -2.68 GiB; 0.66 gave 180,972 tokens) | 0.86 = 42260 MiB (41.3 GiB), 131072 ctx: **to measure** (0.94 is the measured working value alone) | vLLM log line "GPU KV cache size" |
 | Docling (cu13) | 4 GB budget, **to measure**; docling-serve has no hard VRAM cap setting (configuration.md read), so it is bounded by `DOCLING_SERVE_ENG_LOC_NUM_WORKERS=1` and batch sizes | same, GPU 0 | repo README table "~4 GB" |
-| Reserve | 488 MiB (36364 + 4096 + 8192 = 48652 of 49140; Docling idles at 856 MiB, so real slack is about 3.7 GiB) | 2.7 GB | arithmetic; all figures here marked GB are GiB where a MiB figure is given |
-| Image/video pool (llama-swap capacity) | `gpu0: 8192` MiB, one model at a time | `gpu2: 46080` MiB | arithmetic |
+| Reserve | about 2 GiB (Glimmer settles at 27682 MiB after its 36364 MiB start-up peak, + 4096 Docling + 15360 pool = 47138 of 49140); Glimmer must start while no image model is loaded, because its start-up peak needs 36 GiB free | 2.7 GB | arithmetic; all figures here marked GB are GiB where a MiB figure is given |
+| Image/video pool (llama-swap capacity) | `gpu0: 15360` MiB, one model at a time | `gpu2: 46080` MiB | arithmetic |
 | FLUX.3 Image Klein | text encoder offloaded, expect 13-15 GB, **to measure** | BF16 ~19 GiB | vLLM-Omni recipe: ~19 GiB on GB200, `vram_minimum_gb: 24` |
 | FLUX.2 klein 4B | ~8 GB with CPU offload | ~16 GB, **to measure** | recipe: 7.7 GiB with offload (Arc B70) |
 | FLUX.2 klein 9B, FLUX.2 dev, Qwen-Image-2512 | layerwise offload, **to measure**; may be `unavailable` | Qwen BF16 peaks ~59 GiB on A800: offload still needed | recipes; `cpu_offload.md` lists Flux2 and QwenImage for model and layerwise offload |
