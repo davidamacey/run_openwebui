@@ -338,7 +338,8 @@ AUDIO_FEED = {
 }
 
 
-def _mock_static(docling: int = 200, audio_feed=AUDIO_FEED):
+def _mock_static(docling: int = 200, audio_feed=AUDIO_FEED, speech_health: int = 200):
+    respx.get(f"{SPEAK}/health").respond(speech_health)
     respx.get(STATIC["glimmer"]).respond(200)
     respx.get(STATIC["docling"]).respond(docling)
     if audio_feed is None:
@@ -388,7 +389,7 @@ def test_status_feed_covers_states_pools_and_speech(stack):
     assert models["f5-tts"]["state"] == "stopped"
     assert models["qwen3-tts"]["state"] == "unavailable"
     assert (
-        models["brand-new"]["state"] == "loading"
+        models["brand-new"]["available"] is False
         and models["brand-new"]["capabilities"] == []
     )
     assert {"name": "gpu2", "gpu": 2, "limit_mb": 40960, "used_mb": 22528} in feed[
@@ -600,3 +601,71 @@ def test_openaudio_down_is_an_error_entry(stack):
             for m in client.get("/v1/hearth/status", headers=AUTH).json()["models"]
         }
     assert models["openaudio"]["state"] == "error"
+
+
+def _speech_item(model_id, state):
+    """One model as OpenSpeakers' /v1/status reports it: always available, on its own GPU 0."""
+    return {
+        "id": model_id,
+        "name": model_id,
+        "kind": "speech",
+        "state": state,
+        "gpu": 0,
+        "vram_mb": 12288,
+        "expected_load_s": None,
+        "busy": False,
+        "available": True,
+        "reason": None,
+        "source": "openspeakers",
+    }
+
+
+# The running service lists only its voice models; speech to text is not in this feed.
+SPEECH_FEED = {
+    "models": [
+        _speech_item("kokoro", "ready"),
+        _speech_item("vibevoice-1.5b", "stopped"),
+        _speech_item("chatterbox", "ready"),
+    ]
+}
+
+
+def _feed_models(stack):
+    with TestClient(create_app(stack)) as client:
+        body = client.get("/v1/hearth/status", headers=AUTH).json()
+    return {m["id"]: m for m in body["models"]}
+
+
+@respx.mock
+def test_speech_models_without_a_placement_are_not_available(stack):
+    respx.get(f"{SWAP}/running").respond(json={"running": []})
+    _mock_static()
+    respx.get(f"{SPEAK}/v1/status").respond(json=SPEECH_FEED)
+    models = _feed_models(stack)
+    for model_id in ("vibevoice-1.5b", "chatterbox"):
+        entry = models[model_id]
+        assert entry["available"] is False and entry["state"] == "unavailable"
+        assert entry["reason"] == "not set up in Hearth's home profile"
+        assert entry["gpu"] is None and entry["vram_mb"] is None
+    assert models["kokoro"]["available"] is True
+    assert models["facebook/sam-audio-small"]["available"] is True
+
+
+@pytest.mark.parametrize(
+    ("health", "state", "available", "reason"),
+    [(200, "ready", True, None), (503, "error", True, "health check failed")],
+)
+@respx.mock
+def test_speech_to_text_is_judged_by_the_service_health(
+    stack, health, state, available, reason
+):
+    respx.get(f"{SWAP}/running").respond(json={"running": []})
+    _mock_static(speech_health=health)
+    respx.get(f"{SPEAK}/v1/status").respond(json=SPEECH_FEED)
+    entry = _feed_models(stack)["whisper-1"]
+    assert entry["kind"] == "transcription" and entry["source"] == "static"
+    assert (entry["state"], entry["available"], entry["reason"]) == (
+        state,
+        available,
+        reason,
+    )

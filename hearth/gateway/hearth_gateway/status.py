@@ -197,7 +197,11 @@ class StatusService:
     def _unlisted(
         self, feeds: dict[str, list[dict[str, Any]] | None]
     ) -> list[dict[str, Any]]:
-        """Models a service reports that the registry does not list: shown as they are, never hardcoded here."""
+        """Models a service reports that the registry does not list: shown, never hardcoded here.
+
+        A voice model among them has no placement, so Hearth has no GPU room for it and it is not available.
+        Other services (OpenAudio) manage their own models and are shown as they report them.
+        """
         known = set(self._reg["models"])
         extra = []
         for items in feeds.values():
@@ -207,6 +211,14 @@ class StatusService:
                     entry.update({k: item.get(k) for k in META_KEYS})
                     entry["capabilities"] = list(item.get("capabilities") or [])
                     entry["voices_endpoint"] = None
+                    if entry["kind"] == "speech":
+                        entry.update(
+                            state="unavailable",
+                            available=False,
+                            gpu=None,
+                            vram_mb=None,
+                            reason=f"not set up in Hearth's {self._profile} profile",
+                        )
                     extra.append(entry)
         return extra
 

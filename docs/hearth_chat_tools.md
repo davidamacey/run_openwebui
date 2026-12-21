@@ -22,7 +22,9 @@ Public async methods become tool schemas from their docstrings. Valves: `gateway
 | `generate_speech(text, voice, model)` | A saved voice is found by name (any capitals) or id in `GET /api/voices` and, with no `model` given, spoken by a model with `voice-cloning`. Checks `model` (optional) against the feed's speech models, calls `POST <speech_url>/v1/audio/speech`, then saves the audio as a real file through Open WebUI's own upload (`routers/images.py upload_image`, the handler images and videos use) with metadata `kind: audio`, `model`, `prompt` (the text), `voice` and `seconds` (when the service sends `X-Audio-Seconds`), linked to the chat message when `chat_id` and `message_id` are known (from `__chat_id__`, `__message_id__` or `__metadata__`; temporary and channel chats are not linked). The reply shows a player pointing at the stored file URL, so the audio also appears in the gallery and can be downloaded. An unknown name answers with the list of speech models and their state. |
 
 Errors come back as one sentence for the family, never a traceback. No model name is hardcoded: everything comes from the status feed
-(`kind`, `available`, `reason`, `state`). The tool uses aiohttp, so the Tool Sandbox must stay off (tools.mdx, "Writing tools for the Tool Sandbox").
+(`kind`, `available`, `reason`, `state`). A voice model that OpenSpeakers reports but that has no placement in the current profile
+(`hearth/registry.yaml`) is listed as unavailable with that reason. Speech to text (`whisper-1`) is not part of OpenSpeakers' model status
+list, so it counts as ready while the OpenSpeakers health check answers. The tool uses aiohttp, so the Tool Sandbox must stay off (tools.mdx, "Writing tools for the Tool Sandbox").
 
 ## The conversation tool (`hearth/webui/tools/hearth_conversation.py`, id `hearth_conversation`)
 
