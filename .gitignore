@@ -13,3 +13,6 @@ __pycache__/
 
 # Hearth: rendered by scripts/hearth_render.py (llama-swap config, connections, availability)
 hearth/generated/
+
+# The owner's kit exported for the build sandbox image (scripts/hearth_build_std.sh)
+hearth/build/std/

@@ -3,7 +3,9 @@
 #   tools/dump_dom.sh http://127.0.0.1:18101/projects/LAB | grep -o 'data-testid="[^"]*"' | sort | uniq -c
 set -euo pipefail
 url="${1:?usage: dump_dom.sh <url>}"
-chrome="$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2> /dev/null | sort | tail -n 1)"
+chrome="$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2> /dev/null | sort | tail -n 1)" || chrome=""
+# the Hearth Build sandbox has a system Chromium instead
+[[ -x "$chrome" ]] || chrome="$(command -v chromium)" || chrome=""
 [[ -x "$chrome" ]] || {
     echo "no headless Chromium found" >&2; exit 1
 }
