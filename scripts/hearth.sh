@@ -45,6 +45,16 @@ load_env() {
         [[ -z "${!key+x}" ]] || continue
         export "$key=$value"
     done < "$file"
+    lease_defaults
+}
+
+# Once the shared lease state exists on this machine, use it without asking: a later plain `up` must not quietly fall back
+# to fixed cards. HEARTH_GPU_LEASE_DIR= (set, empty) turns leases off.
+lease_defaults() {
+    local suite="${HEARTH_SUITE_DIR:-/mnt/nvm/repos/open-suite}"
+    [[ -z "${HEARTH_GPU_LEASE_DIR+x}" ]] || return 0
+    [[ -f "$suite/state/gpus.json" && -f "$suite/tools/gpu-lease/gpu_lease.py" ]] || return 0
+    export HEARTH_GPU_LEASE_DIR="$suite/state" HEARTH_GPU_LEASE_TOOL="$suite/tools/gpu-lease"
 }
 
 profile() {

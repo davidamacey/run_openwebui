@@ -146,6 +146,8 @@ def hearth(tmp_path, registry):
                 "PATH": f"{bin_dir}:{Path(sys.executable).parent}:/usr/bin:/bin",
                 "HOME": str(tmp_path),
                 "FAKE_DOCKER_LOG": str(log),
+                # keeps the script's default off the machine's real lease state
+                "HEARTH_SUITE_DIR": str(tmp_path / "no-suite"),
             },
         )
         return result, [c for c in log.read_text().splitlines() if " compose " in c]
