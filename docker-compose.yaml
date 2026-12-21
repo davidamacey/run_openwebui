@@ -1,24 +1,6 @@
-version: "3.8"
+name: run_openwebui
 
-x-common-env: &common_env
-  HF_HUB_ENABLE_HF_TRANSFER: "1"     # faster downloads
-  VLLM_WORKER_MULTIPROC_METHOD: "spawn"
-  VLLM_LOGGING_LEVEL: "INFO"
-  TRANSFORMERS_OFFLINE: "0"          # set to 1 after first pull if you want fully offline
-  CUDA_DEVICE_ORDER: "PCI_BUS_ID"
-  OMP_NUM_THREADS: "1"
-  VLLM_ATTENTION_BACKEND: "TRITON_ATTN_VLLM_V1"
-  PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
-  TORCH_CUDA_ARCH_LIST: "8.6"
-  CUDA_CACHE_MAXSIZE: "2147483648"               # 2 GiB (bump if you want)
-
-x-common-volumes: &common_volumes
-  - /mnt/nas/hf_vllm_models/:/root/.cache/huggingface
-  - /mnt/nas/vllm_compile_cache/:/root/.cache/vllm/torch_compile_cache
-  - /mnt/nas/gpt-oss-cache/torchinductor/:/root/.cache/torchinductor
-  - /mnt/nas/gpt-oss-cache/torch_extensions/:/root/.cache/torch_extensions
-  - /mnt/nas/gpt-oss-cache/triton_cache/:/root/.triton
-  - /mnt/nas/gpt-oss-cache/nvrtc_cache/:/root/.cache/nvrtc
+# The commented-out blocks below used YAML anchors (common_env, common_volumes); see git history before reviving one.
 
 services:
 
@@ -125,54 +107,7 @@ services:
   #   networks:
   #     - oi_net
 
-  # 4B native BF16 — fits on one A6000 (48GB GPU 2), 128K context
-  # Text + vision (image) + audio — full multimodal
-  # BF16 dtype avoids fp16 overflow in vision tower (vLLM issue #40290)
-  # Requires HuggingFace token and accepted terms for google/gemma-4-E4B-it
-  vllm-gemma4-e4b:
-    image: vllm/vllm-openai:gemma4-cu130
-    container_name: vllm-gemma4-e4b
-    pull_policy: always
-    restart: always
-    runtime: nvidia
-    shm_size: "64g"
-    ulimits: { memlock: -1, stack: 67108864 }
-    environment:
-      <<: *common_env
-      CUDA_VISIBLE_DEVICES: "2"
-      HUGGING_FACE_HUB_TOKEN: "${HUGGING_TOKEN2}"
-      TORCHINDUCTOR_CACHE_DIR: "/root/.cache/torchinductor/gemma4-e4b"
-      TORCH_EXTENSIONS_DIR: "/root/.cache/torch_extensions/gemma4-e4b"
-      TRITON_CACHE_DIR: "/root/.triton/gemma4-e4b"
-      CUDA_CACHE_PATH: "/root/.cache/nvrtc/gemma4-e4b"
-    # Right-sized for the killboy workloads (see triton-api
-    # docs/design/gemma_vllm_sizing.md). Measured worst-case request is
-    # ~1835 tokens (vehicle-label batch with 4 crops + 81-class registry);
-    # 8192 leaves ~4x headroom for richer prompts. KV-cache memory scales
-    # linearly with max-model-len, so the 16x shrink frees enough budget
-    # to bump max-num-seqs 8 -> 32 for ~4x more concurrency at the same
-    # GPU memory footprint.
-    command: >
-      --model Chunity/gemma-4-E4B-it-AWQ-4bit
-      --served-model-name gemma-4-e4b
-      --dtype float16
-      --quantization awq
-      --max-model-len 60000
-      --gpu-memory-utilization 0.95
-      --async-scheduling
-      --chat-template /vllm-workspace/examples/tool_chat_template_gemma4.jinja
-      --reasoning-parser gemma4
-      --enable-auto-tool-choice
-      --tool-call-parser gemma4
-      --limit-mm-per-prompt '{"image":4,"audio":0}'
-      --max-num-seqs 4
-      --max-num-batched-tokens 20000
-      --enable-prefix-caching
-    ports:
-      - 8012:8000
-    volumes: *common_volumes
-    networks:
-      - oi_net
+  # vllm-gemma4-e4b moved to the optional overlay compose/gemma4-e4b.yaml (decision D5).
 
   #######################################
   ##### Llama 3.2 Model - Vision/Text
@@ -253,58 +188,105 @@ services:
   #   networks:
   #     - oi_net
 
+
   #######################################
-  ##### Docling - Document Extraction (GPU-accelerated, 3080Ti)
+  ##### Docling - Document Extraction (GPU 0, shares the card with Glimmer)
   #######################################
+  # Pinned by digest; env names from docling-serve docs/configuration.md. GPU 0 is the A6000: CUDA_DEVICE_ORDER=PCI_BUS_ID makes
+  # "0" mean the same card for nvidia-container-toolkit and for CUDA. One worker keeps the GPU memory bounded.
   docling:
-    image: quay.io/docling-project/docling-serve-cu128
+    image: ghcr.io/docling-project/docling-serve-cu13:v1.43.0@sha256:60e967bb55bd046744fdeae6a6115215751f24ee69ac2f169c5cba121cd9a3c2
     container_name: docling
-    restart: always
+    restart: unless-stopped
     runtime: nvidia
     ports:
-      - "5001:5001"
+      - "127.0.0.1:5001:5001"
     environment:
-      - CUDA_VISIBLE_DEVICES=1
-      - UVICORN_WORKERS=1
-      - DOCLING_SERVE_ENABLE_UI=true
-      - DOCLING_SERVE_MAX_SYNC_WAIT=120
+      TZ: America/New_York
+      NVIDIA_VISIBLE_DEVICES: "0"
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      CUDA_VISIBLE_DEVICES: "0"
+      DOCLING_DEVICE: cuda:0
+      UVICORN_WORKERS: "1"
+      DOCLING_SERVE_ENG_LOC_NUM_WORKERS: "1"
+      DOCLING_SERVE_MAX_SYNC_WAIT: "300"
+      DOCLING_SERVE_ENABLE_UI: "false"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
     networks:
       - oi_net
 
   #######################################
-  ##### Apache Tika - Document/OCR Extraction
+  ##### Apache Tika - Document/OCR Extraction (fallback engine)
   #######################################
   tika:
-    image: apache/tika:latest-full
-    restart: always
+    image: apache/tika:3.4.0.0-full@sha256:33d96e4c936b4bc716e9ca310a2e8d93f609be55571e9f777ae247e85462306f
+    container_name: tika
+    restart: unless-stopped
     ports:
-      - 8009:9998
+      - "127.0.0.1:8009:9998"
+    environment:
+      TZ: America/New_York
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9998/tika || wget -q -O /dev/null http://localhost:9998/tika"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
     networks:
       - oi_net
 
   #######################################
-  ##### Open WebUI - Chat Interface
+  ##### Open WebUI - Chat Interface (Hearth build of our v0.14.3 branch; scripts/hearth_webui_build.sh)
   #######################################
   open-webui:
-    image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG-main}
-    container_name: open-webui
-    pull_policy: always
-    restart: always
+    image: ${HEARTH_WEBUI_IMAGE:-hearth-webui:v0.14.3-hearth.1}
+    pull_policy: never
+    container_name: hearth-webui
+    restart: unless-stopped
+    depends_on:
+      docling:
+        condition: service_healthy
     volumes:
-      - /mnt/nas/apps/ollama/webui:/app/backend/data
+      - ${HEARTH_DATA:-/mnt/nas/apps/hearth}/webui:/app/backend/data
     ports:
-      - 8010:8080
+      - "${HEARTH_BIND_ADDR:-127.0.0.1}:${HEARTH_PORT:-8010}:8080"
     environment:
-      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:-}
-      - CONTENT_EXTRACTION_ENGINE=docling
-      - DOCLING_SERVER_URL=http://docling:5001
-      - ENABLE_IMAGE_GENERATION=True
-      - IMAGE_GENERATION_ENGINE=comfyui
-      - COMFYUI_BASE_URL=http://comfyui:8188
-      - IMAGE_SIZE=1024x1024
-      - IMAGE_STEPS=20
-      - OPENAI_API_BASE_URL=http://vllm-gemma4-e4b:8000/v1
-      - OPENAI_API_KEY=EMPTY
+      TZ: America/New_York
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-}
+      OPENAI_API_BASE_URL: http://vllm-glimmer-gptq:8000/v1
+      OPENAI_API_KEY: EMPTY
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
     networks:
       - oi_net
 
