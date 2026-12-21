@@ -1,6 +1,9 @@
 // Local-only OpenCode config for the home-lab model servers. Copy to a project as opencode.jsonc with
 // scripts/opencode_project_init.sh. Format: https://opencode.ai/docs/config/ and /docs/providers/ (OpenCode 2.x).
-// Nothing leaves this machine: every provider except the ones below is denied, web search is denied, sharing is off.
+// The models are local: every model provider except the ones below is denied and sharing is off. Web search and web fetch
+// are on so agents work from current official documentation: search queries go to Exa (https://mcp.exa.ai, no key) and
+// fetched URLs to their sites, both from this machine's own address. Web pages are untrusted input.
+// https://opencode.ai/v2/docs/websearch, /v2/docs/tools, /v2/docs/policies
 {
   "$schema": "https://opencode.ai/config.json",
 
@@ -10,10 +13,14 @@
   // "notify" checks opencode.ai for a new release and tells you; "disable" stops even that check. Upgrade with `opencode upgrade`.
   "update": "notify",
 
-  // Last matching statement wins: deny everything, then allow the local providers.
+  // Without a provider OpenCode stops and asks which search service to use.
+  "websearch": { "provider": "exa" },
+
+  // Last matching statement wins: deny everything, then allow the local providers and the one search provider.
   "policies": [
     { "action": "provider.use", "resource": "*", "effect": "deny" },
     { "action": "websearch.use", "resource": "*", "effect": "deny" },
+    { "action": "websearch.use", "resource": "exa", "effect": "allow" },
     { "action": "provider.use", "resource": "glimmer-*", "effect": "allow" },
     { "action": "provider.use", "resource": "qwen38*", "effect": "allow" },
     { "action": "provider.use", "resource": "qwen4", "effect": "allow" },
@@ -22,6 +29,8 @@
 
   // Unattended runs (`opencode run --auto`) approve everything not denied, so the denials matter. Last matching rule wins.
   "permissions": [
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" },
     { "action": "external_directory", "resource": "*", "effect": "deny" },
     { "action": "external_directory", "resource": "~/.claude/skills/*", "effect": "allow" },
     { "action": "read", "resource": "~/.claude/skills/*", "effect": "allow" },
