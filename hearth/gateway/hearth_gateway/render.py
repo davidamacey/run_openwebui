@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shlex
 from pathlib import Path
 from typing import Any
@@ -29,18 +30,38 @@ SPEECH_KEY_PLACEHOLDER = (
 )
 CONTAINER_PREFIX = "hearth-m-"
 SWAP_ROUTES = ("swap", "gateway")
+# gpu-lease (open-suite tools/gpu-lease): set at render time, the model command goes through the wrapper.
+LEASE_ENV = "HEARTH_GPU_LEASE_DIR"
+LEASE_WRAPPER = "hearth-model-run"
+GPU_PLACEHOLDER = "@GPU@"
+UTIL_PLACEHOLDER = "@GPU_UTIL@"
 
 
 def container_name(model_id: str) -> str:
     return f"{CONTAINER_PREFIX}{model_id}"
 
 
+def lease_gpus(
+    data: dict[str, Any], profile: str, env: dict[str, str] | None = None
+) -> list[int] | None:
+    """Candidate GPUs for a lease, or None when leases are off (no HEARTH_GPU_LEASE_DIR or no lease_gpus)."""
+    env = os.environ if env is None else env
+    if not env.get(LEASE_ENV):
+        return None
+    return data["profiles"][profile].get("lease_gpus")
+
+
 def model_cmd(
     data: dict[str, Any], model_id: str, profile: str, env: dict[str, str] | None = None
 ) -> str:
-    """The `docker run` command llama-swap starts for one model (contract section 8)."""
+    """The `docker run` command llama-swap starts for one model (contract section 8).
+
+    With leases on, hearth-model-run (hearth/swap) takes a lease first and fills in the GPU and its
+    memory fraction; it releases the lease when `docker run` returns (cmdStop or a crash).
+    """
     model = data["models"][model_id]
     place = placement_for(data, model_id, profile)
+    lease = lease_gpus(data, profile, env)
     engine = data["engines"][model["engine"]]
     image = (
         f"{engine['image'].split(':')[0]}@{engine['digest']}"
@@ -62,7 +83,7 @@ def model_cmd(
         "--network",
         NETWORK,
         "--gpus",
-        f'"device={place["gpu"]}"',
+        f'"device={GPU_PLACEHOLDER if lease else place["gpu"]}"',
         "--ipc",
         "host",
         "--log-opt",
@@ -88,10 +109,29 @@ def model_cmd(
     parts += [image, "vllm", "serve", "/model", "--omni"]
     parts += [
         "--gpu-memory-utilization",
-        f"{gpu_utilization(data, place['gpu'], place['vram_mb']):.2f}",
+        UTIL_PLACEHOLDER
+        if lease
+        else f"{gpu_utilization(data, place['gpu'], place['vram_mb']):.2f}",
     ]
     parts += ["--served-model-name", model_id, "--port", str(engine["port"])]
     parts += [*model["serve_args"], *place.get("extra_args", [])]
+    if lease:
+        name = container_name(model_id)
+        parts = [
+            LEASE_WRAPPER,
+            "--holder",
+            f"hearth:{model_id}",
+            "--mib",
+            str(place["vram_mb"]),
+            "--gpus",
+            ",".join(str(g) for g in lease),
+            "--container",
+            name,
+            "--ready-url",
+            f"http://{name}:{engine['port']}/health",
+            "--",
+            *parts,
+        ]
     # The device value keeps its quotes for llama-swap's own parsing of the command line.
     return " ".join(
         p if p.startswith(('"', "${env.")) else shlex.quote(p) for p in parts

@@ -57,6 +57,20 @@ build_enabled() {
     [[ -n "${HEARTH_BUILD_KEY:-}" ]]
 }
 
+# GPU leases (open-suite tools/gpu-lease): image and video models start on the GPU with most room instead of a fixed one.
+lease_enabled() {
+    [[ -n "${HEARTH_GPU_LEASE_DIR:-}" ]]
+}
+
+lease_check() {
+    [[ -f "$HEARTH_GPU_LEASE_DIR/gpus.json" ]] \
+        || die "$HEARTH_GPU_LEASE_DIR/gpus.json is missing; run on the host: GPU_LEASE_DIR=$HEARTH_GPU_LEASE_DIR python3 <tool>/gpu_lease.py init"
+    [[ -f "${HEARTH_GPU_LEASE_TOOL:-}/gpu_lease.py" ]] \
+        || die "HEARTH_GPU_LEASE_TOOL must be the folder with gpu_lease.py (open-suite tools/gpu-lease)"
+    HEARTH_GPU_LEASE_GID="$(stat -c %g "$HEARTH_GPU_LEASE_DIR")"
+    export HEARTH_GPU_LEASE_GID
+}
+
 projects_dir() {
     echo "${HEARTH_BUILD_PROJECTS:-/mnt/nvm/repos/hearth-projects}"
 }
@@ -87,6 +101,10 @@ compose() {
     done
     local overlays=(hearth hearth-studio)
     if build_enabled; then overlays+=(hearth-build); fi
+    if lease_enabled; then
+        lease_check
+        overlays+=(hearth-gpu-lease)
+    fi
     for layer in "${overlays[@]}"; do
         [[ -f "compose/$layer.yaml" ]] || die "compose/$layer.yaml is missing"
         files+=(-f "compose/$layer.yaml")
@@ -163,6 +181,9 @@ cmd_status() {
     api GET "$GATEWAY_URL/v1/hearth/status" | python3 -I scripts/hearth_status.py
     if command -v nvidia-smi > /dev/null; then
         nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv
+    fi
+    if lease_enabled; then
+        GPU_LEASE_DIR="$HEARTH_GPU_LEASE_DIR" python3 -I "$HEARTH_GPU_LEASE_TOOL/gpu_lease.py" status || true
     fi
     if build_enabled; then warn_projects_size; fi
 }
