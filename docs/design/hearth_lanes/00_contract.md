@@ -157,16 +157,28 @@ Two sources, both read-only, both general (not image/video special cases):
    polled with a 2 s timeout:
 
 ```json
-{"profile": "one-card", "updated_at": 1766300000,
- "pools": [{"name": "gpu0", "gpu": 0, "limit_mb": 16384, "used_mb": 15360}],
+{"profile": "home", "updated_at": 1766300000,
+ "pools": [{"name": "gpu2", "gpu": 2, "limit_mb": 46080, "used_mb": 20480}],
  "models": [{"id": "flux-3-image-klein", "name": "FLUX.3 Image Klein", "kind": "image", "state": "ready",
-             "gpu": 0, "vram_mb": 15360, "expected_load_s": 150, "since": 1766299900, "busy": false,
-             "available": true, "reason": null, "source": "llama-swap"}]}
+             "gpu": 2, "vram_mb": 20480, "expected_load_s": null, "since": 1766299900, "busy": false,
+             "available": true, "reason": null, "source": "llama-swap",
+             "capabilities": ["text-in-image", "editing", "multi-reference"],
+             "summary": "Distilled 5.6B model that makes and edits pictures from words.",
+             "best_for": "Everyday pictures, posters and signs with words in them; the default.",
+             "vram_gb": 19, "licence": "FLUX Kommunity (home use)", "home_use_only": true,
+             "voices_endpoint": null}]}
 ```
 
-`state` is one of `stopped | loading | ready | unloading | paused | unavailable | error`; llama-swap's `/running` states map
-`starting->loading`, `ready->ready`, `stopping->unloading`, absent->`stopped`. Static models (`muse-glimmer-gptq`, `docling`) are probed on their
-`/health`. A future source (OpenSpeakers) is one registry entry with `status_url` returning the same `models[]` objects; the gateway merges it.
+Every model carries every key above (`null` or `[]` when unknown). `kind` is `chat | image | video | speech | transcription | document | embedding`.
+`state` is one of `stopped | loading | ready | unloading | unavailable | error`; llama-swap's `/running` states map
+`starting->loading`, `ready->ready`, `stopping->unloading`, `shutdown->error`, absent->`stopped`. `capabilities` use one vocabulary defined in
+`hearth/registry.schema.json` (speech `voice-cloning streaming multilingual expressive multi-speaker long-form low-latency`; image
+`text-in-image editing multi-reference photoreal fast`; video `text-to-video image-to-video audio long-clip hd`; transcription `timestamps
+diarization multilingual streaming`) and `best_for` is one line the chat model may quote. Static models (`muse-glimmer-gptq`, `docling`) are
+probed on their `/health`. Speech and transcription entries (`route: static`) carry a `status_url`; the gateway reads that feed (OpenSpeakers
+`GET /v1/status`, with its states `idle loading loaded unloading failed` mapped to ours), matches models by id, lists models the service
+reports that the registry lacks, and never hardcodes the list. `voices_endpoint` is `/v1/hearth/models/{id}/voices` for speech models: the
+gateway passes through the service's live voice list (built-in and cloned) from the entry's `voices_url`.
 Control: `POST /v1/hearth/models/{id}/load` (fires the llama-swap upstream health request in the background, answers 202) and
 `POST /v1/hearth/models/{id}/unload` (llama-swap `POST /api/models/unload/{id}`; 409 while the gateway has a job running on it).
 
