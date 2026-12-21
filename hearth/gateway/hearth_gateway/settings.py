@@ -1,0 +1,51 @@
+"""Gateway settings read once from the environment."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+LEGACY_DEFAULT_PROFILE = "one-card"
+
+
+@dataclass(frozen=True)
+class Settings:
+    api_key: str
+    swap_url: str
+    registry_path: Path
+    schema_path: Path
+    generated_dir: Path
+    data_dir: Path
+    profile: str
+    probe_timeout_s: float = 2.0
+    status_cache_s: float = 2.0
+    video_connect_timeout_s: float = 10.0
+    video_read_timeout_s: float = 1800.0
+    queue_bound: int = 4
+    retry_after_s: int = 60
+    max_records: int = 64
+    max_files: int = 20
+    file_ttl_s: int = 3600
+
+    @property
+    def videos_dir(self) -> Path:
+        return self.data_dir / "videos"
+
+    @classmethod
+    def from_env(cls, env: dict[str, str] | None = None) -> Settings:
+        env = dict(os.environ) if env is None else env
+        key = env.get("HEARTH_API_KEY", "")
+        if not key:
+            raise RuntimeError("HEARTH_API_KEY is not set")
+        return cls(
+            api_key=key,
+            swap_url=env.get("HEARTH_SWAP_URL", "http://hearth-swap:8080").rstrip("/"),
+            registry_path=Path(env.get("HEARTH_REGISTRY", "/etc/hearth/registry.yaml")),
+            schema_path=Path(
+                env.get("HEARTH_REGISTRY_SCHEMA", "/etc/hearth/registry.schema.json")
+            ),
+            generated_dir=Path(env.get("HEARTH_GENERATED", "/etc/hearth/generated")),
+            data_dir=Path(env.get("HEARTH_GATEWAY_DATA", "/data")),
+            profile=env.get("HEARTH_PROFILE") or LEGACY_DEFAULT_PROFILE,
+        )

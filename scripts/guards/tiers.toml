@@ -8,3 +8,10 @@ runs = ".venv/bin/pytest -v tests/hearth/unit -k 'not configure'"
 needs = []
 paths = ["tests/hearth/unit/**"]
 markers = []
+
+[tier.wave]
+description = "Hearth tests against the running stack (llama-swap, gateway, models). Coordinator only; marked `wave` in pytest.ini."
+runs = ".venv/bin/pytest -v -m wave tests/hearth/wave"
+needs = ["docker", "gpu", "running hearth stack"]
+paths = ["tests/hearth/wave/**"]
+markers = []
