@@ -1,0 +1,1 @@
+{"model": "flux-3-image-klein", "gpu": "0", "baseline_mib": 31063, "load_s": 295, "generate_s": 204, "result": "ok", "offload": "module-both", "when": "2026-12-21T07:06:54-0500"}

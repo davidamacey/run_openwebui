@@ -84,8 +84,9 @@ models:
     evict_cost: 10
     expected_load_s: null
     placement:
+      # Both big parts offloaded so it loads beside Glimmer (measured 2026-12-21: 295 s cold, 204 s a picture; about 8 GiB resident).
       one-card:
-        {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--diffusion-offload-config", '{"mode":"module","components":["text_encoder"]}']}
+        {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--diffusion-offload-config", '{"mode":"module","components":["text_encoder","dit"]}']}
       two-card: {pool: gpu2, gpu: 2, vram_mb: 22528, extra_args: []}
       home: {pool: gpu2, gpu: 2, vram_mb: 22528, extra_args: []}
   flux-2-klein-4b:
