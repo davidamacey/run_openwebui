@@ -111,3 +111,5 @@ the first user's media, `/api/v1/media/search` query plan on SQLite (`EXPLAIN QU
 
 **Hand-back (under 15 lines):** commits; checks run with results; Cropwright ideas used and confirmation that no file was copied; anything that
 did not fit Open WebUI's patterns; pending wave items; cleanup; the nine corner-cut answers from `brief-template.md`.
+
+Node: Open WebUI v0.14.3 requires Node >=18.13 <=22; use `PATH=/home/superdave/.nvm/versions/node/v22.22.0/bin:$PATH` for every npm/npx command in the clone (the default Node 26 fails with EBADENGINE). `node_modules` is installed once in the main clone checkout and linked into the worktree.

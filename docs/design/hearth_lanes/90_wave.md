@@ -11,7 +11,8 @@ and no unread OpenTranscribe relay mail (they have priority). `.env` is written 
 2. Shared Python env: `python3 -m venv .venv && .venv/bin/pip install pytest pyyaml jsonschema fastapi httpx python-multipart respx
    aiohttp aioresponses uvicorn` and record the pins in `requirements-dev.txt` (commit `build(dev): shared test environment for Hearth lanes`).
 3. Open WebUI clone: `echo ".claude/" >> /mnt/nvm/repos/open-webui/.git/info/exclude`; `npm ci` in `/mnt/nvm/repos/open-webui` (main checkout,
-   detached at v0.14.3); `git -C /mnt/nvm/repos/open-webui worktree add .claude/worktrees/gallery feat/media-gallery`; link
+   detached at v0.14.3; **Node 22 only**: the repo's `engines` rejects Node 26, so run it and every npm command there with
+   `PATH=/home/superdave/.nvm/versions/node/v22.22.0/bin:$PATH`); `git -C /mnt/nvm/repos/open-webui worktree add .claude/worktrees/gallery feat/media-gallery`; link
    `node_modules` into it.
 4. `git worktree add .claude/worktrees/{platform,serving,tools} -b hearth/{platform,serving,tools} feat/hearth` (three commands).
 5. Spawn lanes A, B, C, D (Sonnet, medium) with their card path as the brief. Have one independent reviewer read the four cards against
