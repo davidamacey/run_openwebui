@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Render hearth/registry.yaml into hearth/generated/ and docs/hearth_models.md.
 
+It also renders the build sandbox's OpenCode config into hearth/generated/opencode/ (the model's context limit
+follows the profile).
+
 scripts/hearth_render.py                    # render the active profile (HEARTH_PROFILE, default one-card)
 scripts/hearth_render.py --profile home     # a named profile
 scripts/hearth_render.py --check            # validate only, write nothing
@@ -11,7 +14,9 @@ scripts/hearth_render.py --list             # models of the profile with availab
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -31,6 +36,16 @@ from hearth_gateway.render import (  # path set above
 )
 
 DOCS_FILE = ROOT / "docs" / "hearth_models.md"
+BUILD_CONFIG = ROOT / "hearth" / "build" / "opencode.system.jsonc.tmpl"
+BUILD_AGENT = "hearth-build"
+
+
+def build_config(template: str, max_len: int) -> str:
+    """The sandbox's system OpenCode config: comments stripped, context filled in, the rules repeated on the agent."""
+    text = re.sub(r"^\s*//.*$", "", template, flags=re.MULTILINE)
+    config = json.loads(text.replace("__GLIMMER_MAX_LEN__", str(int(max_len))))
+    config["agents"][BUILD_AGENT]["permissions"] = config["permissions"]
+    return json.dumps(config, indent=2) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -84,6 +99,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     for path in write_files(render_all(data, profile), args.out):
+        print(f"wrote {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
+    max_len = data["profiles"][profile]["glimmer"]["max_len"]
+    text = build_config(BUILD_CONFIG.read_text(encoding="utf-8"), max_len)
+    for path in write_files({"opencode.jsonc": text}, args.out / "opencode"):
         print(f"wrote {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
     if args.docs:
         DOCS_FILE.write_text(models_table(data), encoding="utf-8")
