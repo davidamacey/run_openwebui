@@ -8,3 +8,10 @@ runs = ".venv/bin/pytest -v tests/hearth/unit"
 needs = []
 paths = ["tests/hearth/unit/test_configure.py"]
 markers = []
+
+[tier.wave]
+description = "Live runs on the real stack (Docker, GPUs, a browser), run by the coordinator in the test wave only."
+runs = "see docs/design/hearth_lanes/90_wave.md"
+needs = ["docker", "gpu", "browser"]
+paths = ["scripts/hearth_family_test.py"]
+markers = []
