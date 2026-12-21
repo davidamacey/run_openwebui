@@ -31,6 +31,30 @@ Planned change, following the existing layout: backend `routers/` gets a small m
 
 Contributing upstream (their rules, from `.github/pull_request_template.md` in the clone): no code PR unless a maintainer asked for it; the way in is an Issue or a Discussion proposal first; PRs target `dev`, one logical unit, `feat:` title prefix, UI changes need screenshots or a recording, no new tests unless a maintainer asks; the Contributor License Agreement grants Open WebUI Inc. a perpetual licence to the contribution, and the project licence keeps its branding rule. So: build and test it here, fork `open-webui/open-webui` into the owner's GitHub account when ready (not before), rebase the branch onto `dev`, post a Discussion with screenshots, and open the PR only if a maintainer asks.
 
+## Choosing and loading models from the UI (Hearth Switchboard)
+
+Wanted: a dropdown to pick the image model (FLUX.3 klein, FLUX.2 klein 4B/9B, FLUX.2 dev, Qwen-Image) and the video model, a visible "loading model, then generating" state, models loaded onto a GPU only when used and unloaded after a while, and one or two GPUs.
+- **Dropdown:** Open WebUI already lets a user pick the image model per chat from the connection's model list (the "+" menu next to Image) and has a default image and default video model in admin settings. If the connection's `/v1/models` lists every downloaded model, the dropdown shows them. No UI patch is needed for the choice itself.
+- **Loading on demand:** use **llama-swap** (`mostlygeek/llama-swap`, MIT, one Go binary, active: release v285 on 2026-12-20) instead of writing our own: it proxies `v1/chat/completions`, `v1/images/generations`, `v1/images/edits`, lists models at `v1/models`, starts a model server on the first request (`cmd`, Docker supported via `cmd`/`cmdStop`), unloads after a `ttl`, has groups so Glimmer can stay loaded while image models swap, `/running`, `POST /api/models/unload/:id`, a web UI with load/unload, and request metrics. It does **not** list `v1/videos`, which Open WebUI's video connection needs (`POST /videos`, `GET /videos/{id}`, `GET /videos/{id}/content`): the video path gets a thin wrapper that starts the LTX container on the first request and forwards to vLLM-Omni (or we add the route to llama-swap and offer it upstream). To confirm by test.
+- **The "loading" state:** a request for a cold model simply waits (a vLLM-Omni model load is minutes for the video model, tens of seconds for FLUX). Open WebUI shows its generating indicator meanwhile. A clearer "Loading FLUX.3 klein onto GPU 0..." message needs a small Open WebUI change that reads llama-swap's `/running` status; this goes in the same fork as the gallery.
+- **Buttons and chat commands:** the switchboard page is llama-swap's own UI plus, if wanted, one small Hearth page with "Video: on/off"; a chat tool ("turn on video") calls llama-swap's unload/load API.
+- **One or two GPUs:** each model entry in the llama-swap config names its GPU (`CUDA_VISIBLE_DEVICES`) and its memory fraction. GPU 0 holds Glimmer (and a small image model if the memory fits); the second A6000 is used for video and big image models **only when OpenTranscribe releases it**: GPU 2 is theirs today, so everything is tested on GPU 0 first.
+
+## Restoration and upscaling (research, parked)
+
+LTX's x2 latent upscaler is part of its two-stage generator (half size first, upscale the latent, 3 refine steps), so it fits AI-generated video. Old TV material has no such latent: it needs decoded frames and a pixel-space restoration model (SeedVR2 has a vLLM-Omni recipe; Real-ESRGAN from the video-upscaler project) or LTX's video-to-video restoration add-ons (Restore, Deblur, Decompression, Refine-Details: names only, not read or tested). The same serving and gallery path would carry it: a "restore" job takes a video in and returns one out. Revisit after the chat, image and video paths work.
+
+## Work split for agents (lanes, own worktrees, one test wave at the end)
+
+| Lane | Job | Needs |
+|---|---|---|
+| A. Platform | Open WebUI v0.14.3 built from our clone, central LAN setup with accounts, Glimmer as the default model, compose layers and README | GPU 0 |
+| B. Serving | vLLM-Omni layers for the image and video models, llama-swap config and the video wrapper, measured memory and timings, co-hosting test (Glimmer with a small image model) | GPU 0, downloads |
+| C. Gallery and status | Library > Media tab, generation metadata in file `meta`, the "loading model" message (branch `feat/media-gallery` in the clone) | A running |
+| D. Tool calling | the chat model's image and video tools and the "turn video on" tool, prompt presets so the chat model picks size and length | A and B |
+
+A runs first; B and C can run in parallel after A; D after B. Each lane uses `.claude/worktrees/<name>` in its repo.
+
 ## Goal
 
 From a fresh machine with Docker and an NVIDIA GPU: `scripts/stack.sh <layers> up -d ...` gives Open WebUI with
