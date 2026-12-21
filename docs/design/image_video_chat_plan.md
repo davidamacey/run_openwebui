@@ -3,6 +3,26 @@
 Status: research done 2026-12-20, nothing built yet. GPU 0 is busy with the coding-agent bake-off, GPUs 1 and 2 belong to OpenTranscribe, so
 the image and video tests wait for a free GPU window. Every step below is meant to be a command in this repo, and the docs get a section per capability.
 
+## Name and scope: **Hearth**, the home-lab AI studio
+
+Hearth is the whole thing: one central Open WebUI that everyone on the home network can use to chat, code, make images and make videos, all on our own GPUs. Parts:
+
+| Part | What it is |
+|---|---|
+| Hearth Chat | Open WebUI (pinned v0.14.3) with Glimmer 1.5 INT4 on vLLM as the default chat, vision and coding model |
+| Hearth Images | vLLM-Omni serving FLUX.3 Image Klein (default), FLUX.2-klein-4B (small, shares a card), plus Qwen-Image-2512, FLUX.2-klein-9B and FLUX.2-dev for quality comparisons (the FLUX.2 models are non-commercial: fine at home) |
+| Hearth Video | vLLM-Omni serving LTX-2.5 (distilled one-stage first), started on demand |
+| Hearth Gallery | our own page: every image and video made, with prompt, model, settings, time, who made it and the chat it came from; filters; "make this again with another model" |
+| Hearth Switchboard | start and stop the model servers from a page or from chat ("turn on video"), so GPUs are shared sensibly |
+
+Acceptance (the "family test"): a non-technical family member on a phone or laptop signs in, types "a watercolour of our dog on a beach" or "a 5 second video of waves", and gets the result in chat within a sensible time with no settings; the gallery shows it; nothing needs ComfyUI, a terminal, or an admin.
+
+Findings that shape the design (read from Open WebUI v0.14.3 source, `/mnt/nvm/repos/open-webui`, and the vLLM-Omni docs, 2026-12-20):
+- Open WebUI's video connection calls `POST <url>/videos` (multipart: `model`, `prompt`, `seconds`, `size`, `input_reference`), polls `GET <url>/videos/{id}` until `status` is `completed`, `succeeded` or `failed`, then downloads `<url>/videos/{id}/content`. vLLM-Omni serves exactly these routes under `/v1/videos` with `queued`, `in_progress`, `completed`. They should connect with no code change; to be tested.
+- Images: Open WebUI posts to `<url>/images/generations`; vLLM-Omni serves it (base64 JSON).
+- Open WebUI has no gallery of generated media (the one old issue, #2935, was about a proxy problem). So the gallery is new work: first as a separate small app that reads Open WebUI's data through its API; only if that cannot show the chat metadata do we patch our clone of Open WebUI, and a patch that works here can later be offered upstream as a PR (decision after it works).
+- Home use: the FLUX.2 weights are non-commercial, the FLUX.3 klein and LTX-2.x licences allow home use; nothing from this stack is published or sold.
+
 ## Goal
 
 From a fresh machine with Docker and an NVIDIA GPU: `scripts/stack.sh <layers> up -d ...` gives Open WebUI with
