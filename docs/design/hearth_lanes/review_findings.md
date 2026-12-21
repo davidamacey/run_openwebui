@@ -1,0 +1,49 @@
+# Review of the Hearth plan (2026-12-20): findings to apply, and owner decisions
+
+An independent Opus reviewer read the contract and the four cards against the real Open WebUI v0.14.3 source, llama-swap v285 and vLLM-Omni.
+Every Open WebUI env name, route, connection field and Svelte path the cards cite was verified. Items below must be applied to the cards
+before the lanes start. Status column: `todo` until the plan editor sets `done (file)`.
+
+## Owner decisions (override the cards where they differ)
+
+| # | Decision | Effect on the plan |
+|---|---|---|
+| D1 | The Open WebUI fork MAY copy code from OpenProcessor's Cropwright gallery (`/mnt/nvm/repos/OpenProcessor/.claude/worktrees/int-v080/frontend/src/lib/library/`, `src/lib/itemFilter/`): the owner wrote it and gives it away (also for a later PR). Copying saves tokens and time. | Lane C: reuse files and rewrite only what must change for Open WebUI (its stores, API client, i18n, theme classes, Svelte/Tailwind versions). New dependencies such as `justified-layout` and `virtua` are allowed in the private fork. Put a one-line provenance comment ("from OpenProcessor Cropwright, author's own code") in each copied file. Q12 is closed. Icons are not a concern. |
+| D2 | `node_modules` and the Python venv at the root of the Open WebUI clone are shared by all agents. | Wave W0 and the cards: one `node_modules` (Node 22) and, if Python checks are needed for the fork's backend, one `.venv` at `/mnt/nvm/repos/open-webui/.venv` (ruff, py_compile; the full backend runs only in the container). Worktrees link them. |
+| D3 | After a system reboot Open WebUI and all Hearth services (and Glimmer) come back by themselves and are ready to use. | Q6 = yes: `restart: unless-stopped` on the Hearth set; GPU 0 services only unless D4 allows GPU 2. Health checks and start ordering must make "ready" true without a person. |
+| D4 | Target layout: Glimmer on GPU 0, video generation on GPU 2. GPU 2 belongs to OpenTranscribe, who has priority: the owner's intent is recorded, the coordinator asks OpenTranscribe over relay for a window and a yield rule. | The `two-card` profile is the target home configuration; `one-card` remains the tested starting point and the fallback for people with one GPU. Nothing runs on GPU 2 until OpenTranscribe agrees (Q5). |
+| D5 | Gemma E4B stays available as an optional Docker overlay (good for comparisons and the other apps), not part of the Hearth base. Glimmer is more capable and accurate. | Lane A step 0: move `vllm-gemma4-e4b` from `docker-compose.yaml` into `compose/gemma4-e4b.yaml` keeping the owner's committed settings (60000 context, 4 seqs, 20000 batched, 4 images), inline the YAML anchors it uses, `restart: "no"`, GPU from an env var (default as today); the base file then has Open WebUI, Docling, Tika only, and Open WebUI points at Glimmer. Closes Q1 and Q7. |
+| D6 | LTX-2.5 on Ampere: not known to be incompatible. | Keep as a measurement (M4), do not present it as impossible: the risks are the NATTEN kernel with CUDA 13 (use the ConvVAE override), the offload mode, and BF16 size (the A6000 has 48 GB, the card's official minimum is 32 GB). |
+
+## Findings
+
+| # | Sev | Where | Problem | Fix | Status |
+|---|---|---|---|---|---|
+| 1 | blocker | contract 152-153, B 164, C 66-67 | llama-swap `/v1/models` sends `"status": {"value": "loaded"\|"unloaded"}` (an object) and says "loaded" for models still starting, so C's `cold = status == 'unloaded'` never fires | Contract section 6 fixes the shape as `status.value`; the gateway's `/v1/models` sends the same object; C normalises both forms; "loading" comes from the gateway feed `state` | done (00_contract.md, C_gallery.md) |
+| 2 | blocker | A 44 | Docling gets only `CUDA_VISIBLE_DEVICES=0` with `runtime: nvidia`, no `CUDA_DEVICE_ORDER=PCI_BUS_ID`: "0" may be another card | add `NVIDIA_VISIBLE_DEVICES=0` (or deploy `device_ids: ['0']`) and `CUDA_DEVICE_ORDER=PCI_BUS_ID` | done (A_platform.md) |
+| 3 | blocker | wave W0.1, A 12 | the uncommitted `docker-compose.yaml` | DONE by the coordinator: committed as 38f4c67, lane worktrees fast-forwarded | done |
+| 4 | blocker | B 155-157, D 168, wave 302 | video weights incomplete or too big in one-card: the connection has no models but `generate_video` is still offered, so the user sees a raw "model not found" | always list every video registry entry in the connection; the gateway fails the job with `{"error":{"message":<friendly reason>}}`; the preset says video may need the second card; `image/flux-2-dev` also does not exist yet | done (00_contract.md, B_serving.md, D_tools.md) |
+| 5 | should | A 59 | tools created without `access_grants` are invisible to non-admins (`utils/tools.py` 500-514) | the configure script sends public-read `access_grants`; W6 runs as a non-admin user | done (A_platform.md, 90_wave.md) |
+| 6 | should | wave 264, 291, A 70 | `127.0.0.1:8010` fails once `HEARTH_BIND_ADDR` is the LAN address | use `${HEARTH_PUBLIC_URL}` everywhere | done (A_platform.md, 90_wave.md) |
+| 7 | should | B 176, contract 201 | single read-only file mount with `-watch-config`: an atomic rewrite leaves the container on the old inode | mount the `hearth/generated/` directory read-only | done (00_contract.md, B_serving.md) |
+| 8 | should | B 179 | the gateway cannot apply the `<rev>.sha256` availability rule without the models root | render writes `hearth/generated/availability.json` (or mount the models root read-only) | done (00_contract.md, B_serving.md) |
+| 9 | should | contract 201-204 | the llama-swap `cmd` template is incomplete | add `HEARTH_CACHE_ROOT`; `-e HF_HUB_OFFLINE=1` and `--pull never`; a W3 `docker pull` and digest pin; explicit `--gpu-memory-utilization` for vLLM-Omni; LTX needs `--model-class-name LTX2DistilledOneStagePipeline`, the ConvVAE `--stage-overrides '{"0":{"extras":{"ltx2_use_conv_vae":true}}}'` and a second mount for the conv VAE in `video/ltx-2.5-sidecars`; add registry keys `extra_mounts` and `env` to contract section 4 | done (00_contract.md, B_serving.md) |
+| 10 | should | B 141 | `docker run vllm/vllm-omni:v0.35.0rc1` would pull about 21 GB inside a lane | the pull moves to W0 (the image is already pulled here); the lane runs `docker image inspect` and stops if absent | done (B_serving.md, 90_wave.md) |
+| 11 | should | B 196 | `docker compose -f compose/hearth-studio.yaml config -q` alone fails: `oi_net` is undefined there | add `-f docker-compose.yaml` first | done (B_serving.md) |
+| 12 | should | all lanes | nobody owns test setup: no pytest.ini, unregistered `wave` marker, no wave tier; `check-tier-matrix` runs on every commit so B and D both fail or both create the tier | W0 adds `pytest.ini` (wave marker, pythonpath for `hearth/gateway`) and `[tier.wave]` in `scripts/guards/tiers.toml`; lanes only append paths | done (90_wave.md, 00_contract.md, A_platform.md, B_serving.md) |
+| 13 | should | contract, C | llama-swap queues a request when serving it would stop a busy model: in one-card an image asked during a 5-30 minute video waits past `AIOHTTP_CLIENT_TIMEOUT=1200` and errors | the feed and the C status line say "busy making a video"; document; check in W5 | done (00_contract.md, B_serving.md, C_gallery.md, 90_wave.md) |
+| 14 | should | B | `${HEARTH_DATA}/gateway` and cache dirs are created root-owned by Docker, the non-root gateway cannot write | `hearth.sh up` creates them with the right owner | done (B_serving.md) |
+| 15 | should | wave 274 | the phone may not play the video | ffprobe also checks h264 and yuv420p | done (90_wave.md) |
+| 16 | nit | contract section 4 | missing the `measured` key that B adds; `--check` rejects unknown keys | add it | done (00_contract.md) |
+| 17 | nit | contract section 6 | llama-swap states are stopped/starting/ready/stopping/shutdown (no `paused`) | map `shutdown` to `error` | done (00_contract.md) |
+| 18 | nit | contract budget | "26.4 GB" is GiB; the 21 GB of weights is 19.6 GiB; the arithmetic is right (0.55 x 49140 = 27027 MiB; plus Docling 4096 and the pool 16384 = 47507; reserve 1633 MiB) | fix units | done (00_contract.md) |
+| 19 | nit | contract, M5 | vLLM-Omni `/v1/videos` takes `seconds` and `size` natively (videos_api.md lines 62-63) | the gateway's conversion may be unnecessary: test first | done (00_contract.md, B_serving.md) |
+| 20 | nit | B 185 | `set -a; . ./.env` breaks on values with `$` or spaces | use `docker compose --env-file` or a safe parser | done (B_serving.md) |
+| 21 | nit | C | "make again" needs `encodeURIComponent`; the copy button fails on plain-HTTP LAN (not a secure context) | handle both | done (C_gallery.md) |
+| 22 | nit | D | the preset should say photo edits are off (Q11) | add a line | done (D_tools.md) |
+| 23 | nit | C 115, wave 227 | `/home/superdave/.nvm` appears in committed docs | use `$HOME/.nvm/versions/node/v22.22.0/bin` | done (C_gallery.md, 90_wave.md) |
+| 24 | nit | Q8 | Docker socket in llama-swap is root-equivalent despite the mitigations | still needs the owner's explicit OK (assumed yes until told otherwise) | open |
+
+Not verified by the reviewer (measure in the wave): that `ghcr.io/docling-project/docling-serve-cu13:v1.43.0` exists; how vLLM-Omni diffusion handles `--gpu-memory-utilization`; LTX-2.5 on Ampere; whether non-admins need access to the base model behind the preset; `curl` in the Docling and Tika images for healthchecks; whether Glimmer honours `reasoning_effort`.
+
+Notes from the plan editor: D1-D6 applied (D1: C_gallery.md, 99 Q12; D2: 00_contract.md, 90_wave.md, C_gallery.md; D3: 00_contract.md, A_platform.md, 90_wave.md, Q6 closed; D4: 00_contract.md, Q5; D5: A_platform.md step 0, 00_contract.md, Q1 and Q7 closed; D6: 00_contract.md). Finding 5: the preset side is unchanged, the configure script (A) sends the grants. Finding 24 stays open.

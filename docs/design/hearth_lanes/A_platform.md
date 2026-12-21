@@ -9,7 +9,7 @@ parsed by Docling on GPU 0, and image/video connections, tools and presets appli
 **Worktree:** `/mnt/nvm/repos/run_openwebui/.claude/worktrees/platform` on branch `hearth/platform` from `feat/hearth`. Never push, merge,
 stash or touch another checkout. Use tools on PATH (`pre-commit`, `ruff`, `shellcheck`) and the shared `.venv` (see wave prerequisites).
 
-**Depends on:** wave prerequisite W0.1 (the uncommitted `docker-compose.yaml` diff in the main checkout is resolved before this worktree is cut).
+**Depends on:** wave prerequisite W0 (the `docker-compose.yaml` diff is committed as 38f4c67 and the worktree is cut from it; `pytest.ini` and the `wave` tier exist).
 Runs in parallel with B, C, D: they meet only through the file formats in `00_contract.md`.
 
 **Read first (only these):** `docs/design/hearth_lanes/00_contract.md` (sections 2, 3, 5, 7, 9); `docker-compose.yaml`; `compose/glimmer-gptq.yaml`,
@@ -34,17 +34,23 @@ git ref with `git archive <ref> | docker build -` (docs.docker.com/build/concept
 
 ## Do
 
+0. Move Gemma (decision D5): cut the service `vllm-gemma4-e4b` out of `docker-compose.yaml` into the new `compose/gemma4-e4b.yaml`, keeping
+   the committed settings (`--max-model-len 60000`, `--max-num-seqs 4`, `--max-num-batched-tokens 20000`, `--limit-mm-per-prompt` 4 images) and
+   its comments. Inline the YAML anchors it uses (`x-common-env`, `x-common-volumes`; the overlay must not rely on the base file's anchors),
+   `restart: "no"`, GPU from an env var (`CUDA_VISIBLE_DEVICES: "${GEMMA4_E4B_GPU:-2}"`, default as today), `networks: oi_net`. Remove the two
+   anchors from the base file if nothing else uses them. The base file then holds Open WebUI, Docling and Tika; Open WebUI points at Glimmer
+   (`OPENAI_API_BASE_URL` in step 1 becomes the Glimmer URL). Add the overlay to the overlay list in `docs/HEARTH.md`.
 1. `docker-compose.yaml`: add top-level `name: run_openwebui` (pins the network to `run_openwebui_oi_net`, which llama-swap's `docker run`
    joins). Service `open-webui`: `image: ${HEARTH_WEBUI_IMAGE:-hearth-webui:v0.14.3-hearth.1}`, `pull_policy: never`, `container_name: hearth-webui`,
-   `restart: unless-stopped`, volume `${HEARTH_DATA:-/mnt/nas/apps/hearth}/webui:/app/backend/data`, ports
+   `restart: unless-stopped` (the Hearth set comes back by itself after a reboot, decision D3; `depends_on` Docling `service_healthy`), volume `${HEARTH_DATA:-/mnt/nas/apps/hearth}/webui:/app/backend/data`, ports
    `${HEARTH_BIND_ADDR:-127.0.0.1}:${HEARTH_PORT:-8010}:8080`, healthcheck on `http://localhost:8080/health`, logging 50m x 3, watchtower label,
-   `TZ`. Remove the `IMAGE_GENERATION_ENGINE=comfyui`, `COMFYUI_BASE_URL`, `IMAGE_SIZE`, `IMAGE_STEPS` lines. Keep `OPENAI_API_BASE_URL`
+   `TZ`. Remove the `IMAGE_GENERATION_ENGINE=comfyui`, `COMFYUI_BASE_URL`, `IMAGE_SIZE`, `IMAGE_STEPS` lines. Set `OPENAI_API_BASE_URL=http://vllm-glimmer-gptq:8000/v1`
    (the layers' `webui-endpoints.yaml` still overrides it).
 2. Same file, `docling`: image `ghcr.io/docling-project/docling-serve-cu13:v1.43.0@sha256:<digest read with docker buildx imagetools inspect>`,
-   `CUDA_VISIBLE_DEVICES=0`, `DOCLING_DEVICE=cuda:0`, `UVICORN_WORKERS=1`, `DOCLING_SERVE_ENG_LOC_NUM_WORKERS=1`, `DOCLING_SERVE_MAX_SYNC_WAIT=300`,
+   `NVIDIA_VISIBLE_DEVICES=0` (the existing service uses `runtime: nvidia`; or `deploy.resources.reservations.devices.device_ids: ['0']`),
+   `CUDA_DEVICE_ORDER=PCI_BUS_ID` (without it "0" may be another card), `CUDA_VISIBLE_DEVICES=0`, `DOCLING_DEVICE=cuda:0`, `UVICORN_WORKERS=1`, `DOCLING_SERVE_ENG_LOC_NUM_WORKERS=1`, `DOCLING_SERVE_MAX_SYNC_WAIT=300`,
    `DOCLING_SERVE_ENABLE_UI=false`, port `127.0.0.1:5001:5001`, `restart: unless-stopped`, healthcheck `/health`, logging, label.
    `tika`: `container_name: tika`, pin the current `-full` tag by digest (read the tag list on Docker Hub), `127.0.0.1:8009:9998`.
-   Do not change `vllm-gemma4-e4b` (open question Q12).
 3. `compose/hearth.yaml` (new): override `open-webui` env with exactly the list in contract section 5 (plus `WEBUI_URL=${HEARTH_PUBLIC_URL:-http://localhost:8010}`,
    `WEBUI_SECRET_KEY`, `WEBUI_ADMIN_EMAIL`, `WEBUI_ADMIN_PASSWORD`, `WEBUI_ADMIN_NAME` from `.env`), `depends_on` docling (service_healthy);
    override `vllm-glimmer-gptq` with `restart: unless-stopped` only. Verify each Open WebUI variable name with `rg -n "^NAME =" backend/open_webui/config.py env.py`
@@ -56,23 +62,24 @@ git ref with `git archive <ref> | docker build -` (docs.docker.com/build/concept
    a. `hearth/generated/webui-connections.json` -> `POST /api/v1/images/config/update` and `/api/v1/videos/config/update` (GET first, merge so
       connections not named `hearth-*` are kept, replace `${HEARTH_API_KEY}` placeholders);
    b. default permissions: GET `/api/v1/users/default/permissions`, set `features.image_generation` and `features.video_generation` true, POST;
-   c. every `hearth/webui/tools/<id>.py` -> create or update (`/api/v1/tools/create`, `/api/v1/tools/id/{id}/update`), then
+   c. every `hearth/webui/tools/<id>.py` -> create or update (`/api/v1/tools/create`, `/api/v1/tools/id/{id}/update`) with public-read
+      `access_grants` (without a grant a tool is invisible to non-admins, `utils/tools.py` 500-514), then
       `<id>.valves.json` -> `/api/v1/tools/id/{id}/valves/update` with placeholders filled;
    d. every `hearth/webui/models/<id>.json` -> `/api/v1/models/create` or `/api/v1/models/model/update`.
    Flags: `--dry-run` (prints the changes with secrets as `***`), `--only images|videos|permissions|tools|models`. Timeouts 30 s per call,
    non-zero exit with the server's `detail` on any failure. Missing input files are reported and skipped (B and D may not be merged yet).
 6. `tests/hearth/unit/test_configure.py`: placeholder substitution, merge keeps foreign connections, dry-run masks secrets, payload shapes
-   match `ImagesConfig`/`VideosConfig` field names (read from the clone). Watch each test fail first. Add the path to the `unit` tier in
-   `scripts/guards/tiers.toml` (`runs = ".venv/bin/pytest -v tests/hearth/unit"`).
+   match `ImagesConfig`/`VideosConfig` field names (read from the clone). Watch each test fail first. Append the path to the `unit` tier in
+   `scripts/guards/tiers.toml` (W0 filled its `runs` and created the `wave` tier).
 7. `scripts/hearth_fork_check.sh <new-tag>`: in `/mnt/nvm/repos/open-webui/.claude/worktrees/rebase-check` (created and removed by the
    script), `git fetch --tags origin`, copy `feat/media-gallery` to a throwaway branch, `git rebase --onto <new-tag> v0.14.3`, report
    clean/conflicted files, abort and clean up. Read-only for `feat/media-gallery`.
-8. `scripts/hearth_family_test.py` (Playwright, modelled on `scripts/app_tour.py`): signs in as a test user, phone viewport 390x844, sends the
+8. `scripts/hearth_family_test.py` (Playwright, modelled on `scripts/app_tour.py`): signs in as a test user, phone viewport 390x844, uses `${HEARTH_PUBLIC_URL}` (never `127.0.0.1:8010`, which fails once `HEARTH_BIND_ADDR` is the LAN address), sends the
    two family prompts with no settings, waits up to 10 min for an `img` and 30 min for a `video` in the reply, opens `/library/media`, checks
    both tiles (aria-labels from `C_gallery.md`), saves screenshots and a `result.json` to `docs/test_results/hearth/<stamp>/`. Pending wave run.
 9. Docs: `docs/HEARTH.md` (what Hearth is, first-time setup, `.env` names, profiles, accounts and approval, how a family member uses chat,
    documents, images, video and the gallery, where data lives, backup of `${HEARTH_DATA}`, OpenCode on the same Glimmer, "better RAG later"
-   one line, troubleshooting); README section and `docs/README.md` index entry; `.env.example` (every contract name, placeholders only);
+   one line, troubleshooting, and "after a reboot everything starts by itself": Docker enabled at boot, `.env` present, the overlay list); README section and `docs/README.md` index entry; `.env.example` (every contract name, placeholders only);
    `CHANGELOG.md` Unreleased entries.
 
 ## Done when

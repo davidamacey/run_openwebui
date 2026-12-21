@@ -6,14 +6,18 @@ and no unread OpenTranscribe relay mail (they have priority). `.env` is written 
 
 ## W0. Before the lanes start
 
-1. Resolve the uncommitted `docker-compose.yaml` diff in the main checkout (Gemma E4B tuning and the Ollama/WebUI data path change): the
-   owner says commit or drop (99_open_questions Q1). Lane A edits the same file. `git status --short` must be clean.
+1. The `docker-compose.yaml` diff is committed (38f4c67). Lane A step 0 moves `vllm-gemma4-e4b` into `compose/gemma4-e4b.yaml`
+   (D5, closes Q1 and Q7). `git status --short` must be clean. Pull the images the lanes only inspect: `docker pull vllm/vllm-omni:v0.35.0rc1`
+   (already present on this host; check with `docker image inspect`).
 2. Shared Python env: `python3 -m venv .venv && .venv/bin/pip install pytest pyyaml jsonschema fastapi httpx python-multipart respx
    aiohttp aioresponses uvicorn` and record the pins in `requirements-dev.txt` (commit `build(dev): shared test environment for Hearth lanes`).
+   Add `pytest.ini` (registers the `wave` marker; `pythonpath = hearth/gateway`) and `[tier.wave]` in `scripts/guards/tiers.toml`, filling the
+   `unit` tier's `runs`, in the same commit; lanes only append paths (`check-tier-matrix` runs on every commit).
 3. Open WebUI clone: `echo ".claude/" >> /mnt/nvm/repos/open-webui/.git/info/exclude`; `npm ci` in `/mnt/nvm/repos/open-webui` (main checkout,
    detached at v0.14.3; **Node 22 only**: the repo's `engines` rejects Node 26, so run it and every npm command there with
-   `PATH=/home/superdave/.nvm/versions/node/v22.22.0/bin:$PATH`); `git -C /mnt/nvm/repos/open-webui worktree add .claude/worktrees/gallery feat/media-gallery`; link
-   `node_modules` into it.
+   `PATH=$HOME/.nvm/versions/node/v22.22.0/bin:$PATH`); `git -C /mnt/nvm/repos/open-webui worktree add .claude/worktrees/gallery feat/media-gallery`; link
+   `node_modules` into it. Both `node_modules` and, if Python checks are needed for the fork's backend, `/mnt/nvm/repos/open-webui/.venv` (ruff,
+   py_compile) are shared by all agents (D2); the full backend runs only in the container.
 4. `git worktree add .claude/worktrees/{platform,serving,tools} -b hearth/{platform,serving,tools} feat/hearth` (three commands).
 5. Spawn lanes A, B, C, D (Sonnet, medium) with their card path as the brief. Have one independent reviewer read the four cards against
    this contract first (lane-waves step 1).
@@ -39,7 +43,7 @@ cd /mnt/nvm/repos/open-webui && git log --oneline v0.14.3..feat/media-gallery &&
 ## W3. Builds (background, about 20-30 min for Open WebUI)
 
 `scripts/hearth.sh build` (gateway, swap, then `scripts/hearth_webui_build.sh feat/media-gallery hearth-webui:v0.14.3-hearth.1`).
-Expect three images; record build minutes and sizes (`docker image ls`). Downloads finished? `ls /mnt/nas/ai/models/{image,video}/*/*.sha256`.
+Expect three images; record build minutes and sizes (`docker image ls`). `docker pull` the vLLM-Omni image and pin its digest in the render step. Downloads finished? `ls /mnt/nas/ai/models/{image,video}/*/*.sha256`.
 
 ## W4. Bring up and measure the base (owner has written `.env`; `HEARTH_PROFILE=one-card`)
 
@@ -49,7 +53,7 @@ timeout 900 bash -c 'until docker inspect -f "{{.State.Health.Status}}" vllm-gli
 docker logs vllm-glimmer-gptq 2>&1 | rg "KV cache size|Maximum concurrency"   # record: KV tokens at 0.55
 nvidia-smi --query-compute-apps=pid,used_memory --format=csv               # record: Glimmer and Docling MiB
 scripts/smoke_test.sh 8018 muse-glimmer-gptq && SMOKE_TOOLS=1 scripts/smoke_test.sh 8018 muse-glimmer-gptq
-curl -sf http://127.0.0.1:8010/health && curl -sf http://127.0.0.1:5001/health
+curl -sf "${HEARTH_PUBLIC_URL}/health" && curl -sf http://127.0.0.1:5001/health
 scripts/hearth.sh configure --dry-run && scripts/hearth.sh configure && scripts/hearth.sh status
 ```
 Red if: Glimmer KV smaller than one 65536-token request (then set `gpu_util: 0.60` in the registry and shrink the pool, re-run W4).
@@ -59,7 +63,7 @@ Red if: Glimmer KV smaller than one 65536-token request (then set `gpu_util: 0.6
 For every available image model, cold then warm, against `http://127.0.0.1:8031/v1/images/generations` with the key, `size 1024x1024`:
 record cold-load seconds, seconds per image warm, peak MiB (`nvidia-smi` every 2 s in the background, bounded), and open the PNG and
 describe it in one line. Then video through the gateway: `POST http://127.0.0.1:8032/v1/videos` (prompt "waves rolling onto a beach at
-sunset", `seconds=5`, `size=960x544`), poll, download; `ffprobe` duration ~5 s and frame count 121; extract 3 frames and look at them.
+sunset", `seconds=5`, `size=960x544`), poll, download; `ffprobe` duration ~5 s, frame count 121, and codec h264 with pixel format yuv420p (a phone may not play anything else); extract 3 frames and look at them.
 Write numbers into `hearth/registry.yaml` (`vram_mb`, `expected_load_s`, `measured: true`), re-render, commit
 `chore(hearth): measured memory and load times`. A model whose peak exceeds the pool becomes `unavailable` in that profile.
 
@@ -70,13 +74,14 @@ Write numbers into `hearth/registry.yaml` (`vram_mb`, `expected_load_s`, `measur
 | Docling: 20-page PDF parse s, peak MiB | | | FLUX.2 klein 9B, FLUX.2 dev, Qwen-Image | |
 | Chat first token s while an image renders | | | LTX-2.5 cold / s per 5 s clip / peak | |
 | Chat first token s with a 60k-token prompt in flight | | | Open WebUI image via chat, end to end s | |
+| Image asked during a video (one-card): wait s, status line says "busy" | | | LTX-2.5 on the A6000: runs or not, peak MiB (M4) | |
 
 ## W6. Open WebUI end to end (API, then browser)
 
 1. `.venv/bin/pytest -v -m wave tests/hearth/wave` (B's live swap/gateway tests, D's tool-calling test: >= 9/10 right tool, 0 wrong tool).
 2. Fork checks: `sqlite3 ${HEARTH_DATA}/webui/webui.db "EXPLAIN QUERY PLAN <the media query>"` uses the `file` user_id index; two users,
    each sees only their own media; a video's `meta.data` holds `seconds` and `size`; its `chat_file` row exists.
-3. `python3 -I scripts/hearth_family_test.py http://127.0.0.1:8010 docs/test_results/hearth/<stamp>` (Playwright, phone viewport): both
+3. `python3 -I scripts/hearth_family_test.py "${HEARTH_PUBLIC_URL}" docs/test_results/hearth/<stamp>` (Playwright, phone viewport): both
    prompts, then `/library/media`. Screenshots (phone and desktop, light and dark): chat with the image, chat with the video, the status line
    "Loading ... on the GPU" (unload the image model first with `POST /api/models/unload/<id>` on 8031), Media grid, each filter, detail modal,
    "Open chat", "Make again". Open each screenshot and check it shows what its name says.
@@ -87,8 +92,10 @@ Write numbers into `hearth/registry.yaml` (`vram_mb`, `expected_load_s`, `measur
 On their own phone, on the home Wi-Fi: open `http://<server-ip>:8010`, sign up, owner approves in Admin > Users, sign in, type
 "a watercolour of our dog on a beach", then "a 5 second video of waves", then open the menu > Library > Media. No settings touched, no
 help given unless stuck. Record: minutes to first image, minutes to video, any word they did not understand, where they hesitated.
-Pass: both results appear in chat and in Media, and the person could do it alone. Video may be "needs the second GPU" in `one-card`; then
-the expected reply says so plainly, and the video part is repeated in `two-card` when GPU 2 is released.
+Pass: both results appear in chat and in Media, and the person could do it alone. Video may be "needs the second GPU" in `one-card` (the gateway answers with that sentence); then
+the expected reply says so plainly, and the video part is repeated in `two-card` once OpenTranscribe agrees to a GPU 2 window (Q5).
+Also after the family test: reboot the server (owner present) and check that Open WebUI, Glimmer and the Hearth set answer by themselves
+within the Glimmer start time, with no command typed (D3). Run W7 as a non-admin user so tool visibility is checked.
 
 ## When red
 

@@ -61,7 +61,8 @@ aiohttp mock) for tests.
    video, clip or animation call `generate_video` with `seconds` 5 unless asked (max 10) and `size` `960x544` (portrait `544x960`); say once
    that the first picture or video after a quiet while takes longer because the model is loading; describe the result in one sentence after
    it appears; use the switchboard tools only when the user asks what can be made or asks to turn something on or off; never call the video
-   tool for a picture request or for plain chat; images the user uploads are seen directly (vision) and documents are already in context.
+   tool for a picture request or for plain chat; photo edits are off (Q11), so say plainly that editing an uploaded photo is not available; when the
+   video tool answers that video needs the second GPU, pass that sentence on; images the user uploads are seen directly (vision) and documents are already in context.
 4. `hearth/webui/models/hearth-code.json`: `id: "hearth-code"`, same base, no image/video default features, `reasoning_effort: "high"`,
    a short coding-helper system prompt (explain then show code, ask for the error text, never invent APIs). Note in docs that OpenCode on
    the host talks to the same Glimmer server directly (contract section 7).

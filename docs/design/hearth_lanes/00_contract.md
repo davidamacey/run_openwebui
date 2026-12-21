@@ -28,8 +28,9 @@ Routing decisions and why:
   (`routers/videos.py`: `POST /videos`, `GET /videos/{id}` until `completed|succeeded|failed`, `GET /videos/{id}/content`), and between polls
   llama-swap sees no request in flight, so its planner may evict the video model mid-job ("prefer plans that keep every model with requests in
   flight", groups-and-matrix guide). The gateway keeps one `POST /v1/videos/sync` open through `/upstream/<id>/v1/videos/sync` for the whole job,
-  so the model is in flight, and it turns `seconds`/`size` into `num_frames` (8k+1 at the model's fps) and `width`/`height` (multiples of 32),
-  which vLLM-Omni's LTX-2.5 pipeline expects (recipe `recipes/LTX/LTX-2.5.md`, "Constraints"). It also serves the status feed (section 6).
+  so the model is in flight, and (unless M5 shows vLLM-Omni's `/v1/videos` takes `seconds` and `size` natively, `videos_api.md` lines 62-63) turns them into
+  `num_frames` (8k+1 at the model's fps) and `width`/`height` (multiples of 32), as the LTX-2.5 pipeline expects (recipe `recipes/LTX/LTX-2.5.md`,
+  "Constraints"); test the native form first and drop the conversion if it works. It also serves the status feed (section 6).
 - **Speech later** rides llama-swap's existing `/v1/audio/speech` route (section 10); nothing in this design is image/video specific except the
   two connection types Open WebUI itself has.
 
@@ -46,19 +47,24 @@ Routing decisions and why:
 | (started by llama-swap) | `hearth-m-<model-id>` | `vllm/vllm-omni:v0.35.0rc1` | none | `run_openwebui_oi_net` | per registry | `--rm` | B |
 
 Every service: `container_name`, `TZ: America/New_York`, json-file logs 50m x 3, healthcheck, label `com.centurylinklabs.watchtower.enable=false`
-(watchtower runs on this host and must never replace a pinned image). `vllm-gemma4-e4b` (base file, GPU 2) is never started by Hearth:
-`scripts/hearth.sh` always names its services.
+(watchtower runs on this host and must never replace a pinned image). `vllm-gemma4-e4b` lives in the optional overlay `compose/gemma4-e4b.yaml` (GPU from an env var, `restart: "no"`), never part of the Hearth
+base; `scripts/hearth.sh` always names its services.
+
+**After a reboot** (owner decision D3) Docker starts every `unless-stopped` service by itself: Glimmer, Docling, Tika, Open WebUI, `hearth-swap`,
+`hearth-gateway`, all on GPU 0 (nothing on GPU 2 until OpenTranscribe agrees, section 7). Healthchecks plus `depends_on: condition: service_healthy`
+(Open WebUI after Docling; the gateway after `hearth-swap`) make "ready" true without a person; model containers start on first request.
 
 ## 3. Repository layout (run_openwebui, branch `feat/hearth`)
 
 | Path | What | Lane |
 |---|---|---|
-| `docker-compose.yaml` | base: `name: run_openwebui`, `open-webui` becomes Hearth's build, `docling` cu13 on GPU 0, `tika` pinned, localhost binds | A |
+| `docker-compose.yaml` | base: `name: run_openwebui`, `open-webui` becomes Hearth's build, `docling` cu13 on GPU 0, `tika` pinned, localhost binds; `vllm-gemma4-e4b` removed from it | A |
+| `compose/gemma4-e4b.yaml` | the moved Gemma E4B service, optional overlay (decision D5) | A |
 | `compose/hearth.yaml` | Hearth overlay: open-webui env (section 5), Glimmer restart policy, `OPENAI_API_BASE_URLS` = Glimmer only | A |
 | `compose/hearth-studio.yaml` | `hearth-swap`, `hearth-gateway` | B |
 | `hearth/registry.yaml`, `hearth/registry.schema.json` | the model registry (section 4) | B |
 | `hearth/swap/Dockerfile`, `hearth/gateway/` (pyproject, `hearth_gateway/` package, Dockerfile) | images | B |
-| `hearth/generated/` (git-ignored) | `llama-swap.yaml`, `webui-connections.json`, `profile.env`, written by the render step | B |
+| `hearth/generated/` (git-ignored) | `llama-swap.yaml`, `webui-connections.json`, `profile.env`, `availability.json`, written by the render step | B |
 | `hearth/webui/tools/<id>.py`, `<id>.valves.json` | Open WebUI workspace tools | D |
 | `hearth/webui/models/<id>.json` | Open WebUI workspace model presets (`ModelForm` body) | D |
 | `scripts/hearth.sh` | `up`, `down`, `status`, `models`, `render`, `build`, `configure`, `logs` | B (calls A's scripts by these exact names) |
@@ -67,10 +73,12 @@ Every service: `container_name`, `TZ: America/New_York`, json-file logs 50m x 3,
 | `scripts/hearth_configure.py` | applies generated + `hearth/webui/` files through Open WebUI's admin API | A |
 | `scripts/hearth_fork_check.sh` | does our branch still rebase onto a newer Open WebUI tag | A |
 | `scripts/hearth_family_test.py` | Playwright run of the family test with screenshots | A |
-| `tests/hearth/unit/` (lane checks) and `tests/hearth/wave/` (marker `wave`, coordinator only) | pytest | B, D |
+| `tests/hearth/unit/` (lane checks) and `tests/hearth/wave/` (marker `wave`, coordinator only) | pytest; `pytest.ini` and `[tier.wave]` are made in W0, lanes only append paths | B, D |
 | `docs/HEARTH.md` (A), `docs/HEARTH_SERVING.md` (B), `docs/hearth_chat_tools.md` (D), `docs/hearth_models.md` (generated) | docs | as shown |
 
-Open WebUI fork (`/mnt/nvm/repos/open-webui`, branch `feat/media-gallery` from tag v0.14.3): Lane C only; see `C_gallery.md`.
+Open WebUI fork (`/mnt/nvm/repos/open-webui`, branch `feat/media-gallery` from tag v0.14.3): Lane C only; see `C_gallery.md`. One `node_modules`
+(Node 22) and, if the fork's Python files need checks, one `.venv` (ruff, py_compile) at `/mnt/nvm/repos/open-webui/` are shared by all agents;
+worktrees link them (decision D2). The full backend runs only in the container.
 
 ## 4. The model registry (`hearth/registry.yaml`)
 
@@ -100,6 +108,9 @@ models:
     weights: image/flux-3-image-klein/3b767ff9b5261d71645e2ec49d87d298d955238d
     licence: FLUX Kommunity (home use)
     serve_args: []
+    extra_mounts: []            # [{host: <path under models_root>, container: <path>}], e.g. the LTX sidecars
+    env: {}                     # extra `-e` values for the container
+    measured: false             # true once the wave filled vram_mb and expected_load_s
     defaults: {size: 1024x1024}
     ttl_s: 600
     evict_cost: 10
@@ -119,8 +130,12 @@ Entries at plan time (ids are also the vLLM `--served-model-name` and llama-swap
 `ltx-2.5-distilled` (video, gateway, `LTX2DistilledOneStagePipeline`). Weights revisions are the ones in `models/image-video-*.manifest` and
 `models/image-flux2-noncommercial.manifest`; `flux-2-dev`, `ltx-2.5-diffusers` and `ltx-2.5-sidecars` were still downloading on 2026-12-20.
 
-Render rules: a model is offered to Open WebUI only if it has a placement in the active profile, its `vram_mb` fits the pool, and its weights
-folder has a `<rev>.sha256` beside it (download finished). Otherwise the status feed reports it `unavailable` with the reason.
+Render rules: a model is started by llama-swap only if it has a placement in the active profile, its `vram_mb` fits the pool, and its weights
+folder has a `<rev>.sha256` beside it (download finished). The render step writes the result to `hearth/generated/availability.json`
+(id, available, reason) so the gateway needs no access to the models root. Otherwise the status feed reports it `unavailable` with the reason.
+Image connections list only available models. The **video connection always lists every video entry**, so the `generate_video` tool never
+shows a raw "model not found": the gateway fails the job with `{"error": {"message": <friendly reason>}}` such as "video needs the second GPU".
+A registry weights path that does not exist yet (today `image/flux-2-dev`) is simply `unavailable`.
 
 ## 5. Environment variables
 
@@ -135,6 +150,7 @@ Secrets live in `.env` (git-ignored, written by the owner; no agent reads it). L
 | `HEARTH_WEBUI_IMAGE`, `HEARTH_WEBUI_REF` | build | `hearth-webui:v0.14.3-hearth.1`, `feat/media-gallery` |
 | `HEARTH_DATA`, `HEARTH_MODELS_ROOT` | compose binds | `/mnt/nas/apps/hearth`, `/mnt/nas/ai/models` |
 | `DOCKER_GID` | hearth-swap `group_add` | host `docker` group id |
+| `HEARTH_CACHE_ROOT` | model containers' vLLM cache mount | `${HEARTH_DATA}/cache` |
 
 Open WebUI settings set by `compose/hearth.yaml` (names verified in `backend/open_webui/config.py` and `env.py` of v0.14.3; env values seed the
 database on the first boot only, later the database wins, `models/config.py` `seed_defaults`): `WEBUI_NAME=Hearth`, `ENABLE_SIGNUP=true`,
@@ -149,10 +165,15 @@ single-engine settings migrate once, `utils/images/connections.py migrate_legacy
 ## 6. Status feed and the loading state
 
 Two sources, both read-only, both general (not image/video special cases):
-1. **Per-connection model status** in `GET <connection-url>/models`: llama-swap returns `status: "loaded"|"unloaded"` per model
-   (`internal/server/api.go handleListModels`); the gateway's `/v1/models` returns the same field for video models. Lane C's Open WebUI change
-   reads this field (if present) when a generation starts and shows "Loading <model> on the GPU, the first one takes longer" instead of a
-   silent wait, then an elapsed-time status every 10 s until done. Servers without the field get the elapsed-time status only.
+1. **Per-connection model status** in `GET <connection-url>/models`: llama-swap v285 sends `"status": {"value": "loaded"|"unloaded"}` (an
+   object, `internal/server/api.go handleListModels`) and says `loaded` for a model still starting, so it only tells "cold or not". The gateway's
+   `/v1/models` sends the same object shape for video models (`status.value`). Lane C's Open WebUI change normalises both forms (object or plain
+   string), reads the field when a generation starts and shows "Loading <model> on the GPU, the first one takes longer" instead of a silent
+   wait, then an elapsed-time status every 10 s until done. Servers without the field get the elapsed-time status only. "Loading" proper comes
+   from source 2 (`state`), not from this field.
+   One-card caveat: llama-swap queues a request when serving it would stop a busy model, so an image asked during a 5-30 minute video waits
+   (past `AIOHTTP_CLIENT_TIMEOUT=1200` it errors). The feed marks the video `busy: true` and Lane C's status line says "busy making a video";
+   the wave checks it (W5).
 2. **The Hearth model-status feed**, `GET http://hearth-gateway:8000/v1/hearth/status` (bearer `HEARTH_API_KEY`), cached 2 s, each source
    polled with a 2 s timeout:
 
@@ -164,26 +185,30 @@ Two sources, both read-only, both general (not image/video special cases):
              "available": true, "reason": null, "source": "llama-swap"}]}
 ```
 
-`state` is one of `stopped | loading | ready | unloading | paused | unavailable | error`; llama-swap's `/running` states map
-`starting->loading`, `ready->ready`, `stopping->unloading`, absent->`stopped`. Static models (`muse-glimmer-gptq`, `docling`) are probed on their
+`state` is one of `stopped | loading | ready | unloading | unavailable | error`; llama-swap's `/running` states (`stopped`, `starting`, `ready`,
+`stopping`, `shutdown`; no `paused`) map `starting->loading`, `ready->ready`, `stopping->unloading`, `shutdown->error`, absent->`stopped`. Static models (`muse-glimmer-gptq`, `docling`) are probed on their
 `/health`. A future source (OpenSpeakers) is one registry entry with `status_url` returning the same `models[]` objects; the gateway merges it.
 Control: `POST /v1/hearth/models/{id}/load` (fires the llama-swap upstream health request in the background, answers 202) and
 `POST /v1/hearth/models/{id}/unload` (llama-swap `POST /api/models/unload/{id}`; 409 while the gateway has a job running on it).
 
 ## 7. GPU memory budget (GPU 0 = RTX A6000, 49140 MiB; GPU 2 only in `two-card`, only when OpenTranscribe releases it)
 
+Target home layout (decision D4): Glimmer on GPU 0, video generation on GPU 2 (`two-card`). GPU 2 belongs to OpenTranscribe, who has priority:
+the coordinator asks over relay for a window and a yield rule, and nothing of Hearth runs on GPU 2 until they agree (Q5). `one-card` stays the
+tested starting point and the fallback for a household with one GPU.
+
 | Item | one-card (GPU 0) | two-card | Source of the number |
 |---|---|---|---|
-| Glimmer GPTQ INT4 weights | 21 GB | 21 GB (GPU 0) | repo `CLAUDE.md`, folder size |
+| Glimmer GPTQ INT4 weights | 21 GB (19.6 GiB) | 21 GB (GPU 0) | repo `CLAUDE.md`, folder size |
 | DFlash drafter | off | 5.5 GB | `compose/glimmer-gptq-draft.yaml` comment |
-| Glimmer total (`--gpu-memory-utilization`) | 0.55 = 26.4 GB, KV left about 3-4 GB: **to measure** tokens of KV and whether one 65536-token request fits | 0.86 = 41.3 GB, 131072 ctx: **to measure** (0.94 is the measured working value alone) | vLLM log line "GPU KV cache size" |
+| Glimmer total (`--gpu-memory-utilization`) | 0.55 x 49140 = 27027 MiB (26.4 GiB), KV left about 3-4 GiB: **to measure** tokens of KV and whether one 65536-token request fits | 0.86 = 42260 MiB (41.3 GiB), 131072 ctx: **to measure** (0.94 is the measured working value alone) | vLLM log line "GPU KV cache size" |
 | Docling (cu13) | 4 GB budget, **to measure**; docling-serve has no hard VRAM cap setting (configuration.md read), so it is bounded by `DOCLING_SERVE_ENG_LOC_NUM_WORKERS=1` and batch sizes | same, GPU 0 | repo README table "~4 GB" |
-| Reserve | 1.6 GB | 2.7 GB | |
+| Reserve | 1633 MiB (27027 + 4096 + 16384 = 47507 of 49140) | 2.7 GB | arithmetic; all figures here marked GB are GiB where a MiB figure is given |
 | Image/video pool (llama-swap capacity) | `gpu0: 16384` MiB, one model at a time | `gpu2: 46080` MiB | arithmetic |
 | FLUX.3 Image Klein | text encoder offloaded, expect 13-15 GB, **to measure** | BF16 ~19 GiB | vLLM-Omni recipe: ~19 GiB on GB200, `vram_minimum_gb: 24` |
 | FLUX.2 klein 4B | ~8 GB with CPU offload | ~16 GB, **to measure** | recipe: 7.7 GiB with offload (Arc B70) |
 | FLUX.2 klein 9B, FLUX.2 dev, Qwen-Image-2512 | layerwise offload, **to measure**; may be `unavailable` | Qwen BF16 peaks ~59 GiB on A800: offload still needed | recipes; `cpu_offload.md` lists Flux2 and QwenImage for model and layerwise offload |
-| LTX-2.5 distilled one-stage | layerwise DiT + module text-encoder offload, ConvVAE, VAE tiling, **to measure**; likely `unavailable` | same flags, more room | recipe: unverified on Ampere; 16.3 GiB peak with fp8 + layerwise offload at 768x512x17 frames (Arc B70) |
+| LTX-2.5 distilled one-stage | layerwise DiT + module text-encoder offload, ConvVAE, VAE tiling, **to measure** (M4) | same flags, more room | recipe: Ampere not listed, so a measurement, not a known incompatibility; 16.3 GiB peak with fp8 + layerwise offload at 768x512x17 frames (Arc B70); BF16 is large but the A6000 has 48 GB (card minimum 32 GB) |
 
 Degrades as: chat, documents and one small image model always (one card); big image models and video only if their measured peak fits the
 pool, else marked "needs the second GPU"; with GPU 2 free (`HEARTH_PROFILE=two-card`) every model runs at full precision on GPU 2 while Glimmer
@@ -198,10 +223,13 @@ chat latency while an OpenCode-sized prompt runs. OpenCode's own sessions are no
 ## 8. How llama-swap starts containers (decision)
 
 llama-swap runs **in a container** (`hearth-swap`) with `/var/run/docker.sock` mounted, the Docker CLI inside, a non-root user with
-`group_add: ${DOCKER_GID}`, config `hearth/generated/llama-swap.yaml` mounted read-only. Each model: `cmd: docker run --rm --init --name hearth-m-<id>
+`group_add: ${DOCKER_GID}`, the directory `hearth/generated/` mounted read-only (a single-file mount keeps the old inode after an atomic rewrite, so `-watch-config`
+would never see a change). Each model: `cmd: docker run --rm --init --pull never -e HF_HUB_OFFLINE=1 --name hearth-m-<id>
 --network run_openwebui_oi_net --gpus device=<gpu> --ipc host --log-opt max-size=50m --log-opt max-file=3 --label hearth.model=<id>
---label com.centurylinklabs.watchtower.enable=false -v <weights>:/model:ro -v <cache>:/root/.cache/vllm vllm/vllm-omni:v0.35.0rc1 vllm serve /model --omni
---served-model-name <id> --port 8000 <args>`, `proxy: http://hearth-m-<id>:8000`, `cmdStop: docker stop -t 30 hearth-m-<id>`, `unloadTimeout: 45`
+--label com.centurylinklabs.watchtower.enable=false -v <weights>:/model:ro -v ${HEARTH_CACHE_ROOT}:/root/.cache/vllm <registry extra_mounts and env> vllm/vllm-omni@sha256:<digest> vllm serve /model --omni --gpu-memory-utilization <explicit per model>
+--served-model-name <id> --port 8000 <args>` (a W3 `docker pull` fetches the image and pins its digest; LTX adds
+`--model-class-name LTX2DistilledOneStagePipeline`, the ConvVAE `--stage-overrides '{"0":{"extras":{"ltx2_use_conv_vae":true}}}'` and a second mount
+for the conv VAE from `video/ltx-2.5-sidecars`; `HEARTH_CACHE_ROOT` is added to section 5), `proxy: http://hearth-m-<id>:8000`, `cmdStop: docker stop -t 30 hearth-m-<id>`, `unloadTimeout: 45`
 (ttl guide: Docker needs `cmdStop`). Trade-off: access to the Docker socket is root on the host. Accepted because a host process would need the
 same `docker` group (equally root), plus a bind on the bridge address; here llama-swap only runs the commands in its read-only config, its port
 is on `oi_net` and 127.0.0.1 only, every API call needs `HEARTH_API_KEY`, and Open WebUI is the only service on the LAN. `hearth.sh up` removes
@@ -225,8 +253,9 @@ Better RAG is also later: the hook is Open WebUI's `RAG_EMBEDDING_ENGINE=openai`
 
 ## 11. Measured only, not decidable on paper
 
-KV tokens for Glimmer at 0.55 and 0.86; Docling peak; each image model's cold-load time and peak with each offload mode; whether LTX-2.5 runs
-on an A6000 at all (Ampere is unverified upstream; FP8 kernels may need newer GPUs; DiffVAE needs NATTEN from the Hub, so ConvVAE is used) and
+KV tokens for Glimmer at 0.55 and 0.86; Docling peak; each image model's cold-load time and peak with each offload mode; how LTX-2.5 runs
+on an A6000 (not known to be incompatible; the risks are the NATTEN kernel with CUDA 13, so the ConvVAE override is used, the offload mode, and BF16
+size) and
 whether vLLM-Omni finds the LTX sidecars offline (`HF_HUB_OFFLINE=1`); whether FLUX.3 accepts `/v1/images/edits`; chat latency under an agent.
 
 Sources read for this contract: Open WebUI v0.14.3 source (paths cited inline); docs.openwebui.com/features/images and /features/images/video;
