@@ -25,8 +25,18 @@ if [[ "$(git -C "$repo" rev-parse HEAD)" == "$commit" ]] \
     exit 1
 fi
 
+# The id compiled into the frontend: the last commit that touched what the frontend build reads (the COPY lines of
+# the Dockerfile's `build` stage), so a backend-only change reuses the built frontend from the layer cache.
+frontend="$(git -C "$repo" log -1 --format=%H "$commit" -- .gitignore .npmrc package.json package-lock.json \
+    postcss.config.js svelte.config.js tailwind.config.js tsconfig.json vite.config.ts scripts crypto static src \
+    backend/requirements-licenses.json)"
+[[ -n "$frontend" ]] || frontend="$commit"
+
 short="${commit:0:9}"
 echo "building $tag from $ref ($short)"
+# Source maps and the gzip size report only slow a home build down; the dev server has both.
 git -C "$repo" archive --format=tar "$commit" \
-    | docker build --build-arg "BUILD_HASH=$short" --build-arg USE_CUDA=false -t "$tag" -
+    | docker build --build-arg "BUILD_HASH=$short" --build-arg "FRONTEND_BUILD_HASH=${frontend:0:9}" \
+        --build-arg BUILD_SOURCEMAP=false --build-arg BUILD_COMPRESSED_SIZE=false \
+        --build-arg USE_CUDA=false -t "$tag" -
 docker image inspect --format '{{.Id}}' "$tag"

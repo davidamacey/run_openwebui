@@ -37,6 +37,19 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
 - `artifacts/Artifacts.svelte`, `canvas/Canvases.svelte` (and the two new pages): a visible edge around the search boxes.
 - `src/lib/i18n/locales/*/translation.json`: the new strings.
 
+### Build and development speed
+
+- `Dockerfile`: the frontend and backend are built in separate stages; the frontend stage copies only what the build
+  reads, so a backend-only change reuses it (432 s to 56 s on this server); npm, pip and uv downloads are kept in cache
+  mounts; the standard library is compiled in its own layer. `FRONTEND_BUILD_HASH` is the commit id compiled into the
+  frontend; `scripts/hearth_webui_build.sh` passes the last commit that touched the frontend inputs.
+- `vite.config.ts`: `BUILD_SOURCEMAP=false` and `BUILD_COMPRESSED_SIZE=false` skip source maps and the gzip report
+  (both on unless set; our build script sets both).
+- `vite.config.ts`: the dev proxy passes the backend's own `Origin` for requests from the dev server's page, so sign-in
+  works over plain HTTP on the LAN. Other sites' requests keep their `Origin` and are refused.
+- A frontend change still takes about 6 to 7 minutes to build. For that, use `scripts/hearth.sh dev-ui`, which shows a
+  saved change at once.
+
 ## Problems found while testing, fixed in the fork
 
 | Symptom | Cause | Commit subject |
@@ -44,13 +57,14 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
 | Media and Models showed "Not found" | the tab shell's route table lacked them | fix(media): open Library > Media and Models inside the tab shell |
 | Models panel returned HTTP 500 | the feed sends `null` for fields a model has not | fix(media): ignore null fields in the model status feed |
 | Models panel returned HTTP 500 | a fractional `expected_load_s` failed an integer field | fix(media): accept fractional load times; one bad feed entry no longer breaks the model list |
+| Sign-in on the dev server said "Invalid request origin" | without HTTPS the browser sends only `Origin`, which named the dev server | fix(dev): let a page from the dev server sign in to a backend with its own address |
 | "Try it" on a chat model asked to read aloud | one fallback for every other kind | feat(media): search the Models panel, hide unavailable models by default, fix Try it for chat and file tools |
 
 ## Known gaps
 
 - The fork has no tests of its own; it is checked by the live tests in `docs/test_results/hearth/`.
 - The gallery shows only your own items, for admins too.
-- Some new strings are English only in non-English locales.
+- The fork's new strings are English only in non-English locales.
 - `tools/builtin.py` keeps two lint warnings (I001, C901) that exist at the v0.14.3 tag.
 
 ## Moving to a new Open WebUI release
