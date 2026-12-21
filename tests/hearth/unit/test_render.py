@@ -197,7 +197,7 @@ def test_image_connection_lists_only_available_models_but_video_lists_all(
 
 
 def test_profile_env_names_the_glimmer_layers(registry, env):
-    text = render_all(registry, "home", env)["profile.env"]
+    text = render_all(registry, "two-card", env)["profile.env"]
     assert "HEARTH_GLIMMER_LAYERS=glimmer-gptq+glimmer-gptq-draft" in text
     assert (
         "GLIMMER_GPTQ_GPU_UTIL=0.86" in text and "GLIMMER_GPTQ_MAX_LEN=131072" in text

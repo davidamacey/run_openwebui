@@ -212,8 +212,9 @@ models:
     placement:
       one-card:
         {pool: gpu0, gpu: 0, vram_mb: 15360, extra_args: ["--enable-layerwise-offload"]}
-      two-card: {pool: gpu2, gpu: 2, vram_mb: 40960, extra_args: []}
-      home: {pool: gpu2, gpu: 2, vram_mb: 40960, extra_args: []}
+      # Measured 2026-12-21: without offload the 22B weights (45 GiB) run out of memory on a 48 GB card; with layer-wise offload the peak is about 14 GiB.
+      two-card: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: ["--enable-layerwise-offload"]}
+      home: {pool: gpu2, gpu: 2, vram_mb: 20480, extra_args: ["--enable-layerwise-offload"]}
 
   # Speech: one entry per OpenSpeakers model (ids, licences, VRAM and languages from OpenSpeakers configs/models.yaml). OpenSpeakers does its own
   # loading; Hearth aggregates its status feed (status_url, matched by model id) and passes through its live voice list (voices_url,

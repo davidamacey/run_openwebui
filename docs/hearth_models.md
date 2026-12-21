@@ -14,7 +14,7 @@ Whether the weights are downloaded is checked when the stack starts (`availabili
 | `flux-2-klein-9b` | image | swap | FLUX Non-Commercial (home use) | GPU 0 / 15360 | GPU 2 / 24576 | GPU 2 / 24576 | to measure | no |
 | `flux-2-dev` | image | swap | FLUX Non-Commercial (home use) | GPU 0 / 15360 | GPU 2 / 30720 | GPU 2 / 30720 | to measure | no |
 | `qwen-image-2512` | image | swap | Apache-2.0 | GPU 0 / 15360 | GPU 2 / 30720 | GPU 2 / 30720 | to measure | no |
-| `ltx-2.5-distilled` | video | gateway | LTX-2.x Community Licence | GPU 0 / 15360 | GPU 2 / 40960 | GPU 2 / 40960 | to measure | no |
+| `ltx-2.5-distilled` | video | gateway | LTX-2.x Community Licence | GPU 0 / 15360 | GPU 2 / 20480 | GPU 2 / 20480 | to measure | no |
 | `kokoro` | speech | static | Apache-2.0 | no | no | GPU 1 / 512 | to measure | no |
 | `vibevoice` | speech | static | MIT | no | no | GPU 1 / 4608 | to measure | no |
 | `f5-tts` | speech | static | CC-BY-NC-4.0 | no | no | GPU 1 / 3072 | to measure | no |
