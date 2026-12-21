@@ -1,0 +1,38 @@
+#!/bin/bash
+# Add the Hearth settings that are missing from .env, generating the secrets. Nothing is printed except the names of the keys it added.
+#
+#   scripts/hearth_env_init.sh <lan-address> [admin-email]
+#
+# Keys that already exist are never changed. The admin password and the keys are random and stay only in .env (git-ignored);
+# read the admin password from there when you first sign in. Run it yourself: nobody else needs to see these values.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+addr="${1:?usage: hearth_env_init.sh <lan-address> [admin-email]}"
+email="${2:-admin@hearth.local}" # public-scan: ok (a placeholder, not a real address)
+touch .env
+chmod 600 .env
+
+have() { grep -q "^$1=" .env; }
+add() {
+    if have "$1"; then
+        return 0
+    fi
+    printf '%s=%s\n' "$1" "$2" >> .env
+    echo "added $1"
+}
+
+add WEBUI_SECRET_KEY "$(openssl rand -hex 32)"
+add WEBUI_ADMIN_EMAIL "$email"
+add WEBUI_ADMIN_PASSWORD "$(openssl rand -base64 18 | tr -d '/+=')"
+add WEBUI_ADMIN_NAME "Hearth Admin"
+add HEARTH_API_KEY "$(openssl rand -hex 24)"
+add HEARTH_BIND_ADDR "$addr"
+add HEARTH_PORT "8010"
+add HEARTH_PUBLIC_URL "http://$addr:8010"
+add HEARTH_PROFILE "one-card"
+add HEARTH_DATA "/mnt/nas/apps/hearth"
+add HEARTH_MODELS_ROOT "/mnt/nas/ai/models"
+add HEARTH_CACHE_ROOT "/mnt/nas/apps/hearth/cache"
+add DOCKER_GID "$(getent group docker | cut -d: -f3)"
