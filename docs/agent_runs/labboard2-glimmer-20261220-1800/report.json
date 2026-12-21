@@ -1,0 +1,51 @@
+{
+  "wall_seconds": 2764,
+  "prompt_tokens": 13929709,
+  "generation_tokens": 88264,
+  "requests": 181,
+  "generation_tokens_per_second": 31.9,
+  "git": {
+    "commits": 7,
+    "lines_added": 9633,
+    "lines_deleted": 61,
+    "churn_ratio": 0.006,
+    "final_lines": 10005,
+    "survival": 1.039,
+    "files_touched": 84,
+    "files_rewritten": 14,
+    "most_rewritten": [
+      [
+        "docs/PROGRESS.md",
+        5
+      ],
+      [
+        "docker-compose.yml",
+        3
+      ],
+      [
+        "backend/app/repositories/tasks.py",
+        2
+      ],
+      [
+        "backend/app/seed_homelab.py",
+        2
+      ],
+      [
+        "backend/app/services/notes.py",
+        2
+      ]
+    ],
+    "test_files": 10,
+    "first_commit_ts": 1797807992,
+    "last_commit_ts": 1797810665,
+    "commit_subjects": [
+      "docs(plan): add LabBoard build plan",
+      "feat(db): add backend skeleton, models, migration and repositories",
+      "chore: ignore egg-info build artifacts",
+      "feat(api): add full API, services, seed and 59 tests",
+      "feat(containers): add backend Dockerfile and compose backend service",
+      "feat(frontend): add SvelteKit app, nginx and tests",
+      "fix(frontend): show task priority in select; add README and decisions"
+    ]
+  }
+}

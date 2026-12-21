@@ -244,7 +244,7 @@ llama.cpp divides `-c` between its parallel slots (the np4 runs gave each reques
 | 524,288 | 27.1 GB | 13/13 |
 | 1,048,576 | 34.3 GB | 13/13 |
 
-(`docker-compose.gguf.yaml`: `LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=1048576`.) The KV cache is small because only 13 of 52
+(`compose/gguf.yaml`: `LLAMA_GLIMMER_PARALLEL=1 LLAMA_GLIMMER_CTX=1048576`.) The KV cache is small because only 13 of 52
 layers use global attention. Only loading and short prompts were tested; a prompt that fills the window was not, and prompt processing
 time at that size is unmeasured. For vLLM the GPTQ build holds 557,835 KV tokens at 65,536 context per request (8.5x concurrency).
 

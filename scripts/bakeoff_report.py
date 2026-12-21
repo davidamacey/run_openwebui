@@ -278,7 +278,7 @@ def main() -> int:
         "## Where everything is stored",
         "",
         "- Weights and model cards: `/mnt/nas/ai/models/<family>/` (index in `README.md` there).",
-        "- Compose layers: `docker-compose.<layer>.yaml` in this repo (`scripts/stack.sh <layer> up -d <service>`).",
+        "- Compose layers: `compose/<layer>.yaml` in this repo (`scripts/stack.sh <layer> up -d <service>`).",
         "- Code each model wrote: `/mnt/nvm/repos/labboard2-<tag>/` (own git history).",
         "- Raw run data: `docs/agent_runs/labboard2-<tag>-<stamp>/` (`events.jsonl` every tool call (local only, not committed), `report.json`, `opencode_stats.json`, `gates.txt`, `acceptance/`, `settings.json`, `prompt.txt`, `opencode.jsonc`).",
         "- Serving and agent configuration notes: `docs/serving_for_coding_agents.md`; model tests: `docs/glimmer_inkling_notes.md`.",

@@ -176,7 +176,6 @@ repos:
         entry: npx --yes markdownlint-cli2@0.24.2
         language: system
         types: [markdown]
-        exclude: ^docs/(agent_runs|test_results)/
 
 
   # This repo is public: keep home-network addresses, personal e-mails and credentials out (see the script for the marker that allows a line).
@@ -194,8 +193,8 @@ repos:
 default_install_hook_types: [pre-commit, pre-merge-commit, commit-msg, pre-push]
 default_stages: [pre-commit, pre-merge-commit]
 fail_fast: false
-# Captured tool output (test and agent run logs) is kept exactly as written: no whitespace or format fixers on it.
-exclude: ^docs/(test_results|agent_runs)/.*\.(log|jsonl|txt|json)$
+# Captured results and run records (logs, copies of scripts and specs) are kept exactly as written: no fixers on them.
+exclude: ^docs/(test_results|agent_runs)/
 
 # Do not add a global `exclude` that can match .git/: pre-commit applies it to .git/COMMIT_EDITMSG and would
 # drop the message file from the commit-msg hook. Ignored folders (.venv, node_modules) are not tracked, so

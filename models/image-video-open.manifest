@@ -1,0 +1,3 @@
+# Image generation models that need no login (ungated, Apache-2.0). Served by vLLM-Omni (`vllm serve <dir> --omni`). Searched 2026-12-20.
+flux2-klein-4b|black-forest-labs/FLUX.2-klein-4B|e7b7dc27f91deacad38e78976d1f2b499d76a294|image/flux-2-klein-4b|
+qwen-image-2512|Qwen/Qwen-Image-2512|25468b98e3276ca6700de15c6628e51b7de54a26|image/qwen-image-2512|

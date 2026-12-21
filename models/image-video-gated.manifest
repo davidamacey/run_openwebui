@@ -1,0 +1,7 @@
+# Gated models: log in with `hf auth login` (a token of the account that accepted each licence on its Hugging Face page), then run
+#   scripts/archive_models.sh models/image-video-gated.manifest
+# FLUX.3 Image Klein: FLUX Kommunity licence (free under US$5M revenue). LTX-2.5: LTX-2.x Community Licence (revenue threshold). Not Apache.
+# vLLM-Omni serves LTX-2.5 from the -Diffusers checkpoint; the raw repo supplies the upsampler, VAE and LoRA sidecars (only those files are fetched).
+flux-3-image-klein|black-forest-labs/flux-3-image-klein|3b767ff9b5261d71645e2ec49d87d298d955238d|image/flux-3-image-klein|
+ltx-2.5-diffusers|Lightricks/LTX-2.5-Diffusers|6c8059af7e66620e0c6bab3237cd591e2fdf61b7|video/ltx-2.5-diffusers|
+ltx-2.5-sidecars|Lightricks/LTX-2.5|69ecadd4932572caf956135d41cbcdbd697aa442|video/ltx-2.5-sidecars|latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors,vae/ltx-2.5-video-vae-bf16.safetensors,vae/ltx-2.5-video-vae-conv-bf16.safetensors,loras/ltx-2.5-22b-distilled-lora-450-bf16.safetensors,README.md

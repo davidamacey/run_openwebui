@@ -1,0 +1,1 @@
+{"time": 1797810685.8750122, "counters": {"vllm:prompt_tokens_total": 13930538.0, "vllm:generation_tokens_total": 88476.0, "vllm:request_success_total": 183.0}}

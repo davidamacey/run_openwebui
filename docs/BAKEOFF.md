@@ -118,7 +118,7 @@ scripts/make_tours.sh                                     # walkthrough GIFs of 
 python3 -I scripts/bakeoff_report.py                      # rebuild docs/bakeoff_report.md
 ```
 
-A new model needs a compose layer (`docker-compose.<layer>.yaml`), a provider in `opencode/opencode.jsonc` (context limit = server
+A new model needs a compose layer (`compose/<layer>.yaml`), a provider in `opencode/opencode.jsonc` (context limit = server
 max length, sampling from the model card, reasoning setting) and a line in the queue. Use `scripts/tool_loop_probe.py` first to check
 the server side (tool calls, growing prompt) before spending an hour on a build.
 

@@ -9,3 +9,4 @@ docs/agent_runs/**/server.container.log
 .tmp/
 __pycache__/
 *.pyc
+.vscode/

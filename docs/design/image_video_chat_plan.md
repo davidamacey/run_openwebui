@@ -110,7 +110,7 @@ Open WebUI (pinned v0.14.3) --chat/tools--> vLLM Glimmer INT4 (GPU 0, port 8018)
         |--video (ComfyUI or OpenAI-compatible connection)--> video server (own container)
 ```
 
-Layers, in the existing style: `docker-compose.image.yaml`, `docker-compose.video.yaml`, `webui-endpoints` extended with the image and video connection settings, all via `scripts/stack.sh`.
+Layers, in the existing style: `compose/image.yaml`, `compose/video.yaml`, `webui-endpoints` extended with the image and video connection settings, all via `scripts/stack.sh`.
 GPU budget on one 48 GB card: Glimmer INT4 with the drafter (21 GB + cache) and an image or video model cannot stay loaded together unless the context is cut,
 so the stack either (a) uses two cards, (b) starts the image/video server on demand and stops it afterwards, or (c) runs Glimmer at a smaller `--gpu-memory-utilization`. Decide by measuring in step 4.
 

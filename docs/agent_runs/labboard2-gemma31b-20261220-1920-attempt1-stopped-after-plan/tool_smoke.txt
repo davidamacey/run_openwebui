@@ -1,0 +1,26 @@
+== models
+gemma4-31b-qat
+== chat
+{
+  "content": "ready",
+  "reasoning": null,
+  "usage": {
+    "prompt_tokens": 20,
+    "total_tokens": 22,
+    "completion_tokens": 2,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  }
+}
+== tool call
+[
+  {
+    "id": "chatcmpl-tool-bd0fd592019c196f",
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "arguments": "{\"city\": \"Boston\"}"
+    }
+  }
+]

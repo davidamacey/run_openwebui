@@ -1,4 +1,4 @@
-# Qwen3.8-27B INT4 (RedHatAI, compressed-tensors W4A16 made with LLM Compressor, Apache-2.0) on ONE A6000 under vLLM: the 4-bit twin of the official FP8 in docker-compose.qwen.yaml.
+# Qwen3.8-27B INT4 (RedHatAI, compressed-tensors W4A16 made with LLM Compressor, Apache-2.0) on ONE A6000 under vLLM: the 4-bit twin of the official FP8 in compose/qwen.yaml.
 #   scripts/stack.sh qwen-int4 up -d vllm-qwen38-int4
 # Same parsers and coding-agent defaults as the FP8 layer. Do not use the model card's FP8 KV cache: vLLM refuses it on Ampere. GPU 0 only.
 services:

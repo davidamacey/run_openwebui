@@ -1,0 +1,65 @@
+18:00:21 starting vllm-glimmer-gptq (glimmer-gptq+glimmer-gptq-draft) for glimmer-gptq/muse-glimmer-gptq on GPU 0; repo /mnt/nvm/repos/labboard2-glimmer; limit 3h
+time="2026-12-20T18:00:21-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+time="2026-12-20T18:00:21-05:00" level=warning msg="Found orphan containers (vllm-gemma4-31b-qat) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container vllm-glimmer-gptq Creating 
+ Container vllm-glimmer-gptq Created 
+ Container vllm-glimmer-gptq Starting 
+ Container vllm-glimmer-gptq Started 
+vllm-glimmer-gptq
+18:05:18 server healthy after 291s
+18:05:21 tool-call check passed
+18:05:21 agent starting
+18:51:25 agent ended: finished (exit 0)
+{
+ "wall_seconds": 2764,
+ "prompt_tokens": 13929709,
+ "generation_tokens": 88264,
+ "requests": 181,
+ "generation_tokens_per_second": 31.9
+}
+{'commits': 7, 'lines_added': 9633, 'lines_deleted': 61, 'churn_ratio': 0.006, 'final_lines': 10005, 'survival': 1.039, 'files_touched': 84, 'files_rewritten': 14, 'test_files': 10, 'first_commit_ts': 1797807992, 'last_commit_ts': 1797810665}
+18:51:26 running the independent gates
+GATE fresh_clone pass 0 (/tmp/gate_glimmer_6BNl/repo)
+GATE compose_config pass 0
+GATE compose_up pass 85
+GATE backend_health pass 0
+GATE backend_openapi pass 0
+GATE frontend_http pass 0
+GATE frontend_serves_app pass 0
+GATE intake_in_api pass 0
+GATE acceptance info 124 (ACCEPTANCE 21/23)
+GATE backend_install pass 29
+GATE backend_ruff pass 0
+GATE backend_ruff_format pass 0
+GATE backend_mypy fail 0 (exit 2, log /tmp/gate_glimmer_6BNl/backend_mypy.log)
+GATE backend_pytest pass 126
+GATE frontend_install pass 2
+GATE frontend_check pass 7
+GATE frontend_build pass 7
+GATE_WORKDIR /tmp/gate_glimmer_6BNl
+106554 bytes written to file docs/agent_runs/labboard2-glimmer-20261220-1800/frontend_home.png
+18:58:17 results in docs/agent_runs/labboard2-glimmer-20261220-1800
+18:58:17 teardown
+ Container labboard2-glimmer-frontend-1 Stopping 
+ Container labboard2-glimmer-frontend-1 Stopped 
+ Container labboard2-glimmer-frontend-1 Removing 
+ Container labboard2-glimmer-frontend-1 Removed 
+ Container labboard2-glimmer-backend-1 Stopping 
+ Container labboard2-glimmer-backend-1 Stopped 
+ Container labboard2-glimmer-backend-1 Removing 
+ Container labboard2-glimmer-backend-1 Removed 
+ Container labboard2-glimmer-db-1 Stopping 
+ Container labboard2-glimmer-db-1 Stopped 
+ Container labboard2-glimmer-db-1 Removing 
+ Container labboard2-glimmer-db-1 Removed 
+ Network labboard2-glimmer_default Removing 
+ Network labboard2-glimmer_default Removed 
+time="2026-12-20T18:58:21-05:00" level=warning msg="Warning: No resource found to remove for project \"labboard\"."
+time="2026-12-20T18:58:22-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer-gptq Stopping 
+ Container vllm-glimmer-gptq Stopped 
+time="2026-12-20T18:58:27-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-glimmer-gptq
+ Container vllm-glimmer-gptq Removing 
+ Container vllm-glimmer-gptq Removed 
+18:58:27 GPUs 0 are free
