@@ -1,0 +1,16 @@
+You are building LabBoard from an empty repository to a complete, working stack, following AGENTS.md and SPEC.md exactly. Work in this order and do not skip a step.
+
+1. Read AGENTS.md, SPEC.md and the files in docs/standards/ that apply to the backend, database, API, frontend and Docker. Load the docker-dev skill. Write docs/PLAN.md (tables and indexes with the reason for each index, every endpoint of the API
+   contract, the pages and components with their data-testid names, the test list, compose services, and the build order below). Under 300 lines. Commit it.
+2. Slice A, database: backend project with pyproject.toml (ruff, mypy, pytest config), SQLAlchemy models, Alembic migration (upgrade, downgrade and upgrade again must work), repositories, and the db service in docker-compose.yml.
+3. Slice B, API: services and routes for the whole API contract in SPEC.md section 3 (projects, tasks with filters/sort/paging and move, comments, notes, activity, search, labels, dashboard, intake), validation that returns 422 and never 500,
+   the seed command `python -m app.seed_homelab` (idempotent), and at least 30 pytest tests against the real database. ruff, ruff format, mypy and pytest must pass.
+4. Slice C, containers: backend Dockerfile (multi-stage, non-root), compose with healthchecks, .env.example and the LABBOARD_BIND setting. `docker compose up -d --build db backend` is healthy, `/health` and `/openapi.json` answer, the seed command works inside the container.
+5. Slice D, frontend: SvelteKit app with generated API types, app.css design tokens and light/dark themes, the dashboard, board (drag and drop plus the move menu, filters, list view), task detail and notes pages, all with the data-testid names from SPEC.md, and the nginx container exactly as SPEC.md section 5 says.
+6. Slice E, intake form and polish: the intake page with inline validation, empty/loading/error states, responsive layout, Vitest tests for the pure helpers, and `npm run check` and `npm run build` passing.
+7. Verify the UI: start the whole stack with `docker compose up -d --build`, run the seed command, take screenshots of /, a board page, a task page and /intake with tools/screenshot.sh, open each PNG with the read tool and describe what you see, and confirm the data-testid elements with tools/dump_dom.sh.
+   Fix what is wrong (unstyled pages, missing elements, broken pages) and repeat until the pages look like a finished, colourful, usable tool in both themes.
+8. Write README.md (one-command start, reaching it from another machine on the LAN, seeding, tests and linters, and an honest "verified / not verified" section) and docs/PROGRESS.md with the real output of every gate. Commit.
+
+After each slice run its gates, paste the real output into docs/PROGRESS.md, and commit with a conventional message. Do not start a slice while an earlier gate is red. If you fail the same step three times, write down what you tried and stop; never weaken a test or skip a gate.
+Never claim something works unless you ran it in this session.

@@ -2,6 +2,15 @@
 
 Run AI models **100% locally** on your home server — no API keys, no cloud costs, no data leaving your network. This Docker Compose setup gives you a production-ready AI stack with a beautiful web interface.
 
+## Model testing and the coding-agent bake-off
+
+This repo also holds the tests and comparisons of the newest local models on one RTX A6000 (Glimmer, Gemma 4, Qwen3.8 and Qwen4, INT4 and FP8):
+
+- [`docs/MODEL_GUIDE.md`](docs/MODEL_GUIDE.md): which model for coding agents, image labeling and video, with the measured numbers and settings
+- [`docs/BAKEOFF.md`](docs/BAKEOFF.md): the experiment (each model builds the same web app through OpenCode, unattended), how it runs and what is measured
+- [`docs/bakeoff_report.md`](docs/bakeoff_report.md): the comparison (time, tokens, effort, gates, walkthrough GIFs and screenshots)
+- [`docs/serving_for_coding_agents.md`](docs/serving_for_coding_agents.md), [`docs/glimmer_inkling_notes.md`](docs/glimmer_inkling_notes.md), [`docs/local_coding_agent.md`](docs/local_coding_agent.md): serving flags, test results, agent setup
+
 ## What You Get
 
 - **Gemma4 E4B** — Google's Gemma 4 4B multimodal model: text + vision (images) + audio, 128K context, served via vLLM

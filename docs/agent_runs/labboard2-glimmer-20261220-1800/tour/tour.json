@@ -1,0 +1,43 @@
+{
+  "label": "glimmer (effort high)",
+  "steps_ok": 9,
+  "steps_total": 9,
+  "steps": [
+    {
+      "step": "dashboard",
+      "ok": true
+    },
+    {
+      "step": "board",
+      "ok": true
+    },
+    {
+      "step": "task-detail",
+      "ok": true
+    },
+    {
+      "step": "notes",
+      "ok": true
+    },
+    {
+      "step": "intake-validation",
+      "ok": true
+    },
+    {
+      "step": "intake-success",
+      "ok": true
+    },
+    {
+      "step": "board-dark",
+      "ok": true
+    },
+    {
+      "step": "dashboard-dark",
+      "ok": true
+    },
+    {
+      "step": "board-phone",
+      "ok": true
+    }
+  ]
+}
