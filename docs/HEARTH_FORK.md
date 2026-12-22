@@ -25,6 +25,27 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
   `routers/media.py`, route `library/models/`).
 - Search box; models that cannot run now are hidden behind a "Show N unavailable" link; the tab shows the count.
 
+### Connections and Tools (Library > Models, Library > Tools)
+
+- `GET /api/v1/media/connections` (`routers/media.py`, helper `get_connections_feed` in `utils/images/model_feed.py`) reads the
+  model controller's `GET <connection url>/hearth/connections` with the connection's own key and returns it as sent. When the
+  controller cannot be reached or has no such route it answers `{"connections": [], "checked_at": null, "unavailable": true}`,
+  never an error. For admins it adds `credentials`: for `hearth_photos` and `hearth_transcripts`, whether the admin sign-in
+  valves are set (true or false; the values are never sent).
+- A strip of connection chips (coloured dot, name; click for detail, latency and the tools that use it) at the top of the
+  Models panel, refreshed when the panel opens and every 30 s (`media/ConnectionsStrip.svelte`, `media/connections.ts`).
+- A **Tools** tab (`media/Tools.svelte`, route `library/tools/`): the tools the signed-in person may use (the standard tools
+  list, so access control is Open WebUI's own), each with a status chip from the connections that list the tool in `used_by`
+  (worst state wins; "No outside service" when none). Admins also see whether the two sign-in tools have credentials set.
+
+### Gallery card details
+
+- Each Library > Media card shows one muted line with the model (friendly name from the models feed, else the id) and how
+  long it took; the detail view has the same as "Model" and "Took" (`media/mediaInfo.ts`).
+- The time is stored as `meta.data.generation_seconds` by `run_with_status` (`utils/images/status.py`) on every file a
+  generation makes, and served as `generation_seconds` in the media list. `seconds` stays the length of a clip. Items made
+  before this change show no time.
+
 ### Loading status while generating
 
 - A status line in the chat while an image or video model loads and generates (`utils/images/status.py`, used by
@@ -36,6 +57,7 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
 
 - `chat/Tabs/Page.svelte`: the in-app tab shell has its own route table; Media and Models are added to it.
 - `library/Library.svelte`, `LibraryRedirect.svelte`, `lib/types/index.ts`: the two new tabs and their counts.
+- `library/Library.svelte`, `lib/types/index.ts`, `chat/Tabs/Page.svelte`: the Tools tab, its count and its route.
 - `artifacts/Artifacts.svelte`, `canvas/Canvases.svelte` (and the two new pages): a visible edge around the search boxes.
 - `src/lib/i18n/locales/*/translation.json`: the new strings.
 
