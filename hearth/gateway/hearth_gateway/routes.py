@@ -128,6 +128,11 @@ async def hearth_status(request: Request) -> JSONResponse:
     return JSONResponse(await request.app.state.status.feed())
 
 
+@router.get("/v1/hearth/connections")
+async def hearth_connections(request: Request) -> JSONResponse:
+    return JSONResponse(await request.app.state.connections.report())
+
+
 @router.get("/v1/hearth/models/{model_id}/voices")
 async def model_voices(request: Request, model_id: str) -> JSONResponse:
     """The service's live voice list (built-in and cloned), passed through unchanged."""

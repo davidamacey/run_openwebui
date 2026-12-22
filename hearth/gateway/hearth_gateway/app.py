@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from .connections import ConnectionService
 from .jobs import JobService
 from .registry import load_registry, load_schema
 from .routes import public, router
@@ -46,7 +47,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             jobs.busy_models,
             cfg.status_cache_s,
         )
+        connections = ConnectionService(
+            registry,
+            upstream,
+            cfg.connection_timeout_s,
+            cfg.connection_slow_s,
+            cfg.connections_cache_s,
+        )
         await jobs.start()
+        app.state.connections = connections
         app.state.registry, app.state.upstream, app.state.jobs, app.state.status = (
             registry,
             upstream,

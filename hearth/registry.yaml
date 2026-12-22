@@ -83,7 +83,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 600
+    ttl_s: 1800
     evict_cost: 10
     expected_load_s: null
     placement:
@@ -109,7 +109,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 600
+    ttl_s: 1800
     evict_cost: 5
     expected_load_s: null
     placement:
@@ -133,7 +133,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 600
+    ttl_s: 1800
     evict_cost: 10
     expected_load_s: null
     placement:
@@ -156,7 +156,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 600
+    ttl_s: 1800
     evict_cost: 20
     expected_load_s: null
     placement:
@@ -179,7 +179,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1328x1328}
-    ttl_s: 600
+    ttl_s: 1800
     evict_cost: 15
     expected_load_s: null
     placement:
@@ -210,7 +210,7 @@ models:
     env: {}
     measured: false
     video: {fps: 24, frame_rule: 8k+1, size_multiple: 32, default_size: 960x544, default_seconds: 5, max_seconds: 10}
-    ttl_s: 900
+    ttl_s: 1800
     evict_cost: 30
     expected_load_s: null
     placement:
@@ -376,3 +376,16 @@ models:
       one-card: {gpu: null, vram_mb: 0}
       two-card: {gpu: null, vram_mb: 0}
       home: {gpu: null, vram_mb: 0}
+
+# What the Hearth tools depend on, probed by GET /v1/hearth/connections (health_url is the container-network address; it is never
+# shown). `used_by` names the chat tools in hearth/webui/tools/. expect_auth: a 401 or 403 still means the service is there.
+connections:
+  - {id: glimmer, name: Glimmer chat model, kind: service, health_url: "http://vllm-glimmer-gptq:8000/health", used_by: []}
+  - {id: docling, name: Document reader (Docling), kind: service, health_url: "http://docling:5001/health", used_by: []}
+  - {id: tika, name: Document fallback (Tika), kind: service, health_url: "http://tika:9998/tika", used_by: []}
+  - {id: model-controller, name: Model controller (llama-swap), kind: service, health_url: "http://hearth-swap:8080/health", expect_auth: true, used_by: [hearth_switchboard]}
+  - {id: hearth-gateway, name: Hearth gateway, kind: service, health_url: "http://hearth-gateway:8000/health", used_by: [hearth_switchboard, hearth_conversation]}
+  - {id: openspeakers, name: OpenSpeakers (voices), kind: service, health_url: "http://open_speakers-backend:8080/health", used_by: [hearth_switchboard, hearth_conversation]}
+  - {id: openaudio, name: OpenAudio (recordings), kind: service, health_url: "http://openaudio-api:8080/health", used_by: [hearth_recordings]}
+  - {id: opentranscribe, name: OpenTranscribe, kind: app, health_url: "http://opentranscribe-api:8080/health/live", used_by: [hearth_transcripts]}
+  - {id: openprocessor, name: OpenProcessor (photos), kind: app, health_url: "http://openprocessor-api:4603/live", used_by: [hearth_photos]}

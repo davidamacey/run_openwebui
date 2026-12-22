@@ -21,6 +21,9 @@ class Settings:
     service_token: str = ""
     probe_timeout_s: float = 2.0
     status_cache_s: float = 2.0
+    connection_timeout_s: float = 3.0
+    connection_slow_s: float = 2.0
+    connections_cache_s: float = 15.0
     video_connect_timeout_s: float = 10.0
     video_read_timeout_s: float = 1800.0
     queue_bound: int = 4

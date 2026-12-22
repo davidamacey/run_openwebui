@@ -96,6 +96,22 @@ One-card queueing: llama-swap queues a request when serving it would stop a busy
 - `GET /v1/hearth/models/<id>/voices` passes the service's live voice list through unchanged (`voices_url`, OpenSpeakers `GET /v1/audio/voices`: built-in and cloned voices).
 - `POST /v1/hearth/models/<id>/load` answers 202 and warms the model through llama-swap; `.../unload` answers 409 while a video job runs on it, and 409 for models Hearth does not start (`static`).
 
+- Image and video models keep `ttl_s: 1800`: after 30 minutes without a request llama-swap unloads them and the card is free again. While loaded they stay warm for the next picture or clip; GPU leases still yield to another app's reservation.
+
+### Connection health
+
+`GET /v1/hearth/connections` (same bearer key as the status feed) lists the services and apps the chat tools depend on, from the `connections:` section of `hearth/registry.yaml` (`id`, `name`, `kind` service or app, `health_url`, optional `expect_auth`, `used_by` tool ids):
+
+```json
+{"checked_at": "2026-12-21T10:00:00Z",
+ "connections": [{"id": "openaudio", "name": "OpenAudio (recordings)", "kind": "service", "state": "up",
+                  "detail": null, "latency_ms": 12, "used_by": ["hearth_recordings"]}]}
+```
+
+- `state`: `up` (2xx within the limit), `degraded` (answered with 5xx, an unexpected status, 401 or 403 without `expect_auth`, or took over 2 s), `not_running` (connection refused or name not found: the app is simply not started), `down` (no answer within 3 s or another failure). With `expect_auth: true` a 401 or 403 counts as `up`. `detail` is one plain sentence; no URL, host, key or response body is ever returned.
+- All probes run at the same time with a 3 s limit each, and the result is cached for 15 s (`connections_cache_s`), so refreshing the page cannot hammer the services. A failing probe never fails the request.
+- Probe routes: Glimmer, Docling, OpenSpeakers, OpenAudio and the gateway `/health`; Tika `/tika`; llama-swap `/health` (`expect_auth`); OpenTranscribe `/health/live`; OpenProcessor `/live` (public, no sign-in).
+
 `hearth/generated/webui-connections.json` has `images`, `videos` (bodies for Open WebUI's `/images/config/update` and `/videos/config/update`), and `speech` and `transcription` (`engine`, `url`, `key`, `model_ids`, `default_model`; null when no model of that kind can run in the profile) for the configure script.
 
 ## Adding a model

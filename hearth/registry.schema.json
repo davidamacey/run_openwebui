@@ -86,6 +86,11 @@
         }
       }
     },
+    "connections": {
+      "description": "Services and apps the Hearth tools depend on; GET /v1/hearth/connections probes each health_url.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/connection"}
+    },
     "models": {
       "type": "object",
       "minProperties": 1,
@@ -95,6 +100,19 @@
   },
   "$defs": {
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "health_url", "used_by"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["service", "app"]},
+        "health_url": {"type": "string", "minLength": 1},
+        "expect_auth": {"type": "boolean"},
+        "used_by": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^hearth_[a-z]+$"}}
+      }
+    },
     "capability": {
       "description": "Controlled vocabulary shown as pills and quoted by the chat model; extend it here, never per model.",
       "enum": [
