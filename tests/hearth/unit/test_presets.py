@@ -67,8 +67,10 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
         "hearth_conversation",
         "hearth_recordings",
         "hearth_photos",
+        "hearth_transcripts",
     ]
     assert "photo tools" in system and "answer only from them" in system
+    assert "transcript tools" in system and "share links" in system
     assert preset["params"]["function_calling"] == "native"
     assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert len(preset["meta"]["suggestion_prompts"]) == 4
@@ -88,10 +90,11 @@ def test_adult_presets_are_readable_by_family_only(name):
     assert readers(ROOT / f"hearth/webui/models/{name}.json") == ["Family"]
 
 
-def test_kids_and_code_presets_get_no_photo_tool():
+def test_kids_and_code_presets_get_no_photo_or_transcript_tool():
     for path in (KIDS, ROOT / "hearth/webui/models/hearth-code.json"):
         text = path.read_text()
         assert "hearth_photos" not in text and "find_photos" not in text
+        assert "hearth_transcripts" not in text and "find_transcripts" not in text
 
 
 def test_hearth_kids_is_readable_by_family_and_kids():
