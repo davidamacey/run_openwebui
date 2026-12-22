@@ -45,8 +45,8 @@ def test_default_features_are_enabled_capabilities(path):
 
 
 @pytest.mark.parametrize("path", PRESETS, ids=lambda p: p.stem)
-def test_system_prompt_under_250_words(path):
-    assert len(load(path)["params"]["system"].split()) < 250
+def test_system_prompt_under_270_words(path):
+    assert len(load(path)["params"]["system"].split()) < 270
 
 
 def test_hearth_prompt_names_both_generation_tools_and_limits():
@@ -66,7 +66,9 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
         "hearth_switchboard",
         "hearth_conversation",
         "hearth_recordings",
+        "hearth_photos",
     ]
+    assert "photo tools" in system and "answer only from them" in system
     assert preset["params"]["function_calling"] == "native"
     assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert len(preset["meta"]["suggestion_prompts"]) == 4
@@ -84,6 +86,12 @@ def readers(path):
 @pytest.mark.parametrize("name", ["hearth", "hearth-code"])
 def test_adult_presets_are_readable_by_family_only(name):
     assert readers(ROOT / f"hearth/webui/models/{name}.json") == ["Family"]
+
+
+def test_kids_and_code_presets_get_no_photo_tool():
+    for path in (KIDS, ROOT / "hearth/webui/models/hearth-code.json"):
+        text = path.read_text()
+        assert "hearth_photos" not in text and "find_photos" not in text
 
 
 def test_hearth_kids_is_readable_by_family_and_kids():
@@ -133,13 +141,13 @@ def test_hearth_prompt_says_when_to_use_the_recording_tools():
     system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
     for tool in ("clean_audio", "separate_sound", "who_spoke_when", "transcribe_audio"):
         assert tool in system
-    assert len(system.split()) < 250
+    assert len(system.split()) < 270
 
 
 def test_hearth_prompt_says_when_to_make_a_conversation():
     system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
     assert "generate_conversation" in system
-    assert len(system.split()) < 250
+    assert len(system.split()) < 270
 
 
 def builtin_categories():

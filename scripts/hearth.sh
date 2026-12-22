@@ -11,6 +11,7 @@
 #   scripts/hearth.sh logs <service> [args]     # docker compose logs -f
 #   scripts/hearth.sh dev-ui [port]             # web UI from the fork's source with live reload, against the running Hearth
 #   scripts/hearth.sh build-sandbox build|up|down|status   # the coding agent's sandbox (docs/HEARTH_BUILD.md)
+#   scripts/hearth.sh photos up|down            # with HEARTH_PHOTOS=1: OpenProcessor's api on Hearth's network (docs/HEARTH.md)
 #
 # The profile is HEARTH_PROFILE (default one-card; two-card and home are in the registry). .env is read by a
 # small parser, never sourced: values with `$` or spaces stay intact and nothing is evaluated.
@@ -262,6 +263,26 @@ cmd_build_sandbox() {
     esac
 }
 
+# The photo app's API joins Hearth's network under the alias the hearth_photos tool uses. Off unless HEARTH_PHOTOS=1;
+# HEARTH_PHOTOS_DIR is the OpenProcessor checkout. Only its api container is recreated (--no-deps).
+cmd_photos() {
+    local action="${1:-}" dir
+    load_env .env
+    [[ "${HEARTH_PHOTOS:-}" == "1" ]] || die "photos are off; set HEARTH_PHOTOS=1 (and HEARTH_PHOTOS_DIR) in .env"
+    dir="${HEARTH_PHOTOS_DIR:-}"
+    [[ -f "$dir/docker-compose.yml" ]] || die "HEARTH_PHOTOS_DIR must be the OpenProcessor checkout (docker-compose.yml not found)"
+    [[ -f compose/hearth-photos.yaml ]] || die "compose/hearth-photos.yaml is missing"
+    local files=(--project-directory "$dir" -f "$dir/docker-compose.yml" -f "$PWD/compose/hearth-photos.yaml")
+    case "$action" in
+        up)
+            docker network inspect run_openwebui_oi_net > /dev/null 2>&1 || die "Hearth's network does not exist yet; run: scripts/hearth.sh up"
+            docker compose "${files[@]}" up -d --no-deps api
+            ;;
+        down) docker compose "${files[@]}" stop api ;;
+        *) die "usage: hearth.sh photos up|down" ;;
+    esac
+}
+
 cmd="${1:-}"
 if (($# > 0)); then shift; fi
 case "$cmd" in
@@ -276,12 +297,13 @@ case "$cmd" in
     models) cmd_models ;;
     configure) cmd_configure "$@" ;;
     build-sandbox) cmd_build_sandbox "$@" ;;
+    photos) cmd_photos "$@" ;;
     logs)
         load_env .env
         compose logs -f "${1:?service name}" "${@:2}"
         ;;
     *)
-        sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2
+        sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2
         exit 2
         ;;
 esac

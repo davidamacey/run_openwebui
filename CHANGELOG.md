@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `scripts/hearth_fork_check.sh` (does our Open WebUI branch rebase onto a newer tag) and `scripts/hearth_family_test.py` (phone-sized browser test of the two family prompts and the gallery).
 - Documentation: `docs/HEARTH.md`.
 - Chat tool `generate_conversation` (`hearth_conversation`): a back-and-forth between up to four preset or saved voices becomes one audio file in the chat and Library > Media. `generate_speech` speaks a saved voice by name with a model that can copy voices.
+- Chat tool `hearth_photos` (adults only): search and ask about the OpenProcessor photo library and its curation projects, read-only, with an optional `compose/hearth-photos.yaml` network overlay (`scripts/hearth.sh photos up`, `HEARTH_PHOTOS=1`); see `docs/HEARTH.md`.
 - Chat tool `hearth_recordings`: clean an attached recording, pull one sound out of it, say who spoke when and transcribe it (OpenAudio).
 - Model layers for Muse Glimmer 1.5 (BF16 two-card, community FP8, community GPTQ INT4 with Meta's drafter, INT4 GGUF on llama.cpp), Inkling 2 Mini, Gemma 4 (31B and 12B QAT INT4), Qwen3.8-27B (FP8 and INT4) and Qwen4-35B-A3B (community INT4 on the official `qwen4` vLLM image), started with `scripts/stack.sh`.
 - Model archive: pinned, checksum-verified downloads from manifests (`scripts/archive_models.sh`, `models/*.manifest`), vetting scripts for third-party quantizations, and a model test matrix with saved results.

@@ -514,6 +514,7 @@ def test_configure_grants_models_and_tools_to_the_groups(configured):
     }
     assert set(fake.tools) == {
         "hearth_conversation",
+        "hearth_photos",
         "hearth_recordings",
         "hearth_switchboard",
     }
