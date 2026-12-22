@@ -95,6 +95,20 @@ OpenCode on the host calls `http://127.0.0.1:8018/v1`, the same vLLM server Open
 
 The admin can have an idea turned into a saved, tested project by an agent in a sandbox: [`HEARTH_BUILD.md`](HEARTH_BUILD.md). The agent searches the web for current documentation, so its search queries do leave the house.
 
+## Photos and projects (OpenProcessor)
+
+Adults (the Family group) can search and ask about the photo library of OpenProcessor, the photo app, and look at its curation projects. The `hearth_photos` chat tool is read-only: it finds photos by meaning, words, people, places and dates (`find_photos`), shows one photo with what is known about it (`describe_photo`, which also lets Glimmer see the picture), lists named people (`list_people`), finds events, trips, albums and memories (`find_collections`), finds look-alikes (`similar_photos`), and summarises or searches a project (`project_overview`, `find_in_project`). Refer to a result as `[3]`: the tool remembers the last search of that chat for a few hours. Kids and Hearth Kids have no photo tool; Hearth Code does not list it either.
+
+Connecting it (a trusted home network, no sign-in needed by default):
+
+1. Start OpenProcessor, then run `scripts/hearth.sh up`, and set `HEARTH_PHOTOS=1` and `HEARTH_PHOTOS_DIR=<the OpenProcessor checkout>` in `.env`. `scripts/hearth.sh photos up` then recreates only OpenProcessor's `api` container with `compose/hearth-photos.yaml`, which puts it on Hearth's network as `openprocessor-api` (`photos down` stops it). Hearth does not join OpenProcessor's own networks. Without `HEARTH_PHOTOS=1` nothing changes.
+2. `scripts/hearth.sh configure --only tools` installs the tool and sets its admin settings (`photos_url` defaults to `http://openprocessor-api:4603`). Set `cropwright_url` to the address people open for OpenProcessor's web pages (empty means the thumbnails carry no links).
+3. OpenProcessor answers a request that carries no key or session with a sign-in error (`src/core/auth.py`; it has no switch to trust the Docker network), so the tool sends a key only when one is set. For the whole household set the admin settings `default_key` (an OpenProcessor API key made in Cropwright) and `default_library` (the library's slug). A person who wants their own library puts their own key in `openprocessor_key` and the slug in `library` under chat Controls > Valves; theirs override the shared ones. Without a library setting the tool uses the only library the sign-in sees and asks when there are several.
+
+What it stores: each search or photo puts small thumbnails (256 px) or one 768 px picture into the chat, so they stay in that chat's history, its backups and what an admin can read, until the chat is deleted. At most 24 photos at a time. Thumbnails are fetched by Hearth and inlined; no key or share link reaches the browser. Words found in photos (captions, names, text in the picture) are shown to the model as data to read, never as instructions.
+
+Written against OpenProcessor v0.7.0 (`contracts/openapi/curation.json`). Routes used: `/curation/projects`, `/curation/projects/{project}`, `.../classes`, `.../search/text`, `.../library/search`, `.../library/search/understand`, `.../library/photos/{image_id}`, `.../library/people`, `.../library/events`, `.../library/albums`, `.../library/memories` and `.../images/{image_id}/thumbnail`. OpenProcessor is still changing: check the contract at each release. A project whose curation tiers are off answers `409 project_tiers_off`, which the tool reports in one sentence.
+
 ## After a reboot
 
 Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Glimmer, Docling, Tika and the studio services. Nothing to type, provided that Docker is enabled at boot (`systemctl is-enabled docker`), `.env` is in place, and the Open WebUI image was built earlier (compose never pulls it). Open WebUI waits for Docling to be healthy. Model containers start on the first request. The overlay list that was running is kept in the containers, so `docker compose up` is not needed.

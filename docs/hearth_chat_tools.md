@@ -3,7 +3,7 @@
 Open WebUI v0.14.3 already ships `generate_image` and `generate_video` as built-in tools (`backend/open_webui/tools/builtin.py`). They are offered
 when the model has the capability, the built-in category is on, the feature is on in the chat and the user has the permission
 (`utils/tools.py`). So Hearth writes no generation tool of its own. It turns those on by default in a model preset, adds three small workspace
-tools (status, on/off and speech; conversations; recordings), and writes the system prompts. Sources read: Open WebUI docs `reference/plugins/tools.mdx`,
+tools (status, on/off and speech; conversations; recordings; photos), and writes the system prompts. Sources read: Open WebUI docs `reference/plugins/tools.mdx`,
 `events-and-ui.mdx` and `reference/api/tools-and-runs.md`, and the v0.14.3 source.
 
 ## The switchboard tool (`hearth/webui/tools/hearth_switchboard.py`, id `hearth_switchboard`)
@@ -107,6 +107,15 @@ The tools are granted to the Family group only. Open WebUI's model and tool upda
 sets access through `model/access/update` and `tools/id/{id}/access/update`.
 
 OpenCode on the host talks to the same Glimmer server directly (contract section 7), not through these presets.
+
+## The photos tool (`hearth/webui/tools/hearth_photos.py`, id `hearth_photos`)
+
+Read-only, Family only (never on Hearth Kids). `find_photos(query, limit)`, `similar_photos(photo)`, `describe_photo(photo)`, `list_people(name)`,
+`find_collections(query, kind, limit)`, `project_overview(project)` and `find_in_project(project, text, limit)`; `photo` is an image id or `[n]` of the
+last search in the same chat (kept in memory per user and chat: 256 chats, 4 hours). Search first asks OpenProcessor to read the sentence
+(`library/search/understand`), then searches with the words and filters it returns. Admin settings: `photos_url`, `cropwright_url`, `default_key`,
+`default_library`, `timeout_s`, `max_results` (24 at most), `thumb_px`; per person: `openprocessor_key`, `library`. Details and the routes used are in
+`docs/HEARTH.md`, "Photos and projects (OpenProcessor)". Tests: `tests/hearth/unit/test_photos_tool.py` (fake OpenProcessor) and `test_photos_overlay.py`.
 
 ## Changing them
 
