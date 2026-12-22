@@ -29,6 +29,7 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
 
 - A status line in the chat while an image or video model loads and generates (`utils/images/status.py`, used by
   `tools/builtin.py`; small change in `routers/videos.py`).
+  It says whether the model is loading first, that a first picture can take several minutes, and the elapsed minutes and seconds.
 
 ### Small changes to existing screens
 
