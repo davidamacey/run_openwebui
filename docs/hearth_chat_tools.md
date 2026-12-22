@@ -3,7 +3,7 @@
 Open WebUI v0.14.3 already ships `generate_image` and `generate_video` as built-in tools (`backend/open_webui/tools/builtin.py`). They are offered
 when the model has the capability, the built-in category is on, the feature is on in the chat and the user has the permission
 (`utils/tools.py`). So Hearth writes no generation tool of its own. It turns those on by default in a model preset, adds three small workspace
-tools (status, on/off and speech; conversations; recordings; photos), and writes the system prompts. Sources read: Open WebUI docs `reference/plugins/tools.mdx`,
+tools (status, on/off and speech; conversations; recordings; photos; transcripts), and writes the system prompts. Sources read: Open WebUI docs `reference/plugins/tools.mdx`,
 `events-and-ui.mdx` and `reference/api/tools-and-runs.md`, and the v0.14.3 source.
 
 ## The switchboard tool (`hearth/webui/tools/hearth_switchboard.py`, id `hearth_switchboard`)
@@ -116,6 +116,17 @@ last search in the same chat (kept in memory per user and chat: 256 chats, 4 hou
 (`library/search/understand`), then searches with the words and filters it returns. Admin settings: `photos_url`, `cropwright_url`, `default_key`,
 `default_library`, `timeout_s`, `max_results` (24 at most), `thumb_px`; per person: `openprocessor_key`, `library`. Details and the routes used are in
 `docs/HEARTH.md`, "Photos and projects (OpenProcessor)". Tests: `tests/hearth/unit/test_photos_tool.py` (fake OpenProcessor) and `test_photos_overlay.py`.
+
+## The transcripts tool (`hearth/webui/tools/hearth_transcripts.py`, id `hearth_transcripts`)
+
+Read-only, Family only (never on Hearth Kids). `find_transcripts(query, speaker, date_from, date_to, limit)`, `read_transcript(recording, page)`, `read_summary(recording)`
+and `list_speakers(name)`; `recording` is a file id or `[n]` of the last search in the same chat (kept in memory per user and chat: 256 chats, 4 hours). A
+transcript page is 60 lines; the page cursors seen are kept, so reading in order is one request a page and a jump forward walks at most 8 pages. Every result
+and page carries a deep link into OpenTranscribe (`?t=<seconds>` at the moment said, `?view=summary`). It signs in with an ordinary OpenTranscribe account
+(`default_username`/`default_password`, per person `opentranscribe_username`/`opentranscribe_password`), keeps the bearer token in memory and refreshes it;
+OpenTranscribe's service tokens cannot reach search. Other admin settings: `transcribe_url`, `web_url`, `timeout_s`, `max_results` (10 at most). Details, the
+owner's steps and the routes used are in `docs/HEARTH.md`, "Transcripts (OpenTranscribe)". Tests: `tests/hearth/unit/test_transcripts_tool.py` (fake
+OpenTranscribe) and `test_transcripts_overlay.py`.
 
 ## Changing them
 

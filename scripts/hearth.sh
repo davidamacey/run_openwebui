@@ -11,6 +11,7 @@
 #   scripts/hearth.sh logs <service> [args]     # docker compose logs -f
 #   scripts/hearth.sh dev-ui [port]             # web UI from the fork's source with live reload, against the running Hearth
 #   scripts/hearth.sh build-sandbox build|up|down|status   # the coding agent's sandbox (docs/HEARTH_BUILD.md)
+#   scripts/hearth.sh transcripts up|down       # with HEARTH_TRANSCRIPTS=1: OpenTranscribe's backend on Hearth's network (docs/HEARTH.md)
 #   scripts/hearth.sh photos up|down            # with HEARTH_PHOTOS=1: OpenProcessor's api on Hearth's network (docs/HEARTH.md)
 #
 # The profile is HEARTH_PROFILE (default one-card; two-card and home are in the registry). .env is read by a
@@ -283,6 +284,25 @@ cmd_photos() {
     esac
 }
 
+# OpenTranscribe's backend joins Hearth's network under the alias the hearth_transcripts tool uses. Off unless
+# HEARTH_TRANSCRIPTS=1. The container is attached, not recreated, so OpenTranscribe keeps whatever compose files it was
+# started with; run `up` again after OpenTranscribe recreates its backend.
+cmd_transcripts() {
+    local action="${1:-}" container
+    load_env .env
+    [[ "${HEARTH_TRANSCRIPTS:-}" == "1" ]] || die "transcripts are off; set HEARTH_TRANSCRIPTS=1 in .env"
+    container="${HEARTH_TRANSCRIPTS_CONTAINER:-opentranscribe-backend}"
+    [[ "$container" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || die "HEARTH_TRANSCRIPTS_CONTAINER is not a container name"
+    case "$action" in
+        up)
+            docker network inspect run_openwebui_oi_net > /dev/null 2>&1 || die "Hearth's network does not exist yet; run: scripts/hearth.sh up"
+            docker network connect --alias opentranscribe-api run_openwebui_oi_net "$container"
+            ;;
+        down) docker network disconnect run_openwebui_oi_net "$container" ;;
+        *) die "usage: hearth.sh transcripts up|down" ;;
+    esac
+}
+
 cmd="${1:-}"
 if (($# > 0)); then shift; fi
 case "$cmd" in
@@ -298,6 +318,7 @@ case "$cmd" in
     configure) cmd_configure "$@" ;;
     build-sandbox) cmd_build_sandbox "$@" ;;
     photos) cmd_photos "$@" ;;
+    transcripts) cmd_transcripts "$@" ;;
     logs)
         load_env .env
         compose logs -f "${1:?service name}" "${@:2}"
