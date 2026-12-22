@@ -58,6 +58,11 @@ class Upstream:
             return False
         return resp.status_code < 400
 
+    async def status_of(self, url: str, timeout_s: float) -> int:
+        """HTTP status of a GET (redirects not followed); transport errors propagate to the caller."""
+        resp = await self._client.get(url, timeout=httpx.Timeout(timeout_s))
+        return resp.status_code
+
     async def fetch_feed(self, url: str) -> list[dict[str, Any]]:
         resp = await self._client.get(url, headers=self._service, timeout=self._probe)
         resp.raise_for_status()

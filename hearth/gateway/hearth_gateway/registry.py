@@ -57,6 +57,14 @@ def _check_lease_gpus(data: dict[str, Any]) -> None:
                 )
 
 
+def _check_connections(data: dict[str, Any]) -> None:
+    seen: set[str] = set()
+    for conn in data.get("connections", []):
+        if conn["id"] in seen:
+            raise RegistryError(f"connections: duplicate id {conn['id']!r}")
+        seen.add(conn["id"])
+
+
 def _check_references(data: dict[str, Any]) -> None:
     models = data["models"]
     for kind, model_id in data["defaults"].items():
@@ -68,6 +76,7 @@ def _check_references(data: dict[str, Any]) -> None:
                 f"defaults.{kind}: {model_id!r} is a {models[model_id]['kind']} model"
             )
     _check_lease_gpus(data)
+    _check_connections(data)
     for model_id, model in models.items():
         for profile, place in model["placement"].items():
             if profile not in data["profiles"]:
