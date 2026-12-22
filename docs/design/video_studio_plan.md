@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | 2026-12-22: proof of concept done: Scarlet runs as a web app in Docker on this server (section 0). It stays running, and no more features are planned for now. The rest is the original plan |
-| Input | `OpenProcessor_080_AI_Memory_Studio.md` in the repo root, not in git (agent-written, 2026-12-20), checked here against the real code |
+| Input | `OpenProcessor_080_AI_Memory_Studio.md`, now in the private `open-suite` repo under `docs/plans/` (agent-written, 2026-12-20), checked here against the real code |
 | Checked | Scarlet `cc6fb1489b` (release v0.1.1538), OpenChatCut `bc6aaaf4f9` (release v0.2.18), OpenProcessor v0.7.0 and `int/v080` `22d108f558`, this server |
 | Owner decisions so far | Claude (subscription or API) may be used for the edits; a local model is not required |
 
