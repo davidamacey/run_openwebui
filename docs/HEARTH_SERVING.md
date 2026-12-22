@@ -96,7 +96,7 @@ One-card queueing: llama-swap queues a request when serving it would stop a busy
 - `GET /v1/hearth/models/<id>/voices` passes the service's live voice list through unchanged (`voices_url`, OpenSpeakers `GET /v1/audio/voices`: built-in and cloned voices).
 - `POST /v1/hearth/models/<id>/load` answers 202 and warms the model through llama-swap; `.../unload` answers 409 while a video job runs on it, and 409 for models Hearth does not start (`static`).
 
-- Image and video models keep `ttl_s: 1800`: after 30 minutes without a request llama-swap unloads them and the card is free again. While loaded they stay warm for the next picture or clip; GPU leases still yield to another app's reservation.
+- Image and video models keep `ttl_s: 600` (video 900): after 10 (video 15) minutes without a request llama-swap unloads them and the card is free again. While loaded they stay warm for the next picture or clip; GPU leases still yield to another app's reservation.
 
 ### Connection health
 

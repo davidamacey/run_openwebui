@@ -83,7 +83,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 1800
+    ttl_s: 600
     evict_cost: 10
     expected_load_s: null
     placement:
@@ -109,7 +109,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 1800
+    ttl_s: 600
     evict_cost: 5
     expected_load_s: null
     placement:
@@ -133,7 +133,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 1800
+    ttl_s: 600
     evict_cost: 10
     expected_load_s: null
     placement:
@@ -156,7 +156,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1024x1024}
-    ttl_s: 1800
+    ttl_s: 600
     evict_cost: 20
     expected_load_s: null
     placement:
@@ -179,7 +179,7 @@ models:
     env: {}
     measured: false
     defaults: {size: 1328x1328}
-    ttl_s: 1800
+    ttl_s: 600
     evict_cost: 15
     expected_load_s: null
     placement:
@@ -210,7 +210,7 @@ models:
     env: {}
     measured: false
     video: {fps: 24, frame_rule: 8k+1, size_multiple: 32, default_size: 960x544, default_seconds: 5, max_seconds: 10}
-    ttl_s: 1800
+    ttl_s: 900
     evict_cost: 30
     expected_load_s: null
     placement:

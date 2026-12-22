@@ -87,7 +87,7 @@ def test_llama_swap_config_per_profile(registry, env, profile, pools, gpu, start
         klein["ttl"],
         klein["unloadTimeout"],
         klein["evict_cost"],
-    ) == ("/health", 1800, 45, 10)
+    ) == ("/health", 600, 45, 10)
 
 
 def test_cmd_has_every_flag_of_the_contract(registry, env):
