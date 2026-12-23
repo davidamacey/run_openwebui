@@ -22,6 +22,10 @@ ANTHROPIC_API_KEY for the Claude connection the presets use, and HEARTH_BUILD_KE
 (without either key that step is skipped).
 Secrets are never printed; --dry-run shows them as ***.
 
+The sign-in step (scripts/hearth_sign_in.py) runs with HEARTH_SSO=1, or when named with --only sign-in. With HEARTH_SSO=1
+this script reaches Hearth on 127.0.0.1:HEARTH_PORT and signs in the way the gate's proxy does, with the admin e-mail and
+the gate secret, because Open WebUI then takes no password sign-in.
+
 Endpoints (Open WebUI v0.14.3, backend/open_webui/routers): auths.py /signin, /add,
 /admin/config, images.py /config and /config/update, videos.py /config and /config/update,
 audio/__init__.py /config and /config/update, openai.py (prefix /openai) /config and
@@ -49,6 +53,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hearth_sign_in
+
 log = logging.getLogger("hearth_configure")
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,6 +72,8 @@ STEPS = (
     "tools",
     "models",
     "machine",
+    # Last: changing the second-step bypass signs every session out.
+    "sign-in",
 )
 # Open WebUI recognises this address as Anthropic's (utils/anthropic.py is_anthropic_url). Chats go to its
 # OpenAI-compatible /chat/completions. Only the model the presets use is listed, so no dearer one is offered.
@@ -164,6 +173,12 @@ def with_app_links(env: dict[str, str]) -> dict[str, str]:
     public = urllib.parse.urlsplit(env.get("HEARTH_PUBLIC_URL", ""))
     if not public.scheme or not public.hostname:
         return dict(env)
+    for name in (*APP_LINK_PORTS, "HEARTH_PUBLIC_HOST"):
+        if hearth_sign_in.enabled(env) and not env.get(name):
+            log.warning(
+                "set %s: the default, made from Hearth's name on the gate, does not open the app",
+                name,
+            )
     host = f"[{public.hostname}]" if ":" in public.hostname else public.hostname
     defaults = {
         name: f"{public.scheme}://{host}:{port}"
@@ -371,14 +386,22 @@ class Client:
     def __init__(self, base_url: str, opener: Callable[..., Any] | None = None) -> None:
         self.base = base_url.rstrip("/")
         self.token = ""
+        self.sign_in_headers: dict[str, str] = {}
         self._open = opener or urllib.request.urlopen
 
     def call(
-        self, method: str, path: str, body: Any = None, allow_404: bool = False
+        self,
+        method: str,
+        path: str,
+        body: Any = None,
+        allow_404: bool = False,
+        headers: dict[str, str] | None = None,
     ) -> Any:
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(self.base + path, data=data, method=method)
         request.add_header("Accept", "application/json")
+        for name, value in (headers or {}).items():
+            request.add_header(name, value)
         if data is not None:
             request.add_header("Content-Type", "application/json")
         if self.token:
@@ -397,8 +420,12 @@ class Client:
         return json.loads(raw) if raw else None
 
     def sign_in(self, email: str, password: str) -> None:
+        self.token = ""
         result = self.call(
-            "POST", "/api/v1/auths/signin", {"email": email, "password": password}
+            "POST",
+            "/api/v1/auths/signin",
+            {"email": email, "password": password},
+            headers=self.sign_in_headers,
         )
         token = (result or {}).get("token")
         if not token:
@@ -584,6 +611,44 @@ class Applier:
                 error,
             )
 
+    def sign_in(self) -> None:
+        """The database settings of Hearth behind the home gate, then the accounts the gate would not recognise."""
+        current = self.client.call("GET", "/api/v1/auths/admin/config") or {}
+        public = (
+            self.env.get("HEARTH_PUBLIC_URL")
+            if hearth_sign_in.enabled(self.env)
+            else None
+        )
+        changes = hearth_sign_in.settings(current, public)
+        if changes:
+            # Of the sign-in policy only what changes is sent; the server leaves the rest as it is.
+            body = {k: v for k, v in current.items() if k not in SIGN_IN_POLICY_FIELDS}
+            answer = self._write(
+                "sign-in settings", "/api/v1/auths/admin/config", {**body, **changes}
+            )
+            if (answer or {}).get("sessions_revoked"):
+                self.client.sign_in(
+                    self.env["WEBUI_ADMIN_EMAIL"], self.env["WEBUI_ADMIN_PASSWORD"]
+                )
+        self.report_unmatched()
+
+    def report_unmatched(self) -> None:
+        """Name the accounts whose e-mail no gate user has; nothing is changed and no address is printed."""
+        path = self.root / hearth_sign_in.USERS_FILE
+        emails = hearth_sign_in.gate_emails(path)
+        if emails is None:
+            log.warning(
+                "e-mail report skipped, the gate has no users file yet: %s", path
+            )
+            return
+        listing = self.client.call("GET", "/api/v1/users/all") or {}
+        for user in hearth_sign_in.unmatched(listing.get("users", []), emails):
+            log.warning(
+                "no gate user has the e-mail of this Hearth account: %s (%s)",
+                user.get("name"),
+                user.get("role"),
+            )
+
     def tools(self) -> None:
         folder = self.root / "hearth/webui/tools"
         if not folder.is_dir():
@@ -729,12 +794,16 @@ def run(applier: Applier, steps: list[str]) -> None:
         if step in ("images", "videos"):
             applier.connections(step)
         else:
-            getattr(applier, step)()
+            getattr(applier, step.replace("-", "_"))()
 
 
 def apply(applier: Applier, args: argparse.Namespace) -> None:
     """The chosen steps, then the test accounts, then the accounts left in neither group."""
-    steps = args.only or list(STEPS)
+    steps = args.only or [
+        step
+        for step in STEPS
+        if step != "sign-in" or hearth_sign_in.enabled(applier.env)
+    ]
     run(applier, steps)
     if not applier.dry_run:
         for target, group in ((args.test_user, FAMILY), (args.kid_test_user, KIDS)):
@@ -754,6 +823,15 @@ def main(argv: list[str] | None = None) -> int:
         log.error("set in the environment: %s", ", ".join(missing))
         return 2
     client = Client(env["HEARTH_PUBLIC_URL"])
+    if hearth_sign_in.enabled(env):
+        secret = hearth_sign_in.read_secret(args.root)
+        if not secret:
+            log.error("HEARTH_SSO=1 and %s is missing", hearth_sign_in.SECRET_FILE)
+            return 1
+        client = Client(hearth_sign_in.direct_url(env))
+        client.sign_in_headers = hearth_sign_in.gate_headers(
+            env["WEBUI_ADMIN_EMAIL"], secret
+        )
     try:
         client.sign_in(env["WEBUI_ADMIN_EMAIL"], env["WEBUI_ADMIN_PASSWORD"])
         apply(Applier(client, args.root, env, args.dry_run), args)
