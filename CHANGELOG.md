@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- The photos tool reaches OpenProcessor's api on its own port on Hearth's network (`http://openprocessor-api:8000`; 4603 is only its port on the server), and its links open Cropwright over HTTPS on 5184, the only scheme Cropwright serves.
+- `hearth_opensuite` 1.2.0 matches OpenSuite's tool again: it can ask for documents (`kind=doc`).
+
 ### Added
 - `hearth_documents` (Family only): search the household's documents in OpenPapers and read up to 3 pages of one, as the person asking (`OPENPAPERS_HEARTH_PEOPLE`), cited as `[title p. N]`; documents marked sensitive never reach the chat. A `checkout` test fails when the copy drifts from OpenPapers' tool. The token is read from the git-ignored `secrets/openpapers_hearth_token` (`docs/HEARTH.md`, "Documents").
 

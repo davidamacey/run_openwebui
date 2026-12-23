@@ -725,7 +725,7 @@ def test_the_routes_exist_in_open_webui(router, route):
 def test_app_links_use_hearths_own_host_with_each_apps_port():
     env = hc.with_app_links({"HEARTH_PUBLIC_URL": "http://hearth.example.test:8010"})
     assert env["HEARTH_TRANSCRIPTS_WEB_URL"] == "http://hearth.example.test:5173"
-    assert env["HEARTH_PHOTOS_WEB_URL"] == "http://hearth.example.test:5184"
+    assert env["HEARTH_PHOTOS_WEB_URL"] == "https://hearth.example.test:5184"
 
 
 def test_an_app_link_set_in_the_environment_wins():
@@ -736,7 +736,7 @@ def test_an_app_link_set_in_the_environment_wins():
         }
     )
     assert env["HEARTH_TRANSCRIPTS_WEB_URL"] == "https://apps.example.test/transcribe"
-    assert env["HEARTH_PHOTOS_WEB_URL"] == "http://hearth.example.test:5184"
+    assert env["HEARTH_PHOTOS_WEB_URL"] == "https://hearth.example.test:5184"
 
 
 def test_the_link_tools_get_the_app_links_from_their_valves():
@@ -749,7 +749,7 @@ def test_the_link_tools_get_the_app_links_from_their_valves():
         json.loads((tools / "hearth_photos.valves.json").read_text()), env
     )
     assert transcripts["web_url"] == "http://hearth.example.test:5173"
-    assert photos["cropwright_url"] == "http://hearth.example.test:5184"
+    assert photos["cropwright_url"] == "https://hearth.example.test:5184"
 
 
 def test_the_openspeakers_token_is_optional_and_becomes_empty():

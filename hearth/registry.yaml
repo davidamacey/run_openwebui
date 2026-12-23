@@ -390,7 +390,7 @@ connections:
   - {id: openspeakers, name: OpenSpeakers (voices), kind: service, health_url: "http://open_speakers-backend:8080/health", used_by: [hearth_switchboard, hearth_conversation]}
   - {id: openaudio, name: OpenAudio (recordings), kind: service, health_url: "http://openaudio-api:8080/health", used_by: [hearth_recordings]}
   - {id: opentranscribe, name: OpenTranscribe, kind: app, health_url: "http://opentranscribe-api:8080/health/live", used_by: [hearth_transcripts]}
-  - {id: openprocessor, name: OpenProcessor (photos), kind: app, health_url: "http://openprocessor-api:4603/live", used_by: [hearth_photos]}
+  - {id: openprocessor, name: OpenProcessor (photos), kind: app, health_url: "http://openprocessor-api:8000/live", used_by: [hearth_photos]}
   - {id: ringdetector, name: Home camera (Ring Detector), kind: app, health_url: "http://ring-detector-api:8000/api/health", used_by: [hearth_camera]}
   - {id: opensuite, name: OpenSuite (search and apps), kind: app, health_url: "http://opensuite-api:8000/healthz", used_by: [hearth_opensuite]}
   - {id: openpapers, name: Documents (OpenPapers), kind: app, health_url: "http://openpapers-api:8000/healthz", used_by: [hearth_documents]}

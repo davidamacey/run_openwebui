@@ -1,5 +1,5 @@
 {
-  "photos_url": "http://openprocessor-api:4603",
+  "photos_url": "http://openprocessor-api:8000",
   "cropwright_url": "${HEARTH_PHOTOS_WEB_URL}",
   "timeout_s": 30,
   "max_results": 24,
