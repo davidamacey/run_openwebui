@@ -217,6 +217,21 @@ Connecting it:
 
 Without the token the tool answers that it has no access, and the rest of Hearth is unchanged.
 
+## Documents (OpenPapers)
+
+Adults (the Family group) can ask Hearth about the household's documents: letters, bills, records. The `hearth_documents` chat tool is read-only: `search_documents` (passages with title, page and date, each cited as `[title p. N]` with a link to the page in OpenPapers) and `read_pages` (up to 3 pages of one document). It reads as the person asking: each Hearth user is mapped to an OpenPapers person, and someone with no entry is told to ask the admin. Documents marked sensitive never reach the chat. Kids and Hearth Kids have no documents tool.
+
+What leaves the house: the passages the tool returns go to the chat model (Claude), as any other chat text does.
+
+The tool's source is `integrations/openwebui/openpapers_tools.py` in the OpenPapers repo. Copy it here as `hearth/webui/tools/hearth_documents.py` when it changes; a test (marked `checkout`) fails when the two drift.
+
+Connecting it:
+
+1. OpenPapers' API joins Hearth's network as `openpapers-api:8000` (`OPENPAPERS_HEARTH_NETWORK=run_openwebui_oi_net`; health check `/healthz`, shown on Hearth's connections).
+2. In OpenPapers: `docker compose exec api python scripts/make_service_token.py create hearth --out <file>` and `grant hearth <person-id>`. Write the token to `secrets/openpapers_hearth_token` here (git-ignored, mode 600), or set `OPENPAPERS_HEARTH_TOKEN_FILE`.
+3. Map the people: `OPENPAPERS_HEARTH_PEOPLE` in `.env`, a JSON map from Open WebUI user id to OpenPapers person id. `OPENPAPERS_DEFAULT_PERSON` reads for anyone unlisted; leave it empty in a household with more than one adult.
+4. `OPENPAPERS_PUBLIC_HOST` (host and port of OpenPapers' web app) turns on links. Then `scripts/hearth.sh configure --only tools`.
+
 ## Web search (SearXNG)
 
 Adults (the Family group) can ask Hearth about things on the web. It searches through SearXNG, a free search service that runs here (`hearth-searxng`, `compose/hearth.yaml`). It has no account and no key. It asks several public search engines and shows the chat model the results.
