@@ -144,9 +144,13 @@ OPTIONAL_ENV = (
 )
 # Web pages the chat tools link to: by default each app's published port on Hearth's own host, so a link opened on a
 # phone reaches the app. Set the variable in .env to override one (for example once a gateway serves the apps).
-APP_LINK_PORTS = {
-    "HEARTH_TRANSCRIPTS_WEB_URL": 5173,  # OpenTranscribe frontend
-    "HEARTH_PHOTOS_WEB_URL": 5184,  # OpenProcessor's Cropwright (OP_CROPWRIGHT_PORT)
+# A scheme of None follows HEARTH_PUBLIC_URL; Cropwright serves only HTTPS.
+APP_LINK_PORTS: dict[str, tuple[str | None, int]] = {
+    "HEARTH_TRANSCRIPTS_WEB_URL": (None, 5173),  # OpenTranscribe frontend
+    "HEARTH_PHOTOS_WEB_URL": (
+        "https",
+        5184,
+    ),  # OpenProcessor's Cropwright (OP_CROPWRIGHT_PORT)
 }
 
 
@@ -188,8 +192,8 @@ def with_app_links(env: dict[str, str]) -> dict[str, str]:
             )
     host = f"[{public.hostname}]" if ":" in public.hostname else public.hostname
     defaults = {
-        name: f"{public.scheme}://{host}:{port}"
-        for name, port in APP_LINK_PORTS.items()
+        name: f"{scheme or public.scheme}://{host}:{port}"
+        for name, (scheme, port) in APP_LINK_PORTS.items()
     }
     # The OpenSuite tool builds its links from a host name, not an address.
     defaults["HEARTH_PUBLIC_HOST"] = public.hostname

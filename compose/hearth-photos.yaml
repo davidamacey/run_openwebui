@@ -1,5 +1,5 @@
 # Hearth photos: puts OpenProcessor's `api` on Hearth's network under the alias openprocessor-api, so the hearth_photos
-# chat tool reaches http://openprocessor-api:4603. This file belongs to OpenProcessor's compose project, not to Hearth's:
+# chat tool reaches http://openprocessor-api:8000 (the api's own port; 4603 is only the host port). This file belongs to OpenProcessor's compose project, not to Hearth's:
 # `scripts/hearth.sh photos up` merges it into OpenProcessor's docker-compose.yml (HEARTH_PHOTOS=1 and HEARTH_PHOTOS_DIR,
 # the OpenProcessor checkout, must be set). Hearth does not join OpenProcessor's own networks.
 services:
