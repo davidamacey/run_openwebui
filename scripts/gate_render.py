@@ -44,6 +44,8 @@ ACME_STAGING = "https://acme-staging-v02.api.letsencrypt.org/directory"
 ACME_PRODUCTION = "https://acme-v02.api.letsencrypt.org/directory"
 IDENTITY_HEADERS = ["Remote-User", "Remote-Groups", "Remote-Email", "Remote-Name"]
 METHODS = ("headers", "oidc", "gate")
+# How an OIDC app sends its client secret to the token endpoint (RFC 6749 §2.3.1); Authelia expects the first unless told.
+TOKEN_AUTH_METHODS = ("client_secret_basic", "client_secret_post")
 # Stripped from requests to apps without a gate secret, whether or not an app list still names them.
 KNOWN_SECRET_HEADERS = ("X-Gate-Secret", "X-OpenTranscribe-Proxy-Secret")
 GROUPS = ("Family", "Kids", "Admins")
@@ -139,6 +141,7 @@ class App:
     client_id: str = ""
     client_name: str = ""
     redirect_path: str = ""
+    token_auth_method: str = ""
 
     @property
     def network(self) -> str:
@@ -208,6 +211,7 @@ def parse_app(raw: object) -> App:
     client_id = str(raw.get("client_id", ""))
     client_name = str(raw.get("client_name", ""))
     redirect = str(raw.get("redirect_path", ""))
+    token_auth = str(raw.get("token_auth_method", ""))
     if method == "oidc":
         _need(
             LABEL.fullmatch(client_id),
@@ -222,6 +226,11 @@ def parse_app(raw: object) -> App:
             name,
             "redirect_path must be a plain /path",
         )
+        _need(
+            not token_auth or token_auth in TOKEN_AUTH_METHODS,
+            name,
+            f"token_auth_method must be one of {', '.join(TOKEN_AUTH_METHODS)}",
+        )
     return App(
         name=name,
         id=app_id,
@@ -232,6 +241,7 @@ def parse_app(raw: object) -> App:
         client_id=client_id,
         client_name=client_name,
         redirect_path=redirect,
+        token_auth_method=token_auth,
     )
 
 
@@ -331,21 +341,22 @@ def oidc_clients(gate: Path, settings: Settings, apps: Sequence[App]) -> list[di
                 app.client_id,
             )
             continue
-        clients.append(
-            {
-                "client_id": app.client_id,
-                "client_name": app.client_name or app.name,
-                "client_secret": digest.read_text(encoding="utf-8").strip(),
-                "redirect_uris": [f"https://{settings.host(app.name)}{redirect}"],
-                "scopes": ["openid", "email", "profile", "groups"],
-                "authorization_policy": policy_name(app),
-                # Owner decision D4: no consent page for the household's own confidential app.
-                "consent_mode": "implicit",
-                "claims_policy": "household",
-                "require_pkce": True,
-                "pkce_challenge_method": "S256",
-            }
-        )
+        client = {
+            "client_id": app.client_id,
+            "client_name": app.client_name or app.name,
+            "client_secret": digest.read_text(encoding="utf-8").strip(),
+            "redirect_uris": [f"https://{settings.host(app.name)}{redirect}"],
+            "scopes": ["openid", "email", "profile", "groups"],
+            "authorization_policy": policy_name(app),
+            # Owner decision D4: no consent page for the household's own confidential app.
+            "consent_mode": "implicit",
+            "claims_policy": "household",
+            "require_pkce": True,
+            "pkce_challenge_method": "S256",
+        }
+        if app.token_auth_method:
+            client["token_endpoint_auth_method"] = app.token_auth_method
+        clients.append(client)
     return clients
 
 

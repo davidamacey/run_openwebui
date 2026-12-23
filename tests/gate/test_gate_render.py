@@ -33,7 +33,7 @@ ENV = {
     "GATE_ACME_STAGING": "true",
     "GATE_ACME_EMAIL": "owner@example.org",
 }
-HEADER_IDS = ("hearth", "opensuite", "opentranscribe", "opencutroom", "ring")
+HEADER_IDS = ("hearth", "opensuite", "opencutroom", "ring")
 PASSWORD = "valkey-".ljust(48, "p")
 
 
@@ -128,25 +128,14 @@ def test_each_header_app_gets_its_own_secret_and_no_other_route_gets_one(tmp_pat
     chains = {name: r["middlewares"] for name, r in http["routers"].items()}
     assert chains["hearth"] == ["authelia", "gate-secret-hearth", "secure-headers"]
     assert chains["ring"] == ["authelia", "gate-secret-ring", "secure-headers"]
-    for name in ("photos", "audio", "speakers", "whoami", "transcribe"):
+    for name in ("transcribe", "photos", "audio", "speakers", "whoami"):
         assert chains[name] == ["strip-client-headers", "authelia", "secure-headers"], (
             name
         )
-    assert chains["transcribe-path1"] == [
-        "authelia",
-        "gate-secret-opentranscribe",
-        "secure-headers",
-    ]
-    proxy = http["routers"]["transcribe-path1"]
-    assert proxy["rule"].endswith("&& PathPrefix(`/api/auth/proxy/`)")
-    assert proxy["priority"] > 1000
-    assert http["services"]["transcribe-path1"]["loadBalancer"]["servers"] == [
-        {"url": "http://opentranscribe-backend:8080"}
-    ]
-    headers = http["middlewares"]["gate-secret-opentranscribe"]["headers"]
+    headers = http["middlewares"]["gate-secret-ring"]["headers"]
     assert headers["customRequestHeaders"] == {
-        "X-OpenTranscribe-Proxy-Secret": "opentranscribe-".ljust(48, "x"),
-        "X-Gate-Secret": "",
+        "X-Gate-Secret": "ring-".ljust(48, "x"),
+        "X-OpenTranscribe-Proxy-Secret": "",
     }
 
 
@@ -314,6 +303,41 @@ def test_the_oidc_client_appears_once_its_secret_and_callback_path_exist(tmp_pat
     assert policy["rules"][0]["networks"] == ["home"]
 
 
+def oidc_provider(gate: Path) -> dict:
+    """The rendered OIDC provider, without the lines Authelia's own template filter fills in."""
+    lines = rendered(gate)[2].splitlines(keepends=True)
+    return yaml.safe_load("".join(x for x in lines if "{{" not in x))[
+        "identity_providers"
+    ]["oidc"]
+
+
+def test_opentranscribe_signs_in_against_the_gate_as_a_family_client(tmp_path):
+    gate = make_gate(tmp_path)
+    oidc = gate / "secrets/oidc"
+    oidc.mkdir(parents=True)
+    (oidc / "opentranscribe.digest").write_text("$pbkdf2-sha512$310000$abc$def\n")
+    render.render(gate, DOCKER)
+    provider = oidc_provider(gate)
+    (client,) = provider["clients"]
+    assert client == {
+        "client_id": "opentranscribe",
+        "client_name": "OpenTranscribe",
+        "client_secret": "$pbkdf2-sha512$310000$abc$def",
+        # OpenTranscribe's redirect URI is its sign-in page, not an API route.
+        "redirect_uris": ["https://transcribe.home.example.org/login"],
+        "scopes": ["openid", "email", "profile", "groups"],
+        "authorization_policy": "family_lan",
+        "consent_mode": "implicit",
+        "claims_policy": "household",
+        "require_pkce": True,
+        "pkce_challenge_method": "S256",
+        # It sends its secret in the token request's body; Authelia's default is the Authorization header.
+        "token_endpoint_auth_method": "client_secret_post",
+    }
+    (rule,) = provider["authorization_policies"]["family_lan"]["rules"]
+    assert rule["subject"] == [["group:Family"]] and rule["networks"] == ["home"]
+
+
 def test_staging_and_production_certificates_are_kept_apart(tmp_path):
     gate = make_gate(tmp_path)
     render.render(gate, DOCKER)
@@ -441,14 +465,18 @@ def test_a_weak_or_shared_secret_is_refused(tmp_path, value, mode, match):
         (lambda a, _: a["audio"].update(groups=[]), "groups"),
         (lambda a, _: a["audio"].update(groups=["Everyone"]), "groups"),
         (lambda a, _: a["audio"].update(method="bypass"), "method"),
+        (
+            lambda a, _: a["transcribe"].update(token_auth_method="none"),
+            "token_auth_method",
+        ),
         (lambda a, _: a["audio"].update(name="auth"), "auth"),
         (lambda a, _: a["audio"].update(name="suite"), "twice"),
         (lambda a, _: a["ring"].update(id="hearth"), "twice"),
         (lambda a, _: a["audio"].update(id="../x"), "id"),
         (lambda a, _: a["audio"].update(upstream="http://a:1/`)"), "upstream"),
         (
-            lambda a, _: a["transcribe"]["paths"][0].update(
-                prefix="/a`) || PathPrefix(`/"
+            lambda a, _: a["audio"].update(
+                paths=[{"prefix": "/a`) || PathPrefix(`/", "upstream": "http://a:1"}]
             ),
             "prefix",
         ),

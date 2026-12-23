@@ -126,7 +126,7 @@ def test_init_writes_private_settings_and_secrets_that_render(tool):
         "valkey_password",
     ):
         values.append((secrets / name).read_text().strip())
-    for name in ("hearth", "opensuite", "opentranscribe", "opencutroom", "ring"):
+    for name in ("hearth", "opensuite", "opencutroom", "ring"):
         values.append((secrets / "gate_secret" / name).read_text().strip())
     assert len(set(values)) == len(values) and all(len(v) >= 48 for v in values)
     assert all(mode(p) == 0o600 for p in secrets.rglob("*") if p.is_file())
@@ -345,6 +345,20 @@ def test_add_app_makes_the_oidc_client_secret_and_keeps_it(tool, caplog):
         "openprocessor"
         in (tool.gate / ".rendered/authelia/configuration.yml").read_text()
     )
+
+
+def test_add_app_makes_opentranscribes_client_secret_without_a_redirect_flag(tool):
+    init(tool)
+    tool.add_app("opentranscribe")
+    oidc = tool.gate / "secrets/oidc"
+    assert {p.name for p in oidc.iterdir()} == {
+        "opentranscribe.secret",
+        "opentranscribe.digest",
+    }
+    assert not (tool.gate / "secrets/gate_secret/opentranscribe").exists()
+    render.render(tool.gate, tool.docker.subnets())
+    text = (tool.gate / ".rendered/authelia/configuration.yml").read_text()
+    assert "https://transcribe.home.example.org/login" in text
 
 
 def test_add_app_refuses_an_unknown_app_or_a_bad_redirect(tool):
