@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Security
 - `hearth_configure.py --dry-run` masks connection key lists.
+- The sign-in gate's Traefik asks Authelia by a fixed address instead of a name, which another app's container could have taken; `scripts/gate.sh check` (G-12) tests that each app name reaches only that app's container. An existing `gate_<id>` network that is not as the gate makes it is refused, and `up` warns that OpenID Connect sign-in needs the production certificate.
 - Every Trivy allowlist entry needs an expiry date (`exp:YYYY-MM-DD`); an expired or missing one fails the gate.
 
 ## [0.1.0] - 2026-12-23

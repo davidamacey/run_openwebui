@@ -68,10 +68,16 @@ scripts/gate.sh up        # with a staging certificate (browsers warn)
 `up` renders the configuration and has Authelia check it, offline, before anything starts or restarts.
 
 `init` writes `gate/.env`, makes every gate secret, copies the app list to `gate/apps.yaml` and creates each app's Docker
-network ([below](#networks-one-per-app)). It can be run again: it only makes what is missing.
+network ([below](#networks-one-per-app)). It can be run again: it only makes what is missing. A `gate_<id>` network
+that exists already must be as the gate makes it (bridge, internal, labelled with that app); otherwise `init` and `up`
+stop and say what differs.
 
 `add-user` generates a first password into `gate/secrets/passwords/<name>` (open it in an editor, hand it over, delete
 it). Add `--ask` to type one instead.
+
+Sign-in by OpenID Connect (OpenTranscribe, Photos) does not work with the staging certificate: the app's backend calls
+the gate and verifies the certificate. `up` and `render` warn while such an app is listed and
+`GATE_ACME_STAGING=true`. Never turn the app's certificate verification off.
 
 When `up` works, switch to the real certificate: set `GATE_ACME_STAGING=false` in `gate/.env`, then:
 
@@ -155,7 +161,7 @@ Docker answers to every compose service name on every network the service joins.
   ([network aliases](https://docs.docker.com/reference/compose-file/services/)). So a call the app makes from its
   container to the gate (OpenID Connect discovery, token, keys) reaches Traefik with the real certificate and stays on
   the server. While `GATE_ACME_STAGING=true` the app does not trust that certificate, so sign-in by OpenID Connect
-  waits for the real one.
+  waits for the production one.
 - Traefik reads its routes from a file and reaches each app by container name. Use the container name, not the compose
   service name, in `gate/apps.yaml`.
 
@@ -170,6 +176,22 @@ networks:
     name: gate_<id>      # the id in gate/apps.yaml, e.g. gate_opensuite
     external: true
 ```
+
+### Names cannot be taken over
+
+Docker answers a name from whichever of a container's networks has it first, and Traefik is on all of them. A container
+that took another's name or alias on its own `gate_<id>` could so receive that app's requests, secret header included.
+
+- **Authelia is asked by address, not by name.** It has a fixed
+  [`ipv4_address`](https://docs.docker.com/reference/compose-file/services/#ipv4_address-ipv6_address) on `internal`,
+  and Traefik's [forward-auth address](https://doc.traefik.io/traefik/middlewares/http/forwardauth/#address) is that
+  address. The network's [`ip_range`](https://docs.docker.com/reference/compose-file/networks/#ipam) keeps Docker from
+  handing it to another container. If the default range is used by something else, set `GATE_INTERNAL_SUBNET` in
+  `gate/.env`, then `scripts/gate.sh down` and `up`.
+- **The apps are reached by container name**, and `scripts/gate.sh check` (G-12) tests each name: Traefik's own lookup
+  must give that container's address on its `gate_<id>`, and no other running container on any of Traefik's networks
+  may hold the name. Run the check after adding or moving an app. It finds a clash; it does not prevent one. Anyone who
+  can write a compose file on this server can already control the whole server.
 
 **Coming from the shared `homelab_gate` network** (only if `init` ran before this change):
 
@@ -237,6 +259,9 @@ the sessions, asks for a password that `init` makes.
 | G-9 | unsafe settings are refused (unit tests, `tests/gate/`) |
 | G-10 | a session survives an Authelia restart |
 | G-11 | a child account gets 403 on the test page and the suite |
+| G-12 | each name Traefik looks up is that app's container and no other; Authelia holds its fixed address |
+
+An app that is not running passes G-12 when nothing at all answers its name; the line lists those.
 
 From a phone on mobile data, once: `https://hearth.home.<domain>` does not resolve, and `https://ntfy.<domain>` still
 works.
@@ -303,8 +328,10 @@ the gate's images only. **Pending owner approval:** say yes, or the gate waits f
   https://www.authelia.com/configuration/identity-validation/elevated-session/
 - Authelia OpenID Connect: https://www.authelia.com/configuration/identity-providers/openid-connect/provider/,
   https://www.authelia.com/configuration/identity-providers/openid-connect/clients/
-- Docker Compose networks and aliases: https://docs.docker.com/reference/compose-file/networks/,
+- Docker Compose networks, aliases and fixed addresses: https://docs.docker.com/reference/compose-file/networks/,
   https://docs.docker.com/reference/compose-file/services/
+- How Docker picks the network that answers a name (`ResolveName` and `Endpoint.Less`, v29.1.0):
+  https://github.com/moby/moby/blob/docker-v29.1.0/daemon/libnetwork/sandbox.go
 - Authelia secrets and file filters: https://www.authelia.com/configuration/methods/secrets/,
   https://www.authelia.com/configuration/methods/files/
 - Traefik ForwardAuth, headers, entry points, ACME: https://doc.traefik.io/traefik/middlewares/http/forwardauth/,
