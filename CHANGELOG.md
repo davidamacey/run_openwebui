@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `scripts/hearth_family_test.py --gate` signs in at the gate.
 - One sign-in for the household's apps on the home network (`gate/`, `scripts/gate.sh`, `docs/GATE.md`): Traefik with a wildcard certificate by DNS-01, Authelia and Valkey, in their own compose project `hearth-gate`. It starts only when you run it; no app is behind it yet.
 - `scripts/edge.sh check` also tests that the Cloudflare tunnel routes ntfy only and is off the gate's network.
+- A weekly scan of the sign-in gate's images (`gate-images` workflow, `scripts/release/trivy_images.sh`) and weekly Dependabot updates.
 
 ### Changed
 - **Hearth's chat runs on Claude Haiku 5.5 through the Anthropic API.** The Hearth, Hearth Code and Hearth Kids presets sit on `claude-haiku-5-5`, and `hearth_configure.py --only claude` adds the Anthropic connection (key from `ANTHROPIC_API_KEY`, or OpenSuite's `secrets/llm_api_key`). Chats with the assistants are now sent to Anthropic.
@@ -19,6 +20,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Security
 - `hearth_configure.py --dry-run` masks connection key lists.
+- Every Trivy allowlist entry needs an expiry date (`exp:YYYY-MM-DD`); an expired or missing one fails the gate.
 
 ## [0.1.0] - 2026-12-23
 
