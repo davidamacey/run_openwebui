@@ -454,13 +454,15 @@ def test_a_weak_or_shared_secret_is_refused(tmp_path, value, mode, match):
             lambda a, _: a["audio"].update(secret_header="X-Gate-Secret"),
             "secret_header",
         ),
-        (lambda a, _: a["hearth"].update(secret_on_main=False), "secret"),
+        # An app list from before this key was dropped is refused, not half read.
+        (lambda a, _: a["hearth"].update(secret_on_main=False), "secret_on_main"),
         (
             lambda a, _: a["audio"].update(
                 paths=[{"prefix": "/x", "upstream": "http://a:1", "secret": True}]
             ),
-            "secret",
+            "paths",
         ),
+        (lambda a, _: a["audio"].update(group=["Family"]), "unknown key"),
         (lambda a, _: a["hearth"].update(secret_header="Remote-User"), "secret_header"),
         (lambda a, _: a["audio"].update(groups=[]), "groups"),
         (lambda a, _: a["audio"].update(groups=["Everyone"]), "groups"),
@@ -474,12 +476,6 @@ def test_a_weak_or_shared_secret_is_refused(tmp_path, value, mode, match):
         (lambda a, _: a["ring"].update(id="hearth"), "twice"),
         (lambda a, _: a["audio"].update(id="../x"), "id"),
         (lambda a, _: a["audio"].update(upstream="http://a:1/`)"), "upstream"),
-        (
-            lambda a, _: a["audio"].update(
-                paths=[{"prefix": "/a`) || PathPrefix(`/", "upstream": "http://a:1"}]
-            ),
-            "prefix",
-        ),
         (
             lambda a, _: a["photos"].update(redirect_path="https://evil.example.org/"),
             "redirect_path",

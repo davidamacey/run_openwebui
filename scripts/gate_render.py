@@ -49,6 +49,20 @@ TOKEN_AUTH_METHODS = ("client_secret_basic", "client_secret_post")
 # Stripped from requests to apps without a gate secret, whether or not an app list still names them.
 KNOWN_SECRET_HEADERS = ("X-Gate-Secret", "X-OpenTranscribe-Proxy-Secret")
 GROUPS = ("Family", "Kids", "Admins")
+APP_KEYS = frozenset(
+    [
+        "name",
+        "id",
+        "upstream",
+        "method",
+        "groups",
+        "secret_header",
+        "client_id",
+        "client_name",
+        "redirect_path",
+        "token_auth_method",
+    ]
+)
 LABEL = re.compile(r"[a-z][a-z0-9-]{0,30}")
 UPSTREAM = re.compile(r"http://[A-Za-z0-9_.-]+:\d{1,5}")
 URL_PATH = re.compile(r"/[A-Za-z0-9._~/-]*")
@@ -120,23 +134,14 @@ class Settings:
 
 
 @dataclass(frozen=True)
-class Route:
-    """One path of an app: the whole host when `prefix` is empty."""
-
-    prefix: str
-    upstream: str
-    secret: bool
-
-
-@dataclass(frozen=True)
 class App:
     """One entry of gate/apps.yaml."""
 
     name: str
     id: str
     method: str
+    upstream: str
     groups: tuple[str, ...]
-    routes: tuple[Route, ...]
     secret_header: str = ""
     client_id: str = ""
     client_name: str = ""
@@ -161,6 +166,8 @@ def parse_app(raw: object) -> App:
     _need(name != "auth", name, "auth is the sign-in page's own name")
     app_id = str(raw.get("id", ""))
     _need(LABEL.fullmatch(app_id), name, "id must be a short lower-case word")
+    unknown = sorted(map(str, set(raw) - APP_KEYS))
+    _need(not unknown, name, f"unknown key(s): {', '.join(unknown)}")
     method = raw.get("method")
     _need(method in METHODS, name, f"method must be one of {', '.join(METHODS)}")
     groups = raw.get("groups")
@@ -181,32 +188,10 @@ def parse_app(raw: object) -> App:
         "secret_header must be an X- header",
     )
 
-    paths = raw.get("paths", [])
-    routes = [
-        Route("", str(raw.get("upstream", "")), bool(raw.get("secret_on_main", header)))
-    ]
-    for path in paths:
-        prefix = str(path.get("prefix", ""))
-        _need(URL_PATH.fullmatch(prefix), name, "a path prefix must be a plain /path")
-        routes.append(
-            Route(
-                prefix, str(path.get("upstream", "")), bool(path.get("secret", False))
-            )
-        )
-    for route in routes:
-        _need(
-            UPSTREAM.fullmatch(route.upstream),
-            name,
-            "upstream must be http://container:port",
-        )
-    secret = any(route.secret for route in routes)
-    _need(
-        secret == (method == "headers"),
-        name,
-        "a header app needs a route that carries its secret, and no other app may have one",
-    )
-    canary = name == CANARY[0] or any(f"//{CANARY[1]}:" in r.upstream for r in routes)
-    _need(not (canary and secret), name, "whoami echoes headers and gets no secret")
+    upstream = str(raw.get("upstream", ""))
+    _need(UPSTREAM.fullmatch(upstream), name, "upstream must be http://container:port")
+    canary = name == CANARY[0] or f"//{CANARY[1]}:" in upstream
+    _need(not (canary and header), name, "whoami echoes headers and gets no secret")
 
     client_id = str(raw.get("client_id", ""))
     client_name = str(raw.get("client_name", ""))
@@ -235,8 +220,8 @@ def parse_app(raw: object) -> App:
         name=name,
         id=app_id,
         method=method,
+        upstream=upstream,
         groups=tuple(groups),
-        routes=tuple(routes),
         secret_header=header,
         client_id=client_id,
         client_name=client_name,
@@ -446,6 +431,9 @@ def traefik_routes(
     }
     services = {"auth": service(AUTH_URL)}
     for app in apps:
+        # authelia before the secret: a request that fails sign-in never reaches it. The strip comes before authelia,
+        # so Authelia's own identity headers stay.
+        chain = ["strip-client-headers", "authelia", "secure-headers"]
         if app.secret_header:
             # Its own secret replaces whatever the client sent; the other apps' secret headers are removed.
             headers = dict.fromkeys(secret_headers, "") | {
@@ -454,20 +442,10 @@ def traefik_routes(
             middlewares[f"gate-secret-{app.id}"] = {
                 "headers": {"customRequestHeaders": headers}
             }
-        for index, route in enumerate(app.routes):
-            key = f"{app.name}-path{index}" if route.prefix else app.name
-            rule = f"Host(`{settings.host(app.name)}`)"
-            # authelia before the secret: a request that fails sign-in never reaches it. The strip comes before
-            # authelia, so Authelia's own identity headers stay.
-            if route.secret:
-                chain = ["authelia", f"gate-secret-{app.id}", "secure-headers"]
-            else:
-                chain = ["strip-client-headers", "authelia", "secure-headers"]
-            routers[key] = router(rule, key, chain)
-            if route.prefix:
-                routers[key]["rule"] += f" && PathPrefix(`{route.prefix}`)"
-                routers[key]["priority"] = 10000 + len(route.prefix)
-            services[key] = service(route.upstream)
+            chain = ["authelia", f"gate-secret-{app.id}", "secure-headers"]
+        rule = f"Host(`{settings.host(app.name)}`)"
+        routers[app.name] = router(rule, app.name, chain)
+        services[app.name] = service(app.upstream)
     return {
         "http": {"middlewares": middlewares, "routers": routers, "services": services}
     }
