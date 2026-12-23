@@ -13,7 +13,7 @@ tracked files.
 | 4 | Public-repo prep | lane `public-prep` in `.claude/worktrees/public-prep` | see section 4 |
 | 5 | Glimmer on whichever A6000 is free | coordinator: `compose/glimmer-gptq.yaml`, `scripts/hearth.sh` | see section 5 |
 | 6 | Docs-site screenshots (20 slots, `docs-site/README.md`) | coordinator, once Glimmer runs | each slot filled from the live app at 1440 px; site builds |
-| 7 | Full OpenSuite portal | planned (`open-suite/docs/plans/opensuite-portal.md`); needs OpenTranscribe and OpenAudio P2 | mail both agents for their P2 dates; nothing built here yet |
+| 7 | Full OpenSuite portal | planned (`open-suite/docs/plans/opensuite-portal.md`); needs OpenTranscribe and OpenAudio P2. OpenAudio (2026-12-23): P2 not before mid-January 2027, after its 0.2.0 and a Rust inference engine | waits for both producers; OpenSuite Home (2) is the first piece in the same repo |
 | 8 | Cloudflare API token removed | owner: dashboard → API Tokens → delete `hearth-edge`, and the `CLOUDFLARED=` line | `scripts/edge.sh cloudflare --dry-run` then says the token is missing |
 
 ## 4. Public-repo prep (lane)
