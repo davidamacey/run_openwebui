@@ -1,0 +1,6 @@
+{
+  "transcribe_url": "http://opentranscribe-api:8080",
+  "web_url": "${HEARTH_TRANSCRIPTS_WEB_URL}",
+  "timeout_s": 30,
+  "max_results": 10
+}

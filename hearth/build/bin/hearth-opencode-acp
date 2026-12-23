@@ -1,0 +1,180 @@
+#!/usr/local/bin/python3 -I
+"""`opencode acp` with Hearth Build's limits: one agent turn at a time and a wall-clock cap on each turn.
+
+Open Terminal runs this (OPEN_TERMINAL_OPENCODE_COMMAND) once for every chat message, and also to discover the models
+(open_terminal/agents/discovery.py), so `flock` around the whole process would hide the models while an agent works.
+The limits therefore start at the ACP `session/prompt` request (https://agentclientprotocol.com/protocol/prompt-turn)
+and end with its reply; everything else passes through untouched. Open Terminal stops a turn with SIGTERM to the
+process group, which this process and OpenCode share.
+
+Environment: HEARTH_BUILD_MAX_S (seconds per turn, default 7200), HEARTH_OPENCODE_BIN, HEARTH_AGENT_LOCK,
+HEARTH_SKILLS_DIR.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+DEFAULT_MAX_S = 7200
+STOP_GRACE_S = 10
+BUSY = "Hearth Build is already working in another chat. Only one agent runs at a time: try again when it finishes."
+TIMED_OUT = (
+    "Hearth Build stopped this turn at its time limit of {minutes} minutes. What was committed is kept and "
+    "docs/PROGRESS.md says where the work stands; send 'continue' to go on."
+)
+
+
+def limit_seconds() -> int:
+    raw = os.environ.get("HEARTH_BUILD_MAX_S") or str(DEFAULT_MAX_S)
+    if not raw.isdigit() or int(raw) < 1:
+        sys.exit(
+            f"hearth-opencode-acp: HEARTH_BUILD_MAX_S must be a number of seconds above 0, not {raw!r}"
+        )
+    return int(raw)
+
+
+def link_skills() -> None:
+    """The owner's skills name their scripts as ~/.claude/skills/...; point that at the read-only kit."""
+    link = Path.home() / ".claude" / "skills"
+    if link.exists() or link.is_symlink():
+        return
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(os.environ.get("HEARTH_SKILLS_DIR", "/opt/std/skills"))
+
+
+def descendants(root: int) -> list[int]:
+    """Every process under `root`: OpenCode's commands run in process groups of their own."""
+    children: dict[int, list[int]] = {}
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            try:
+                parent = int((entry / "stat").read_text().rsplit(")", 1)[1].split()[1])
+            except FileNotFoundError:
+                continue
+            children.setdefault(parent, []).append(int(entry.name))
+    found, todo = [], [root]
+    while todo:
+        for pid in children.get(todo.pop(), []):
+            found.append(pid)
+            todo.append(pid)
+    return found
+
+
+class Relay:
+    def __init__(self, child: subprocess.Popen, max_s: int) -> None:
+        self.child = child
+        self.max_s = max_s
+        self.expired = threading.Event()
+        self.turn: object = None
+        self.timer: threading.Timer | None = None
+        self.output = threading.Lock()
+        lock = os.environ.get("HEARTH_AGENT_LOCK") or str(Path.home() / ".agent.lock")
+        self.slot = os.open(
+            lock, os.O_RDWR | os.O_CREAT, 0o600
+        )  # held for the life of the process
+
+    def write(self, line: bytes) -> None:
+        with self.output:
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+
+    def error(self, request_id: object, message: str) -> None:
+        reply = {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "error": {"code": -32000, "message": message},
+        }
+        self.write(json.dumps(reply).encode() + b"\n")
+
+    def begin(self, request_id: object) -> bool:
+        try:
+            fcntl.flock(self.slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            self.error(request_id, BUSY)
+            return False
+        self.turn = request_id
+        self.timer = threading.Timer(self.max_s, self.expire)
+        self.timer.daemon = True
+        self.timer.start()
+        return True
+
+    def end(self) -> None:
+        if self.timer:
+            self.timer.cancel()
+        self.turn = self.timer = None
+        fcntl.flock(self.slot, fcntl.LOCK_UN)
+
+    def expire(self) -> None:
+        self.expired.set()
+        self.error(self.turn, TIMED_OUT.format(minutes=max(1, self.max_s // 60)))
+        commands = descendants(self.child.pid)
+        self.child.terminate()
+        try:
+            self.child.wait(STOP_GRACE_S)
+        except subprocess.TimeoutExpired:
+            self.child.kill()
+        for pid in commands:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        os._exit(124)
+
+    def from_agent(self) -> None:
+        for line in iter(self.child.stdout.readline, b""):
+            if self.expired.is_set():
+                return
+            self.write(line)
+            if self.turn is not None and reply_to(line, self.turn):
+                self.end()
+
+    def to_agent(self) -> None:
+        for line in iter(sys.stdin.buffer.readline, b""):
+            message = parse(line)
+            prompt = message.get("method") == "session/prompt" and "id" in message
+            if prompt and not self.begin(message["id"]):
+                continue
+            self.child.stdin.write(line)
+            self.child.stdin.flush()
+        self.child.stdin.close()
+
+
+def parse(line: bytes) -> dict:
+    try:
+        message = json.loads(line)
+    except ValueError:
+        return {}  # not ours to judge: OpenCode answers a malformed line itself
+    return message if isinstance(message, dict) else {}
+
+
+def reply_to(line: bytes, request_id: object) -> bool:
+    message = parse(line)
+    return "method" not in message and message.get("id") == request_id
+
+
+def main() -> int:
+    max_s = limit_seconds()
+    link_skills()
+    child = subprocess.Popen(
+        [os.environ.get("HEARTH_OPENCODE_BIN") or "/usr/local/bin/opencode", "acp"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    )
+    relay = Relay(child, max_s)
+    reader = threading.Thread(target=relay.from_agent, daemon=True)
+    reader.start()
+    relay.to_agent()
+    code = child.wait()
+    reader.join()
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

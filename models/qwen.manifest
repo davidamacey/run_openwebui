@@ -1,0 +1,4 @@
+# Official Qwen releases (Apache-2.0, ungated). Qwen4 BF16 (about 114 GB) is not archived; its repo ships Python files (trust_remote_code) that are read as text only.
+qwen3.8-27b|Qwen/Qwen3.8-27B|37561816e66b5b9153b1b64c10968c18c1e6f4a0|qwen/qwen3.8-27b|
+qwen3.8-27b-fp8|Qwen/Qwen3.8-27B-FP8|c3a462cc3d38cf351f3b26cbd763469eeb74ef81|qwen/qwen3.8-27b-fp8|
+qwen4-35b-a3b-fp8|Qwen/Qwen4-35B-A3B-FP8|96ea0a8503cae69ab63ba4710bce595e50d2998e|qwen/qwen4-35b-a3b-fp8|

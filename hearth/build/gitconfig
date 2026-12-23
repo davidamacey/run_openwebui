@@ -1,0 +1,14 @@
+# System git config of the Hearth Build sandbox (/etc/gitconfig).
+[user]
+	name = Hearth Build
+	email = hearth-build@hearth.invalid # public-scan: ok (a placeholder, not a mailbox)
+[init]
+	defaultBranch = main
+# Nothing leaves the sandbox by git: every remote address is rewritten to a scheme that does not exist when pushing.
+# Fetching is unchanged. There are no credentials here either. https://git-scm.com/docs/git-config#Documentation/git-config.txt-urlltbasegtpushInsteadOf
+[url "no-push://"]
+	pushInsteadOf = https://
+	pushInsteadOf = http://
+	pushInsteadOf = ssh://
+	pushInsteadOf = git://
+	pushInsteadOf = git@

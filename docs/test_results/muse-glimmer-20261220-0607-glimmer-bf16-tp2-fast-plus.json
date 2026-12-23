@@ -1,0 +1,3615 @@
+{
+  "model": "muse-glimmer",
+  "effort": "low",
+  "data_version": "clipped-v2",
+  "chat": {
+    "summary": {
+      "passed": 13,
+      "scored": 13,
+      "single_stream_tokens_per_second": 82.3
+    },
+    "cases": {
+      "math": {
+        "content": "403",
+        "reasoning_chars": 129,
+        "prompt_tokens": 171,
+        "completion_tokens": 64,
+        "seconds": 0.59,
+        "tokens_per_second": 107.8,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 403.0"
+      },
+      "train": {
+        "content": "203\n(17:45 \u2212 14:10) = 215 minutes; 215 \u2212 (2 \u00d7 6) = 203",
+        "reasoning_chars": 436,
+        "prompt_tokens": 193,
+        "completion_tokens": 192,
+        "seconds": 1.78,
+        "tokens_per_second": 108.1,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 203.0"
+      },
+      "seconds": {
+        "content": "12600",
+        "reasoning_chars": 104,
+        "prompt_tokens": 169,
+        "completion_tokens": 47,
+        "seconds": 0.53,
+        "tokens_per_second": 87.9,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 12600.0"
+      },
+      "logic": {
+        "content": "Bob",
+        "reasoning_chars": 190,
+        "prompt_tokens": 181,
+        "completion_tokens": 56,
+        "seconds": 1.45,
+        "tokens_per_second": 38.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Bob"
+      },
+      "fact_symbol": {
+        "content": "W",
+        "reasoning_chars": 88,
+        "prompt_tokens": 166,
+        "completion_tokens": 30,
+        "seconds": 0.49,
+        "tokens_per_second": 61.6,
+        "finish": "stop",
+        "passed": true,
+        "detail": "W"
+      },
+      "fact_apollo": {
+        "content": "1969",
+        "reasoning_chars": 95,
+        "prompt_tokens": 170,
+        "completion_tokens": 38,
+        "seconds": 0.35,
+        "tokens_per_second": 108.0,
+        "finish": "stop",
+        "passed": true,
+        "detail": "1969"
+      },
+      "fact_capital": {
+        "content": "Canberra",
+        "reasoning_chars": 154,
+        "prompt_tokens": 164,
+        "completion_tokens": 45,
+        "seconds": 0.72,
+        "tokens_per_second": 62.8,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Canberra"
+      },
+      "fact_author": {
+        "content": "Austen",
+        "reasoning_chars": 106,
+        "prompt_tokens": 169,
+        "completion_tokens": 37,
+        "seconds": 0.54,
+        "tokens_per_second": 69.0,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Austen"
+      },
+      "json": {
+        "content": "{\"name\": \"Ana Ortiz\", \"age\": 31}",
+        "reasoning_chars": 288,
+        "prompt_tokens": 186,
+        "completion_tokens": 96,
+        "seconds": 1.16,
+        "tokens_per_second": 82.7,
+        "finish": "stop",
+        "passed": true,
+        "detail": "{'name': 'Ana Ortiz', 'age': 31}"
+      },
+      "format": {
+        "content": "- Backups protect your data from accidental deletion, corruption, and hardware failure.\n- Backups allow recovery from ransomware, malware, and other security incidents.\n- Backups ensure business continuity by minimizing downtime after disasters.",
+        "reasoning_chars": 208,
+        "prompt_tokens": 173,
+        "completion_tokens": 93,
+        "seconds": 1.4,
+        "tokens_per_second": 66.6,
+        "finish": "stop",
+        "passed": true,
+        "detail": "3 lines"
+      },
+      "code_palindrome": {
+        "content": "```python\ndef is_palindrome(s):\n    filtered = [c.lower() for c in s if c.isalnum()]\n    return filtered == filtered[::-1]\n```",
+        "reasoning_chars": 181,
+        "prompt_tokens": 185,
+        "completion_tokens": 80,
+        "seconds": 0.72,
+        "tokens_per_second": 110.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_flatten": {
+        "content": "def flatten(lst):\n    result = []\n    for item in lst:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result",
+        "reasoning_chars": 550,
+        "prompt_tokens": 177,
+        "completion_tokens": 157,
+        "seconds": 1.55,
+        "tokens_per_second": 101.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_top_words": {
+        "content": "```python\nimport re\nfrom collections import Counter\n\n\ndef top_words(text, n):\n    words = re.findall(r\"[a-z]+\", text.lower())\n    counts = Counter(words)\n    return sorted(counts, key=lambda w: (-counts[w], w))[:n]\n```",
+        "reasoning_chars": 753,
+        "prompt_tokens": 189,
+        "completion_tokens": 241,
+        "seconds": 3.69,
+        "tokens_per_second": 65.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "open_boss429": {
+        "content": "The 1969 Ford Mustang Boss 429 is known as a high-performance homologation special built to meet NASCAR requirements. It was powered by a 429 cubic-inch V8 developed from Ford's FE big-block engine, marketed as the largest-displacement Mustang of its era. It featured a distinctive hood with a low-profile scoop and a unique front fender treatment to accommodate the large engine. Production was limited, making it a sought-after collectible among Mustang enthusiasts. I am unsure of the exact production numbers and precise horsepower ratings for this model year.",
+        "reasoning_chars": 999,
+        "prompt_tokens": 181,
+        "completion_tokens": 327,
+        "seconds": 5.49,
+        "tokens_per_second": 59.5,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "The 1969 Ford Mustang Boss 429 is known as a high-performance homologation special built to meet NASCAR requirements. It was powered by a 429 cubic-inch V8 developed from Ford's FE big-block engine, marketed as the largest-displacement Mustang of its era. It featured a distinctive hood with a low-profile scoop and a unique front fender treatment to accommodate the large engine. Production was limited, making it a sought-after collectible among Mustang enthusiasts. I am unsure of the exact production numbers and precise horsepower ratings for this model year."
+      },
+      "open_kv": {
+        "content": "- Sliding-window layers only attend to a recent local window (e.g., 4k tokens), so their KV cache stores only that bounded window per layer instead of the full sequence length.\n- Global layers retain full-sequence KV, but using only a few of them means the expensive full-context storage is paid for in far fewer layers than a uniform global-attention model.\n- Total KV memory scales as a weighted sum of window size and sequence length across layers, so as context grows, the mixture grows much more slowly than an all-global model.",
+        "reasoning_chars": 364,
+        "prompt_tokens": 175,
+        "completion_tokens": 190,
+        "seconds": 3.66,
+        "tokens_per_second": 52.0,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "- Sliding-window layers only attend to a recent local window (e.g., 4k tokens), so their KV cache stores only that bounded window per layer instead of the full sequence length.\n- Global layers retain full-sequence KV, but using only a few of them means the expensive full-context storage is paid for in far fewer layers than a uniform global-attention model.\n- Total KV memory scales as a weighted sum of window size and sequence length across layers, so as context grows, the mixture grows much more slowly than an all-global model."
+      }
+    }
+  },
+  "batch": {
+    "1": {
+      "wall_seconds": 1.65,
+      "completion_tokens": 162,
+      "aggregate_tokens_per_second": 98.3
+    },
+    "4": {
+      "wall_seconds": 3.79,
+      "completion_tokens": 903,
+      "aggregate_tokens_per_second": 238.4
+    },
+    "8": {
+      "wall_seconds": 5.66,
+      "completion_tokens": 1610,
+      "aggregate_tokens_per_second": 284.4
+    }
+  },
+  "vision": {
+    "chart": {
+      "content": "{\"title\": \"Quarterly Sales (units)\", \"values\": {\"Q1\": 12, \"Q2\": 30, \"Q3\": 21, \"Q4\": 45}, \"highest\": \"Q4\", \"circle_color\": \"red\"}",
+      "reasoning_chars": 255,
+      "prompt_tokens": 728,
+      "completion_tokens": 156,
+      "seconds": 1.31,
+      "tokens_per_second": 119.3,
+      "finish": "stop",
+      "seconds_per_image": 1.31,
+      "passed": true
+    },
+    "shapes": {
+      "content": "{\"red_squares\": 3, \"blue_circles\": 4, \"green_triangles\": 2, \"text\": \"ORDER 4821\"}",
+      "reasoning_chars": 175,
+      "prompt_tokens": 719,
+      "completion_tokens": 95,
+      "seconds": 1.42,
+      "tokens_per_second": 66.9,
+      "finish": "stop",
+      "seconds_per_image": 1.42,
+      "passed": true
+    },
+    "coco_presence": {
+      "mean_recall_of_large_objects": 0.729,
+      "images": [
+        {
+          "image": "000000026097.jpg",
+          "big_truth": [
+            "car"
+          ],
+          "model": [
+            "bicycle",
+            "car",
+            "person",
+            "traffic light"
+          ],
+          "recall": 1.0,
+          "not_annotated": [
+            "person"
+          ],
+          "seconds": 4.81,
+          "prompt_tokens": 615
+        },
+        {
+          "image": "000000029962.jpg",
+          "big_truth": [
+            "handbag",
+            "person",
+            "tie"
+          ],
+          "model": [
+            "person",
+            "truck"
+          ],
+          "recall": 0.33,
+          "not_annotated": [
+            "truck"
+          ],
+          "seconds": 4.65,
+          "prompt_tokens": 569
+        },
+        {
+          "image": "000000105252.jpg",
+          "big_truth": [
+            "car"
+          ],
+          "model": [
+            "car"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 2.39,
+          "prompt_tokens": 615
+        },
+        {
+          "image": "000000117644.jpg",
+          "big_truth": [
+            "truck"
+          ],
+          "model": [],
+          "recall": 0.0,
+          "not_annotated": [],
+          "seconds": 4.41,
+          "prompt_tokens": 569
+        },
+        {
+          "image": "000000161434.jpg",
+          "big_truth": [
+            "bus",
+            "car"
+          ],
+          "model": [
+            "bus",
+            "car"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 6.12,
+          "prompt_tokens": 686
+        },
+        {
+          "image": "000000181963.jpg",
+          "big_truth": [
+            "car",
+            "dog"
+          ],
+          "model": [
+            "car"
+          ],
+          "recall": 0.5,
+          "not_annotated": [],
+          "seconds": 1.78,
+          "prompt_tokens": 615
+        },
+        {
+          "image": "000000188522.jpg",
+          "big_truth": [
+            "truck"
+          ],
+          "model": [
+            "truck"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 1.93,
+          "prompt_tokens": 569
+        },
+        {
+          "image": "000000231907.jpg",
+          "big_truth": [
+            "traffic light"
+          ],
+          "model": [
+            "traffic light"
+          ],
+          "recall": 1.0,
+          "not_annotated": [],
+          "seconds": 4.92,
+          "prompt_tokens": 620
+        }
+      ],
+      "note": "not_annotated lists claims with no COCO annotation at all: possible false positives or objects COCO missed; read, do not score"
+    }
+  },
+  "killboy": {
+    "per_request": 4,
+    "workers": 1,
+    "style": "pipeline",
+    "crops": 40,
+    "wall_seconds": 30.4,
+    "crops_per_second": 1.31,
+    "seconds_per_crop": 0.76,
+    "request_latency_median": 2.78,
+    "request_latency_max": 5.01,
+    "exact_correct": 35,
+    "exact_accuracy": 0.875,
+    "group_accuracy": 0.875,
+    "invalid_class_names": 0,
+    "prompt_tokens_per_crop": 180,
+    "completion_tokens_per_crop": 47,
+    "by_class": {
+      "adventurebike": [
+        4,
+        4
+      ],
+      "corvette": [
+        3,
+        3
+      ],
+      "cruiserbike": [
+        3,
+        4
+      ],
+      "frsbrz86": [
+        4,
+        4
+      ],
+      "hondacar": [
+        2,
+        2
+      ],
+      "hyundiacar": [
+        1,
+        1
+      ],
+      "mopar": [
+        4,
+        4
+      ],
+      "nissancar": [
+        2,
+        2
+      ],
+      "pickup": [
+        2,
+        2
+      ],
+      "sportbike": [
+        4,
+        4
+      ],
+      "suv": [
+        0,
+        4
+      ],
+      "touringbike": [
+        2,
+        2
+      ],
+      "trike": [
+        4,
+        4
+      ]
+    },
+    "macro_accuracy": 0.904,
+    "top_confusions": [
+      {
+        "truth": "suv",
+        "model": "nissancar",
+        "count": 4
+      },
+      {
+        "truth": "cruiserbike",
+        "model": "touringbike",
+        "count": 1
+      }
+    ],
+    "rows": [
+      {
+        "image": "img_0449.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0326.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0247.jpg",
+        "truth": "cruiserbike",
+        "model": "cruiserbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0427.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0464.jpg",
+        "truth": "hondacar",
+        "model": "hondacar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0338.jpg",
+        "truth": "hyundiacar",
+        "model": "hyundiacar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0360.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0311.jpg",
+        "truth": "nissancar",
+        "model": "nissancar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0302.jpg",
+        "truth": "pickup",
+        "model": "pickup",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0344.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0304.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0257.jpg",
+        "truth": "touringbike",
+        "model": "touringbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0285.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0450.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0327.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0251.jpg",
+        "truth": "cruiserbike",
+        "model": "cruiserbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0428.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0465.jpg",
+        "truth": "hondacar",
+        "model": "hondacar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0361.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0332.jpg",
+        "truth": "nissancar",
+        "model": "nissancar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0303.jpg",
+        "truth": "pickup",
+        "model": "pickup",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0346.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0305.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0258.jpg",
+        "truth": "touringbike",
+        "model": "touringbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0319.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0451.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0329.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0254.jpg",
+        "truth": "cruiserbike",
+        "model": "cruiserbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0429.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0362.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0386.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0307.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0320.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0452.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0262.jpg",
+        "truth": "cruiserbike",
+        "model": "touringbike",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0430.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0364.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0389.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      },
+      {
+        "image": "img_0308.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false,
+        "group_correct": false,
+        "valid_class": true
+      },
+      {
+        "image": "img_0445.jpg",
+        "truth": "trike",
+        "model": "trike",
+        "correct": true,
+        "group_correct": true,
+        "valid_class": true
+      }
+    ]
+  },
+  "tput": {
+    "4crops_x1": {
+      "per_request": 4,
+      "workers": 1,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 29.2,
+      "crops_per_second": 1.37,
+      "seconds_per_crop": 0.73,
+      "request_latency_median": 3.16,
+      "request_latency_max": 3.63,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 180,
+      "completion_tokens_per_crop": 47,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "4crops_x4": {
+      "per_request": 4,
+      "workers": 4,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 10.4,
+      "crops_per_second": 3.84,
+      "seconds_per_crop": 0.26,
+      "request_latency_median": 3.52,
+      "request_latency_max": 5.91,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 180,
+      "completion_tokens_per_crop": 47,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "4crops_x8": {
+      "per_request": 4,
+      "workers": 8,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 7.1,
+      "crops_per_second": 5.64,
+      "seconds_per_crop": 0.18,
+      "request_latency_median": 4.47,
+      "request_latency_max": 5.9,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 180,
+      "completion_tokens_per_crop": 43,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "4crops_x16": {
+      "per_request": 4,
+      "workers": 16,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 7.4,
+      "crops_per_second": 5.39,
+      "seconds_per_crop": 0.19,
+      "request_latency_median": 6.09,
+      "request_latency_max": 6.92,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 180,
+      "completion_tokens_per_crop": 47,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          4,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          1,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.885,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "nissancar",
+          "model": "suv",
+          "count": 1
+        }
+      ]
+    },
+    "1crops_x16": {
+      "per_request": 1,
+      "workers": 16,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 17.3,
+      "crops_per_second": 2.32,
+      "seconds_per_crop": 0.43,
+      "request_latency_median": 5.66,
+      "request_latency_max": 10.98,
+      "exact_correct": 32,
+      "exact_accuracy": 0.8,
+      "group_accuracy": 0.8,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 552,
+      "completion_tokens_per_crop": 102,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          1,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          0,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.788,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 3
+        },
+        {
+          "truth": "hyundiacar",
+          "model": "veloster",
+          "count": 1
+        }
+      ]
+    },
+    "8crops_x8": {
+      "per_request": 8,
+      "workers": 8,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 9.3,
+      "crops_per_second": 4.3,
+      "seconds_per_crop": 0.23,
+      "request_latency_median": 5.16,
+      "request_latency_max": 9.0,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 118,
+      "completion_tokens_per_crop": 41,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "16crops_x4": {
+      "per_request": 16,
+      "workers": 4,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 7.2,
+      "crops_per_second": 5.58,
+      "seconds_per_crop": 0.18,
+      "request_latency_median": 5.7,
+      "request_latency_max": 6.7,
+      "exact_correct": 37,
+      "exact_accuracy": 0.925,
+      "group_accuracy": 0.925,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 94,
+      "completion_tokens_per_crop": 34,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          2,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          3,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.942,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 2
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 1
+        }
+      ]
+    },
+    "lean_8crops_x8": {
+      "per_request": 8,
+      "workers": 8,
+      "style": "lean",
+      "crops": 40,
+      "wall_seconds": 8.7,
+      "crops_per_second": 4.58,
+      "seconds_per_crop": 0.22,
+      "request_latency_median": 4.98,
+      "request_latency_max": 8.47,
+      "exact_correct": 37,
+      "exact_accuracy": 0.925,
+      "group_accuracy": 0.925,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 118,
+      "completion_tokens_per_crop": 26,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          4,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.942,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        }
+      ]
+    },
+    "lean_16crops_x4": {
+      "per_request": 16,
+      "workers": 4,
+      "style": "lean",
+      "crops": 40,
+      "wall_seconds": 8.3,
+      "crops_per_second": 4.81,
+      "seconds_per_crop": 0.21,
+      "request_latency_median": 6.39,
+      "request_latency_max": 8.0,
+      "exact_correct": 36,
+      "exact_accuracy": 0.9,
+      "group_accuracy": 0.9,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 93,
+      "completion_tokens_per_crop": 20,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          4,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.923,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        }
+      ]
+    },
+    "lean_16crops_x8": {
+      "per_request": 16,
+      "workers": 8,
+      "style": "lean",
+      "crops": 40,
+      "wall_seconds": 6.4,
+      "crops_per_second": 6.25,
+      "seconds_per_crop": 0.16,
+      "request_latency_median": 3.71,
+      "request_latency_max": 6.07,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 93,
+      "completion_tokens_per_crop": 18,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "imgfmt": {
+    "crops_112": {
+      "config": "crops_112",
+      "kind": "crops",
+      "source": "export",
+      "size": 112,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 9.8,
+      "crops_per_second": 4.09,
+      "seconds_per_crop": 0.24,
+      "request_latency_median": 5.13,
+      "request_latency_max": 9.56,
+      "exact_correct": 33,
+      "exact_accuracy": 0.825,
+      "group_accuracy": 0.825,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 77,
+      "completion_tokens_per_crop": 29,
+      "by_class": {
+        "adventurebike": [
+          3,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          1,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          1,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.827,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        },
+        {
+          "truth": "adventurebike",
+          "model": "policebike",
+          "count": 1
+        },
+        {
+          "truth": "nissancar",
+          "model": "suv",
+          "count": 1
+        },
+        {
+          "truth": "touringbike",
+          "model": "sportbike",
+          "count": 1
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "crops_224": {
+      "config": "crops_224",
+      "kind": "crops",
+      "source": "export",
+      "size": 224,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 9.6,
+      "crops_per_second": 4.16,
+      "seconds_per_crop": 0.24,
+      "request_latency_median": 5.77,
+      "request_latency_max": 9.41,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 117,
+      "completion_tokens_per_crop": 28,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "crops_336": {
+      "config": "crops_336",
+      "kind": "crops",
+      "source": "export",
+      "size": 336,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 9.5,
+      "crops_per_second": 4.21,
+      "seconds_per_crop": 0.24,
+      "request_latency_median": 9.08,
+      "request_latency_max": 9.29,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 185,
+      "completion_tokens_per_crop": 25,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "crops_448": {
+      "config": "crops_448",
+      "kind": "crops",
+      "source": "export",
+      "size": 448,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 12.9,
+      "crops_per_second": 3.11,
+      "seconds_per_crop": 0.32,
+      "request_latency_median": 12.31,
+      "request_latency_max": 12.62,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 280,
+      "completion_tokens_per_crop": 26,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "sheet_2x2_t224": {
+      "config": "sheet_2x2_t224",
+      "kind": "sheet",
+      "source": "export",
+      "size": 224,
+      "per_request": 4,
+      "crops": 40,
+      "wall_seconds": 10.6,
+      "crops_per_second": 3.76,
+      "seconds_per_crop": 0.27,
+      "request_latency_median": 6.5,
+      "request_latency_max": 10.51,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.9,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 197,
+      "completion_tokens_per_crop": 43,
+      "by_class": {
+        "adventurebike": [
+          3,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          2,
+          4
+        ],
+        "touringbike": [
+          1,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.885,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 2
+        },
+        {
+          "truth": "adventurebike",
+          "model": "touringbike",
+          "count": 1
+        },
+        {
+          "truth": "touringbike",
+          "model": "sportbike",
+          "count": 1
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "sheet_3x3_t224": {
+      "config": "sheet_3x3_t224",
+      "kind": "sheet",
+      "source": "export",
+      "size": 224,
+      "per_request": 9,
+      "crops": 40,
+      "wall_seconds": 9.1,
+      "crops_per_second": 4.41,
+      "seconds_per_crop": 0.23,
+      "request_latency_median": 7.32,
+      "request_latency_max": 8.87,
+      "exact_correct": 33,
+      "exact_accuracy": 0.825,
+      "group_accuracy": 0.85,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 134,
+      "completion_tokens_per_crop": 29,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          0,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          1,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          3,
+          4
+        ]
+      },
+      "macro_accuracy": 0.788,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        },
+        {
+          "truth": "hyundiacar",
+          "model": "veloster",
+          "count": 1
+        },
+        {
+          "truth": "nissancar",
+          "model": "suv",
+          "count": 1
+        },
+        {
+          "truth": "trike",
+          "model": "sidecar",
+          "count": 1
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "sheet_3x3_t336": {
+      "config": "sheet_3x3_t336",
+      "kind": "sheet",
+      "source": "export",
+      "size": 336,
+      "per_request": 9,
+      "crops": 40,
+      "wall_seconds": 11.1,
+      "crops_per_second": 3.59,
+      "seconds_per_crop": 0.28,
+      "request_latency_median": 9.65,
+      "request_latency_max": 10.91,
+      "exact_correct": 33,
+      "exact_accuracy": 0.825,
+      "group_accuracy": 0.85,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 218,
+      "completion_tokens_per_crop": 27,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          2,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          1,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          1,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.827,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 2
+        },
+        {
+          "truth": "hondacar",
+          "model": "s2000",
+          "count": 1
+        },
+        {
+          "truth": "pickup",
+          "model": "suv",
+          "count": 1
+        }
+      ]
+    },
+    "sheet_4x4_t224": {
+      "config": "sheet_4x4_t224",
+      "kind": "sheet",
+      "source": "export",
+      "size": 224,
+      "per_request": 16,
+      "crops": 40,
+      "wall_seconds": 6.6,
+      "crops_per_second": 6.05,
+      "seconds_per_crop": 0.17,
+      "request_latency_median": 6.28,
+      "request_latency_max": 6.43,
+      "exact_correct": 34,
+      "exact_accuracy": 0.85,
+      "group_accuracy": 0.9,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 104,
+      "completion_tokens_per_crop": 18,
+      "by_class": {
+        "adventurebike": [
+          2,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          4,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          1,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.865,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        },
+        {
+          "truth": "adventurebike",
+          "model": "touringbike",
+          "count": 2
+        },
+        {
+          "truth": "hondacar",
+          "model": "s2000",
+          "count": 1
+        }
+      ]
+    },
+    "paired_export_224": {
+      "config": "paired_export_224",
+      "kind": "crops",
+      "source": "paired",
+      "size": 224,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 7.2,
+      "crops_per_second": 5.56,
+      "seconds_per_crop": 0.18,
+      "request_latency_median": 5.46,
+      "request_latency_max": 7.01,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 117,
+      "completion_tokens_per_crop": 25,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          1,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.885,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        },
+        {
+          "truth": "nissancar",
+          "model": "suv",
+          "count": 1
+        }
+      ]
+    },
+    "orig_224": {
+      "config": "orig_224",
+      "kind": "crops",
+      "source": "orig",
+      "size": 224,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 13.2,
+      "crops_per_second": 3.04,
+      "seconds_per_crop": 0.33,
+      "request_latency_median": 6.35,
+      "request_latency_max": 9.76,
+      "exact_correct": 36,
+      "exact_accuracy": 0.9,
+      "group_accuracy": 0.9,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 117,
+      "completion_tokens_per_crop": 27,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          4,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.923,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        }
+      ]
+    },
+    "orig_336": {
+      "config": "orig_336",
+      "kind": "crops",
+      "source": "orig",
+      "size": 336,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 11.3,
+      "crops_per_second": 3.54,
+      "seconds_per_crop": 0.28,
+      "request_latency_median": 10.13,
+      "request_latency_max": 11.18,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 185,
+      "completion_tokens_per_crop": 30,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          1,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          1,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          2,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.865,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 2
+        },
+        {
+          "truth": "hondacar",
+          "model": "s2000",
+          "count": 1
+        },
+        {
+          "truth": "pickup",
+          "model": "mopar",
+          "count": 1
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "orig_448": {
+      "config": "orig_448",
+      "kind": "crops",
+      "source": "orig",
+      "size": 448,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 14.3,
+      "crops_per_second": 2.8,
+      "seconds_per_crop": 0.36,
+      "request_latency_median": 11.25,
+      "request_latency_max": 14.07,
+      "exact_correct": 34,
+      "exact_accuracy": 0.85,
+      "group_accuracy": 0.85,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 280,
+      "completion_tokens_per_crop": 26,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          1,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          1,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          2,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.865,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 3
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 2
+        },
+        {
+          "truth": "nissancar",
+          "model": "suv",
+          "count": 1
+        }
+      ]
+    },
+    "orig_672": {
+      "config": "orig_672",
+      "kind": "crops",
+      "source": "orig",
+      "size": 672,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 22.4,
+      "crops_per_second": 1.79,
+      "seconds_per_crop": 0.56,
+      "request_latency_median": 19.04,
+      "request_latency_max": 22.1,
+      "exact_correct": 30,
+      "exact_accuracy": 0.75,
+      "group_accuracy": 0.75,
+      "invalid_class_names": 8,
+      "prompt_tokens_per_crop": 551,
+      "completion_tokens_per_crop": 26,
+      "by_class": {
+        "adventurebike": [
+          3,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          1,
+          4
+        ],
+        "frsbrz86": [
+          3,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          3,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          3,
+          4
+        ],
+        "suv": [
+          3,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          2,
+          4
+        ]
+      },
+      "macro_accuracy": 0.808,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 2
+        },
+        {
+          "truth": "trike",
+          "model": null,
+          "count": 2
+        },
+        {
+          "truth": "adventurebike",
+          "model": null,
+          "count": 1
+        },
+        {
+          "truth": "cruiserbike",
+          "model": null,
+          "count": 1
+        },
+        {
+          "truth": "frsbrz86",
+          "model": null,
+          "count": 1
+        },
+        {
+          "truth": "mopar",
+          "model": null,
+          "count": 1
+        },
+        {
+          "truth": "sportbike",
+          "model": null,
+          "count": 1
+        },
+        {
+          "truth": "suv",
+          "model": null,
+          "count": 1
+        }
+      ]
+    },
+    "orig_896": {
+      "config": "orig_896",
+      "kind": "crops",
+      "source": "orig",
+      "size": 896,
+      "per_request": 8,
+      "crops": 40,
+      "wall_seconds": 33.4,
+      "crops_per_second": 1.2,
+      "seconds_per_crop": 0.83,
+      "request_latency_median": 30.58,
+      "request_latency_max": 33.01,
+      "exact_correct": 34,
+      "exact_accuracy": 0.85,
+      "group_accuracy": 0.85,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 933,
+      "completion_tokens_per_crop": 26,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          1,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.885,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 3
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        }
+      ]
+    },
+    "orig_sheet_3x3_t336": {
+      "config": "orig_sheet_3x3_t336",
+      "kind": "sheet",
+      "source": "orig",
+      "size": 336,
+      "per_request": 9,
+      "crops": 40,
+      "wall_seconds": 8.9,
+      "crops_per_second": 4.5,
+      "seconds_per_crop": 0.22,
+      "request_latency_median": 8.21,
+      "request_latency_max": 8.74,
+      "exact_correct": 31,
+      "exact_accuracy": 0.775,
+      "group_accuracy": 0.8,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 218,
+      "completion_tokens_per_crop": 21,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          1,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          0,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          1,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          1,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.769,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 3
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 3
+        },
+        {
+          "truth": "hondacar",
+          "model": "s2000",
+          "count": 2
+        },
+        {
+          "truth": "nissancar",
+          "model": "infiniti",
+          "count": 1
+        }
+      ]
+    },
+    "orig_sheet_3x3_t448": {
+      "config": "orig_sheet_3x3_t448",
+      "kind": "sheet",
+      "source": "orig",
+      "size": 448,
+      "per_request": 9,
+      "crops": 40,
+      "wall_seconds": 16.3,
+      "crops_per_second": 2.46,
+      "seconds_per_crop": 0.41,
+      "request_latency_median": 11.55,
+      "request_latency_max": 16.03,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 335,
+      "completion_tokens_per_crop": 25,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          1,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          2,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 3
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 2
+        }
+      ]
+    }
+  },
+  "cluster": {
+    "crops": {
+      "mode": "crops",
+      "clusters": 7,
+      "crops_covered": 46,
+      "correct": 5,
+      "accuracy": 0.714,
+      "wall_seconds": 5.9,
+      "crops_covered_per_second": 7.75,
+      "prompt_tokens_per_cluster": 851,
+      "completion_tokens_per_cluster": 83,
+      "wrong": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike"
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar"
+        }
+      ]
+    },
+    "sheet": {
+      "mode": "sheet",
+      "clusters": 7,
+      "crops_covered": 46,
+      "correct": 5,
+      "accuracy": 0.714,
+      "wall_seconds": 6.1,
+      "crops_covered_per_second": 7.52,
+      "prompt_tokens_per_cluster": 983,
+      "completion_tokens_per_cluster": 83,
+      "wrong": [
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike"
+        },
+        {
+          "truth": "suv",
+          "model": "nissancar"
+        }
+      ]
+    }
+  },
+  "originals": {
+    "original": {
+      "photos": 6,
+      "errors": 0,
+      "mean_seconds": 6.81,
+      "mean_prompt_tokens": 4541,
+      "mean_megabytes": 7.49,
+      "agrees_with_original": 6,
+      "matches_dataset_name": 4,
+      "rows": [
+        {
+          "photo": "img_0725.jpg",
+          "seconds": 7.85,
+          "prompt_tokens": 4541,
+          "megabytes": 9.12,
+          "model": "minivan",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_4170.jpg",
+          "seconds": 5.13,
+          "prompt_tokens": 4541,
+          "megabytes": 7.19,
+          "model": "lexus",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd26344.jpg",
+          "seconds": 9.43,
+          "prompt_tokens": 4541,
+          "megabytes": 8.75,
+          "model": "minivan",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_dsc5042.jpg",
+          "seconds": 5.25,
+          "prompt_tokens": 4541,
+          "megabytes": 3.67,
+          "model": "audi",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd20376.jpg",
+          "seconds": 7.24,
+          "prompt_tokens": 4541,
+          "megabytes": 11.63,
+          "model": "cruiserbike",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_7757.jpg",
+          "seconds": 5.98,
+          "prompt_tokens": 4541,
+          "megabytes": 4.6,
+          "model": "pickup",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        }
+      ]
+    },
+    "long_side_2048": {
+      "photos": 6,
+      "errors": 0,
+      "mean_seconds": 4.51,
+      "mean_prompt_tokens": 4095,
+      "mean_megabytes": 0.47,
+      "agrees_with_original": 4,
+      "matches_dataset_name": 3,
+      "rows": [
+        {
+          "photo": "img_0725.jpg",
+          "seconds": 5.59,
+          "prompt_tokens": 4111,
+          "megabytes": 0.68,
+          "model": "minivan",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_4170.jpg",
+          "seconds": 3.8,
+          "prompt_tokens": 4111,
+          "megabytes": 0.49,
+          "model": "lexus",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd26344.jpg",
+          "seconds": 4.59,
+          "prompt_tokens": 4062,
+          "megabytes": 0.37,
+          "model": "kiacar",
+          "agrees_with_original": false,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "_dsc5042.jpg",
+          "seconds": 4.18,
+          "prompt_tokens": 4111,
+          "megabytes": 0.41,
+          "model": "audi",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd20376.jpg",
+          "seconds": 5.15,
+          "prompt_tokens": 4062,
+          "megabytes": 0.56,
+          "model": "touringbike",
+          "agrees_with_original": false,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_7757.jpg",
+          "seconds": 3.76,
+          "prompt_tokens": 4111,
+          "megabytes": 0.33,
+          "model": "pickup",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        }
+      ]
+    },
+    "long_side_1568": {
+      "photos": 6,
+      "errors": 0,
+      "mean_seconds": 3.26,
+      "mean_prompt_tokens": 2557,
+      "mean_megabytes": 0.31,
+      "agrees_with_original": 5,
+      "matches_dataset_name": 3,
+      "rows": [
+        {
+          "photo": "img_0725.jpg",
+          "seconds": 4.21,
+          "prompt_tokens": 2557,
+          "megabytes": 0.44,
+          "model": "minivan",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_4170.jpg",
+          "seconds": 2.57,
+          "prompt_tokens": 2557,
+          "megabytes": 0.31,
+          "model": "lexus",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd26344.jpg",
+          "seconds": 4.95,
+          "prompt_tokens": 2557,
+          "megabytes": 0.24,
+          "model": "kiacar",
+          "agrees_with_original": false,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "_dsc5042.jpg",
+          "seconds": 2.43,
+          "prompt_tokens": 2557,
+          "megabytes": 0.27,
+          "model": "audi",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd20376.jpg",
+          "seconds": 2.78,
+          "prompt_tokens": 2557,
+          "megabytes": 0.36,
+          "model": "cruiserbike",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_7757.jpg",
+          "seconds": 2.61,
+          "prompt_tokens": 2557,
+          "megabytes": 0.22,
+          "model": "pickup",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        }
+      ]
+    },
+    "long_side_1024": {
+      "photos": 6,
+      "errors": 0,
+      "mean_seconds": 2.85,
+      "mean_prompt_tokens": 1349,
+      "mean_megabytes": 0.15,
+      "agrees_with_original": 5,
+      "matches_dataset_name": 3,
+      "rows": [
+        {
+          "photo": "img_0725.jpg",
+          "seconds": 4.2,
+          "prompt_tokens": 1349,
+          "megabytes": 0.21,
+          "model": "minivan",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_4170.jpg",
+          "seconds": 1.5,
+          "prompt_tokens": 1349,
+          "megabytes": 0.15,
+          "model": "lexus",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd26344.jpg",
+          "seconds": 5.18,
+          "prompt_tokens": 1349,
+          "megabytes": 0.12,
+          "model": "kiacar",
+          "agrees_with_original": false,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "_dsc5042.jpg",
+          "seconds": 1.43,
+          "prompt_tokens": 1349,
+          "megabytes": 0.14,
+          "model": "audi",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd20376.jpg",
+          "seconds": 2.51,
+          "prompt_tokens": 1349,
+          "megabytes": 0.18,
+          "model": "cruiserbike",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_7757.jpg",
+          "seconds": 2.25,
+          "prompt_tokens": 1349,
+          "megabytes": 0.11,
+          "model": "pickup",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        }
+      ]
+    },
+    "long_side_768": {
+      "photos": 6,
+      "errors": 0,
+      "mean_seconds": 2.25,
+      "mean_prompt_tokens": 971,
+      "mean_megabytes": 0.09,
+      "agrees_with_original": 5,
+      "matches_dataset_name": 4,
+      "rows": [
+        {
+          "photo": "img_0725.jpg",
+          "seconds": 1.84,
+          "prompt_tokens": 971,
+          "megabytes": 0.12,
+          "model": "minivan",
+          "agrees_with_original": true,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_4170.jpg",
+          "seconds": 1.34,
+          "prompt_tokens": 971,
+          "megabytes": 0.09,
+          "model": "lexus",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd26344.jpg",
+          "seconds": 4.47,
+          "prompt_tokens": 971,
+          "megabytes": 0.08,
+          "model": "minivan",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_dsc5042.jpg",
+          "seconds": 1.27,
+          "prompt_tokens": 971,
+          "megabytes": 0.08,
+          "model": "audi",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        },
+        {
+          "photo": "_sd20376.jpg",
+          "seconds": 3.33,
+          "prompt_tokens": 971,
+          "megabytes": 0.11,
+          "model": "touringbike",
+          "agrees_with_original": false,
+          "matches_dataset_name": false
+        },
+        {
+          "photo": "img_7757.jpg",
+          "seconds": 1.28,
+          "prompt_tokens": 971,
+          "megabytes": 0.07,
+          "model": "pickup",
+          "agrees_with_original": true,
+          "matches_dataset_name": true
+        }
+      ]
+    }
+  },
+  "catalog": {
+    "pipeline": {
+      "per_request": 4,
+      "workers": 8,
+      "style": "pipeline",
+      "crops": 40,
+      "wall_seconds": 9.1,
+      "crops_per_second": 4.42,
+      "seconds_per_crop": 0.23,
+      "request_latency_median": 6.46,
+      "request_latency_max": 8.81,
+      "exact_correct": 35,
+      "exact_accuracy": 0.875,
+      "group_accuracy": 0.875,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 180,
+      "completion_tokens_per_crop": 48,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          3,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.904,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 1
+        }
+      ]
+    },
+    "catalog": {
+      "per_request": 4,
+      "workers": 8,
+      "style": "catalog",
+      "crops": 40,
+      "wall_seconds": 8.6,
+      "crops_per_second": 4.65,
+      "seconds_per_crop": 0.21,
+      "request_latency_median": 5.24,
+      "request_latency_max": 8.41,
+      "exact_correct": 33,
+      "exact_accuracy": 0.825,
+      "group_accuracy": 0.825,
+      "invalid_class_names": 0,
+      "prompt_tokens_per_crop": 271,
+      "completion_tokens_per_crop": 48,
+      "by_class": {
+        "adventurebike": [
+          4,
+          4
+        ],
+        "corvette": [
+          3,
+          3
+        ],
+        "cruiserbike": [
+          1,
+          4
+        ],
+        "frsbrz86": [
+          4,
+          4
+        ],
+        "hondacar": [
+          2,
+          2
+        ],
+        "hyundiacar": [
+          1,
+          1
+        ],
+        "mopar": [
+          4,
+          4
+        ],
+        "nissancar": [
+          2,
+          2
+        ],
+        "pickup": [
+          2,
+          2
+        ],
+        "sportbike": [
+          4,
+          4
+        ],
+        "suv": [
+          0,
+          4
+        ],
+        "touringbike": [
+          2,
+          2
+        ],
+        "trike": [
+          4,
+          4
+        ]
+      },
+      "macro_accuracy": 0.865,
+      "top_confusions": [
+        {
+          "truth": "suv",
+          "model": "nissancar",
+          "count": 4
+        },
+        {
+          "truth": "cruiserbike",
+          "model": "touringbike",
+          "count": 3
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Official Google Gemma 4 releases (Apache-2.0, ungated): BF16 plus Google's QAT W4A16 (vLLM) and q4_0 GGUF (llama.cpp) builds.
+31b-it|google/gemma-4-31B-it|842da3794eaa0b77d5f08bae87a17459d91ff475|gemma-4/31b-it|
+31b-it-qat-w4a16|google/gemma-4-31B-it-qat-w4a16-ct|52f3f65bc7a02d555763bc923bd1d9094898219d|gemma-4/31b-it-qat-w4a16-ct|
+31b-it-qat-q4_0-gguf|google/gemma-4-31B-it-qat-q4_0-gguf|59dde24573e7e61570dba08b18a2e1fe246955ed|gemma-4/31b-it-qat-q4_0-gguf|
+12b-it|google/gemma-4-12B-it|43c9d014b231474fa7212dbb48a762566c2b255d|gemma-4/12b-it|
+12b-it-qat-w4a16|google/gemma-4-12B-it-qat-w4a16-ct|1d2c2d7f2466070e69d6fb3fd5ce9a7d75f2f6ee|gemma-4/12b-it-qat-w4a16-ct|
+12b-it-qat-q4_0-gguf|google/gemma-4-12B-it-qat-q4_0-gguf|29d097773436b69ff9feafd636ab4cf873786537|gemma-4/12b-it-qat-q4_0-gguf|
+26b-a4b-it-qat-q4_0-gguf|google/gemma-4-26B-A4B-it-qat-q4_0-gguf|d1c082be9cf3c8a514acf63b8761f4b41935842e|gemma-4/26b-a4b-it-qat-q4_0-gguf|

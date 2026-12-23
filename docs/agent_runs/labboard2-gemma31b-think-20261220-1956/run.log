@@ -1,0 +1,35 @@
+19:56:10 starting vllm-gemma4-31b-qat (gemma4) for gemma4-31b/gemma4-31b-qat on GPU 0; repo /mnt/nvm/repos/labboard2-gemma31b-think; limit 3h
+time="2026-12-20T19:56:10-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-31b-qat Creating 
+ Container vllm-gemma4-31b-qat Created 
+ Container vllm-gemma4-31b-qat Starting 
+ Container vllm-gemma4-31b-qat Started 
+vllm-gemma4-31b-qat
+19:58:04 server healthy after 111s
+19:58:05 tool-call check passed
+19:58:05 agent starting
+20:41:08 STOP file or relay mail: interrupting the agent
+20:41:08 agent ended: interrupted (exit 1, 0 nudges)
+{
+ "wall_seconds": 2584,
+ "prompt_tokens": 3860580,
+ "generation_tokens": 53984,
+ "requests": 145,
+ "generation_tokens_per_second": 20.9
+}
+{'commits': 1, 'lines_added': 149, 'lines_deleted': 0, 'churn_ratio': 0.0, 'final_lines': 670, 'survival': 4.497, 'files_touched': 1, 'files_rewritten': 0, 'test_files': 0, 'first_commit_ts': 1797814924, 'last_commit_ts': 1797814924}
+20:41:09 running the independent gates
+GATE fresh_clone pass 0 (/tmp/gate_gemma31b-think_i5vx/repo)
+GATE compose_config n/a 0 (no compose file)
+[3354332:3354332:1220/204139.920919:ERROR:components/headless/command_handler/headless_command_handler.cc:403] Page load failed: net::ERR_CONNECTION_REFUSED
+20:41:40 results in docs/agent_runs/labboard2-gemma31b-think-20261220-1956
+20:41:40 teardown
+time="2026-12-20T20:41:40-05:00" level=warning msg="Warning: No resource found to remove for project \"labboard\"."
+time="2026-12-20T20:41:40-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-31b-qat Stopping 
+ Container vllm-gemma4-31b-qat Stopped 
+time="2026-12-20T20:41:56-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-gemma4-31b-qat
+ Container vllm-gemma4-31b-qat Removing 
+ Container vllm-gemma4-31b-qat Removed 
+20:41:56 GPUs 0 are free

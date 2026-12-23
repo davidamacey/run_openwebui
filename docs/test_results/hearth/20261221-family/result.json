@@ -1,0 +1,46 @@
+{
+  "base_url": "http://<private-ip>:8010",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "steps": [
+    {
+      "step": "sign-in",
+      "ok": true,
+      "error": "",
+      "seconds": 3
+    },
+    {
+      "step": "image-reply",
+      "ok": true,
+      "error": "",
+      "seconds": 531
+    },
+    {
+      "step": "video-reply",
+      "ok": true,
+      "error": "",
+      "seconds": 527
+    },
+    {
+      "step": "gallery-opens",
+      "ok": true,
+      "error": "",
+      "seconds": 0
+    },
+    {
+      "step": "gallery-image-tile",
+      "ok": true,
+      "error": "",
+      "seconds": 2
+    },
+    {
+      "step": "gallery-video-tile",
+      "ok": true,
+      "error": "",
+      "seconds": 0
+    }
+  ],
+  "passed": true
+}

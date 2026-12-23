@@ -1,0 +1,37 @@
+# One sign-in through the home gate (docs/HEARTH.md, "One sign-in through the home gate"). scripts/hearth.sh adds this
+# file when HEARTH_SSO=1. The gate makes Hearth's own network gate_hearth (shared with its proxy only) and Hearth's
+# secret file; the proxy sends the person's name, e-mail and groups as headers, and the secret in X-Gate-Secret. Hearth
+# believes the headers only with that secret, which needs our Open WebUI image (WEBUI_AUTH_TRUSTED_SECRET_FILE);
+# hearth.sh checks the image.
+services:
+  open-webui:
+    environment:
+      WEBUI_SESSION_COOKIE_SECURE: "true"
+      WEBUI_AUTH_COOKIE_SECURE: "true"
+      WEBUI_AUTH_TRUSTED_EMAIL_HEADER: Remote-Email
+      WEBUI_AUTH_TRUSTED_NAME_HEADER: Remote-Name
+      # Family and Kids follow the gate's groups. No role header, ever: a header must not make someone an admin.
+      WEBUI_AUTH_TRUSTED_GROUPS_HEADER: Remote-Groups
+      WEBUI_AUTH_TRUSTED_SECRET_FILE: /run/secrets/gate_secret
+      # "Sign out" ends the gate's session, so it signs out of every app.
+      WEBUI_AUTH_SIGNOUT_REDIRECT_URL: ${HEARTH_GATE_LOGOUT_URL:?set HEARTH_GATE_LOGOUT_URL in .env}
+      # Open WebUI refuses the header sign-in when password sign-in is off.
+      ENABLE_PASSWORD_AUTH: "true"
+      # The gate did the sign-in. Read on the first boot only; hearth_configure.py sets it on an existing database.
+      MFA_ALLOW_TRUSTED_HEADER_BYPASS: "true"
+    secrets:
+      - gate_secret
+    # Replaces the home-network port: from the network, Hearth is reached through the gate only.
+    ports: !override
+      - "127.0.0.1:${HEARTH_PORT:-8010}:8080"
+    networks:
+      - oi_net
+      - gate_hearth
+
+secrets:
+  gate_secret:
+    file: ./gate/secrets/gate_secret/hearth
+
+networks:
+  gate_hearth:
+    external: true

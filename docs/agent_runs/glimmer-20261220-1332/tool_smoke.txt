@@ -1,0 +1,26 @@
+== models
+muse-glimmer-gptq
+== chat
+{
+  "content": "ready",
+  "reasoning": "We need to reply with single word: ready\n\nProbably just output: ready\n\nNo extra punctuation? Single word: ready\n\nProbably lower case? Prompt: Reply with the single word: ready\n\nSo output exactly: ready\n\nProbably that's it.\n\nWe must consider context: This is likely a test. The user wants single word ready.\n\nWe should comply.\n\nProbably no period.\n\nMake sure not add extra whitespace? Typically newline ok.\n\nJust output ready.\n\nProbably system expects exact.\n\nDo that.",
+  "usage": {
+    "prompt_tokens": 159,
+    "total_tokens": 268,
+    "completion_tokens": 109,
+    "completion_tokens_details": {
+      "reasoning_tokens": 98
+    }
+  }
+}
+== tool call
+[
+  {
+    "id": "chatcmpl-tool-9ee1258dd1466972",
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "arguments": "{\"city\": \"Boston\"}"
+    }
+  }
+]

@@ -1,0 +1,64 @@
+# Muse Glimmer 1.5 (Meta, 30B dense, Apache-2.0) served by vLLM, wired into Open WebUI.
+#
+#   scripts/stack.sh glimmer up -d vllm-glimmer open-webui
+#
+# BF16 is 59.6 GB, so it needs BOTH A6000s (GPU 0 + GPU 2, tensor parallel 2).
+# Stop vllm-gemma4-e4b first: it holds GPU 2.
+# GPU 0 and GPU 2 sit on different CPU sockets (no NVLink), so TP traffic crosses PCIe/QPI.
+#
+# Weights are read from the NAS model store, pinned by Hugging Face commit; nothing downloads at start.
+# Notes and variants: /mnt/nas/ai/models/muse-glimmer-1.5/MODEL_CARD.md
+services:
+  vllm-glimmer:
+    # Official vLLM image for Glimmer 1.5 (vLLM nightly >= 0.36, CUDA 13.0). The gemma4 image is too old.
+    image: vllm/vllm-openai:muse-glimmer-15-x86_64-cu130
+    container_name: vllm-glimmer
+    # Not restarted on boot: it needs GPU 2, which vllm-gemma4-e4b also claims.
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    runtime: nvidia
+    ipc: host
+    shm_size: "64g"
+    ulimits: { memlock: -1, stack: 67108864 }
+    environment:
+      TZ: America/New_York
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      CUDA_VISIBLE_DEVICES: "0,2"
+      HF_HUB_OFFLINE: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+      # Lifts the per-request decode cap for long or high-resolution video.
+      VLLM_MAX_MEDIA_REQUEST_DECODE_BYTES: "0"
+    # Parsers use an underscore (muse_glimmer); the hyphenated spelling fails.
+    # --generation-config auto applies the model's sampling (temp 1.0, top_p 0.95, top_k 64).
+    command: >
+      /models/bf16/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa
+      --served-model-name muse-glimmer
+      --generation-config auto
+      --tensor-parallel-size 2
+      --max-model-len ${GLIMMER_MAX_LEN:-65536}
+      --gpu-memory-utilization ${GLIMMER_GPU_UTIL:-0.94}
+      --max-num-seqs ${GLIMMER_MAX_SEQS:-8}
+      --enable-auto-tool-choice
+      --tool-call-parser muse_glimmer
+      --reasoning-parser muse_glimmer
+      --speculative-config '{"method":"dflash","model":"/models/bf16-assistant/f8417c127ef82fd30337acd210ea2a89c9f9f65c","num_speculative_tokens":15}'
+    ports:
+      # Localhost only: the API has no authentication. Open WebUI reaches it over oi_net.
+      - 127.0.0.1:8013:8000
+    volumes:
+      - /mnt/nas/ai/models/muse-glimmer-1.5:/models:ro
+      # Compiled-graph caches, so a restart skips torch.compile. Not in the models folder.
+      - /mnt/nas/ai/cache/vllm_compile_cache/glimmer/vllm:/root/.cache/vllm
+      - /mnt/nas/ai/cache/vllm_compile_cache/glimmer/triton:/root/.triton
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 600s
+    networks:
+      - oi_net

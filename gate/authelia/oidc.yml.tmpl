@@ -1,0 +1,11 @@
+# Added to the Authelia configuration when an app signs in by OIDC and `scripts/gate.sh add-app` has made its secret.
+identity_providers:
+  oidc:
+    hmac_secret: {{ secret "/run/secrets/oidc_hmac_secret" | msquote }}
+    jwks:
+      - key: {{ secret "/run/secrets/oidc_jwks.pem" | mindent 10 "|" | msquote }}
+    claims_policies:
+      household:
+        id_token: [email, email_verified, name, preferred_username, groups]
+    authorization_policies: $authorization_policies
+    clients: $clients

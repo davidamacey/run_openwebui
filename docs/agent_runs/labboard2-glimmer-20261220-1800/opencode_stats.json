@@ -1,0 +1,107 @@
+{
+  "range": {
+    "from": 1767243600000,
+    "to": 1797810686123
+  },
+  "sessions": 1,
+  "subagents": 0,
+  "prompts": 1,
+  "steps": 179,
+  "tokens": {
+    "input": 13781649,
+    "output": 71891,
+    "reasoning": 11715,
+    "cache": {
+      "read": 0,
+      "write": 0
+    }
+  },
+  "cost": 0,
+  "tools": {
+    "mode": "detail",
+    "totals": {
+      "calls": 233,
+      "succeeded": 230,
+      "failed": 3,
+      "unfinished": 0
+    },
+    "usage": [
+      {
+        "name": "shell",
+        "calls": 82,
+        "succeeded": 82,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 1252.5
+      },
+      {
+        "name": "write",
+        "calls": 82,
+        "succeeded": 80,
+        "failed": 2,
+        "unfinished": 0,
+        "durationP50": 23
+      },
+      {
+        "name": "edit",
+        "calls": 45,
+        "succeeded": 44,
+        "failed": 1,
+        "unfinished": 0,
+        "durationP50": 13
+      },
+      {
+        "name": "read",
+        "calls": 21,
+        "succeeded": 21,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 120
+      },
+      {
+        "name": "glob",
+        "calls": 2,
+        "succeeded": 2,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 55
+      },
+      {
+        "name": "skill",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 118
+      }
+    ]
+  },
+  "activeDays": 1,
+  "streak": 1,
+  "activity": [
+    {
+      "date": "2026-12-20",
+      "steps": 179
+    }
+  ],
+  "models": [
+    {
+      "model": {
+        "id": "muse-glimmer-gptq",
+        "providerID": "glimmer-gptq",
+        "variant": "default"
+      },
+      "steps": 179,
+      "tokens": {
+        "input": 13781649,
+        "output": 71891,
+        "reasoning": 11715,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "range": {
+    "from": 1767243600000,
+    "to": 1797812812915
+  },
+  "sessions": 1,
+  "subagents": 0,
+  "prompts": 1,
+  "steps": 5,
+  "tokens": {
+    "input": 118925,
+    "output": 2394,
+    "reasoning": 6,
+    "cache": {
+      "read": 0,
+      "write": 0
+    }
+  },
+  "cost": 0,
+  "tools": {
+    "mode": "detail",
+    "totals": {
+      "calls": 7,
+      "succeeded": 7,
+      "failed": 0,
+      "unfinished": 0
+    },
+    "usage": [
+      {
+        "name": "read",
+        "calls": 2,
+        "succeeded": 2,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 69.5
+      },
+      {
+        "name": "glob",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 53
+      },
+      {
+        "name": "skill",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 25
+      },
+      {
+        "name": "execute",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 71
+      },
+      {
+        "name": "write",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 10
+      },
+      {
+        "name": "shell",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 139
+      }
+    ]
+  },
+  "activeDays": 1,
+  "streak": 1,
+  "activity": [
+    {
+      "date": "2026-12-20",
+      "steps": 5
+    }
+  ],
+  "models": [
+    {
+      "model": {
+        "id": "gemma4-31b-qat",
+        "providerID": "gemma4-31b",
+        "variant": "default"
+      },
+      "steps": 5,
+      "tokens": {
+        "input": 118925,
+        "output": 2394,
+        "reasoning": 6,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    }
+  ]
+}

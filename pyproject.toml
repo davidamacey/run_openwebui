@@ -1,0 +1,6 @@
+[tool.pytest.ini_options]
+pythonpath = ["hearth/gateway"]
+markers = [
+    "wave: Hearth wave tests against the running stack (coordinator only)",
+    "checkout: needs a sibling checkout that CI does not have (our Open WebUI branch or the claude-setup kit)",
+]

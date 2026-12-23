@@ -1,0 +1,8 @@
+# Open WebUI endpoint list covering every vLLM service in this repo. Load it together with a model layer:
+# an endpoint whose container is not running just shows no models, so one list serves every combination.
+# (A compose override replaces a variable wholesale, so the list lives here and not in each model layer.)
+services:
+  open-webui:
+    environment:
+      - OPENAI_API_BASE_URLS=http://vllm-gemma4-e4b:8000/v1;http://vllm-glimmer:8000/v1;http://vllm-inkling:8000/v1;http://llama-glimmer:8080/v1;http://llama-inkling:8080/v1;http://vllm-glimmer-fp8:8000/v1;http://vllm-glimmer-gptq:8000/v1;http://vllm-qwen38-fp8:8000/v1;http://vllm-gemma4-31b-qat:8000/v1;http://vllm-gemma4-12b-qat:8000/v1
+      - OPENAI_API_KEYS=EMPTY;EMPTY;EMPTY;EMPTY;EMPTY;EMPTY;EMPTY;EMPTY;EMPTY;EMPTY

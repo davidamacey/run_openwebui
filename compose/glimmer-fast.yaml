@@ -1,0 +1,33 @@
+# Tuned Glimmer BF16 profile for two A6000s: KEEP the DFlash drafter, raise the batching limits.
+#
+#   scripts/stack.sh glimmer+glimmer-fast up -d vllm-glimmer open-webui
+#
+# Measured on these cards (docs/glimmer_inkling_notes.md): decoding is memory-bandwidth-bound even at
+# 8-16 requests in flight, so speculative decoding still wins; dropping it (glimmer-tput) was slower at
+# every concurrency tested. This layer keeps it and lifts --max-num-seqs and the prefill token budget so
+# many image requests are admitted together. A compose override replaces the whole command.
+#
+# Variables for further tuning (defaults reproduce the plain profile):
+#   GLIMMER_PERF_MODE=throughput   vLLM preset: larger CUDA graphs, more aggressive batching
+#   GLIMMER_MM_ENCODER_TP=data     split the image batch across both GPUs instead of the vision weights
+#                                  (falls back to weights if the model does not support it)
+#   GLIMMER_API_SERVERS=2          more API processes for image decoding, which runs on the CPU; needs
+#                                  spare cores and disables vLLM's multimodal IPC cache
+services:
+  vllm-glimmer:
+    command: >
+      /models/bf16/4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa
+      --served-model-name muse-glimmer
+      --generation-config auto
+      --tensor-parallel-size 2
+      --max-model-len ${GLIMMER_MAX_LEN:-65536}
+      --gpu-memory-utilization ${GLIMMER_GPU_UTIL:-0.94}
+      --max-num-seqs ${GLIMMER_FAST_SEQS:-32}
+      --max-num-batched-tokens ${GLIMMER_FAST_BATCHED:-8192}
+      --performance-mode ${GLIMMER_PERF_MODE:-balanced}
+      --mm-encoder-tp-mode ${GLIMMER_MM_ENCODER_TP:-weights}
+      --api-server-count ${GLIMMER_API_SERVERS:-1}
+      --enable-auto-tool-choice
+      --tool-call-parser muse_glimmer
+      --reasoning-parser muse_glimmer
+      --speculative-config '{"method":"dflash","model":"/models/bf16-assistant/f8417c127ef82fd30337acd210ea2a89c9f9f65c","num_speculative_tokens":15}'

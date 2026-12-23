@@ -1,0 +1,89 @@
+# Hearth overlay: one Open WebUI for the household, Docling for documents. Chat runs on Claude (the connection is added by
+# scripts/hearth_configure.py); the local Glimmer model is optional and off unless HEARTH_LOCAL_CHAT=1.
+#
+#   docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml up -d vllm-glimmer-gptq open-webui
+#
+# scripts/hearth.sh (lane B) builds this list and adds compose/hearth-studio.yaml. Open WebUI reads these values on the
+# FIRST boot only and keeps them in its database afterwards (models/config.py seed_defaults), so change settings that
+# already exist in the admin panel. Image and video connections have no env form in v0.14.3: scripts/hearth_configure.py
+# applies them. Every name below was checked in the Open WebUI v0.14.3 source (backend/open_webui/config.py and env.py).
+# Secrets come from .env (never committed): WEBUI_SECRET_KEY, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD, WEBUI_ADMIN_NAME.
+services:
+  open-webui:
+    environment:
+      WEBUI_NAME: Hearth
+      WEBUI_URL: ${HEARTH_PUBLIC_URL:-http://localhost:8010}
+      # Only Hearth's own address may read its API from a browser (Open WebUI defaults to '*').
+      # Several addresses: separate with ';' (docs.openwebui.com, Hardening).
+      CORS_ALLOW_ORIGIN: ${HEARTH_CORS_ORIGINS:-${HEARTH_PUBLIC_URL:-http://localhost:8010}}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:?set WEBUI_ADMIN_EMAIL in .env}
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?set WEBUI_ADMIN_PASSWORD in .env}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME:-Admin}
+      # Family members sign up and the admin approves them.
+      ENABLE_SIGNUP: "true"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_OLLAMA_API: "false"
+      # The local chat connection (OpenCode uses the same server on the host); it lists no model while Glimmer is off.
+      OPENAI_API_BASE_URLS: http://vllm-glimmer-gptq:8000/v1
+      OPENAI_API_KEYS: EMPTY
+      DEFAULT_MODELS: hearth
+      DEFAULT_PINNED_MODELS: hearth
+      # Images and video: on, the connections come from scripts/hearth_configure.py.
+      ENABLE_IMAGE_GENERATION: "true"
+      ENABLE_IMAGE_EDIT: "false"
+      ENABLE_IMAGE_PROMPT_GENERATION: "false"
+      ENABLE_VIDEO_GENERATION: "true"
+      USER_PERMISSIONS_FEATURES_IMAGE_GENERATION: "true"
+      USER_PERMISSIONS_FEATURES_VIDEO_GENERATION: "true"
+      VIDEO_GENERATION_TIMEOUT: "1800"
+      VIDEO_GENERATION_POLL_INTERVAL: "5"
+      # The default 300 s is shorter than a cold image model load through llama-swap.
+      AIOHTTP_CLIENT_TIMEOUT: "1200"
+      # Documents: Docling on GPU 0, Tika stays available as a fallback engine.
+      CONTENT_EXTRACTION_ENGINE: docling
+      DOCLING_SERVER_URL: http://docling:5001
+      DOCLING_API_TIMEOUT: "300"
+      TIKA_SERVER_URL: http://tika:9998
+
+  # Once started, a reboot brings Glimmer back by itself (decision D3). The model layers keep restart "no" for every other use.
+  vllm-glimmer-gptq:
+    restart: unless-stopped
+
+  # Web search for the Family group (hearth/searxng/settings.yml: strict SafeSearch, json for Open WebUI). Reached only
+  # over oi_net as http://searxng:8080; scripts/hearth_configure.py points Open WebUI at it. The secret file is made by
+  # scripts/hearth.sh (mode 600) and never committed. Image pinned by digest (searxng 2026.12.22-3d7dbb6a3).
+  searxng:
+    image: searxng/searxng@sha256:56b2e6d3c3d1ba7dc91d85404a84fadf9138e7ccb88bdd55571f2840390354e6
+    container_name: hearth-searxng
+    restart: unless-stopped
+    user: searxng
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+    env_file:
+      - ${HEARTH_DATA:-/mnt/nas/apps/hearth}/searxng/secret.env
+    environment:
+      TZ: America/New_York
+    volumes:
+      - ./hearth/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    tmpfs:
+      - /var/cache/searxng:uid=977,gid=977
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    networks:
+      - oi_net

@@ -1,0 +1,19 @@
+# Test tiers. Every test file and every pytest marker belongs to one. A tier says what runs it and
+# what it needs, so a test with no tier is a failure and not a silent omission.
+# Split this tier (unit, integration, e2e, ...) as the suite grows. Globs: ** crosses directories.
+
+[tier.unit]
+description = "Hearth and sign-in gate unit and contract tests: registry, render, gateway, tools, configure and the gate (mocked upstreams and Docker). No Docker, no network, no GPU."
+runs = ".venv/bin/pytest -v -m 'not wave' tests/hearth/unit tests/gate"
+needs = []
+paths = ["tests/hearth/unit/**", "tests/gate/**"]
+# `checkout` tests read a sibling checkout (HEARTH_WEBUI_REPO, HEARTH_KIT_REPO, HEARTH_OPENSUITE_REPO). They run here by default and fail
+# loudly without it; CI has neither and deselects them (.github/workflows/ci.yml).
+markers = ["checkout"]
+
+[tier.wave]
+description = "Live runs on the real stack (Docker, GPUs, a browser): the coordinator's test wave only; marked `wave` in pyproject.toml. Steps in docs/design/hearth_lanes/90_wave.md."
+runs = ".venv/bin/pytest -v -m wave tests/hearth/wave"
+needs = ["docker", "gpu", "browser", "running hearth stack"]
+paths = ["tests/hearth/wave/**", "scripts/hearth_family_test.py"]
+markers = ["wave"]

@@ -1,0 +1,64 @@
+---
+title: Running Hearth
+sidebar_label: Running it
+---
+
+## After a reboot
+
+Docker starts the Hearth services again by itself: Open WebUI, Docling, Tika and the studio services, and the local chat model if it was running. You type nothing, if Docker is enabled at boot, `.env` is in place and the Open WebUI image was built before. Image and video models start on the first request. A full reboot has not been exercised.
+
+## Status and logs
+
+```bash
+scripts/hearth.sh status          # model states and GPU memory
+scripts/hearth.sh models          # what can run in the profile
+scripts/hearth.sh logs open-webui
+scripts/hearth.sh logs hearth-gateway
+```
+
+In the web page, **Library > Models** shows each model and a strip of connection chips.
+
+<Screenshot name="models-panel.png" alt="Library > Models with model status and connection chips" caption="Models and connections" />
+
+## Backup
+
+Everything a person made is in `${HEARTH_DATA}/webui`. Stop Hearth and copy that folder, or copy the database with `sqlite3 .backup`. Model weights can be downloaded again and are not part of the backup.
+
+## Update
+
+```bash
+git pull
+scripts/hearth.sh build
+scripts/hearth.sh up
+scripts/hearth.sh configure
+```
+
+For a newer Open WebUI release, see [keeping the branch current](../open-webui-modifications.mdx#keeping-it-current).
+
+## Sharing the GPUs
+
+Chat runs on Claude, so `scripts/hearth.sh up` starts no model on a GPU: image and video models start on request and unload after a quiet time, and Docling keeps a small share of GPU 0.
+
+The local chat model (Glimmer) holds about 30 GB of a card for as long as it runs, so it is off unless `HEARTH_LOCAL_CHAT=1`. Turning the setting off does not stop one that is already running:
+
+```bash
+docker stop vllm-glimmer-gptq
+```
+
+With the setting on, `up` refuses to start while another program uses Glimmer's card (GPU 0 unless you move it). When that card is taken, move Glimmer to another one and give it a smaller share if it has to sit beside another app. Put both lines in `.env`, or set them for one start:
+
+```bash
+HEARTH_LOCAL_CHAT=1 HEARTH_GLIMMER_GPU=2 HEARTH_GLIMMER_GPU_UTIL=0.85 scripts/hearth.sh up
+```
+
+The card must be in `hearth/registry.yaml` and the share between 0.1 and 0.95; `render` refuses anything else. Glimmer GPTQ needs about 30 GB of the card at 0.74 or more, so ask the app that owns the card before you start it there.
+
+If another app needs the second card, switch to one card until it is free:
+
+```bash
+HEARTH_PROFILE=one-card scripts/hearth.sh up
+```
+
+With [GPU leases](../configuration/advanced.mdx#gpu-leases) set up, image and video models start on the allowed card with the most free memory, and leave a card that another app reserves.
+
+`scripts/gpu_yield_watchdog.sh <container> <gpus>` stops one container as soon as another program uses its GPUs. It is not attached to anything by default.

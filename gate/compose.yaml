@@ -1,0 +1,156 @@
+# hearth-gate: one sign-in for the household's apps on the home network. Traefik (HTTPS, one router per app), Authelia
+# (sign-in), Valkey (sessions) and the whoami test page. docs/GATE.md explains it; scripts/gate.sh runs it.
+#
+# Settings live in gate/.env, secrets in gate/secrets/, state in gate/data/ and the rendered configuration (which holds
+# the per-app gate secrets) in gate/.rendered/. All four are git-ignored. scripts/gate.sh computes GATE_UID, GATE_GID and
+# the two configuration hashes, so a changed configuration recreates the container that reads it.
+name: hearth-gate
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  user: "${GATE_UID:-1000}:${GATE_GID:-1000}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+
+services:
+  traefik:
+    <<: *hardening
+    image: traefik:v3.7.23@sha256:b6dce0b5902ca369f049d44a97f4932856472682764e2572f760694a9e61c968
+    container_name: hearth-gate-traefik
+    # Non-root may bind 443 here: the port range starts at 0 inside the container.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    environment:
+      CF_DNS_API_TOKEN_FILE: /run/secrets/cf_dns_token
+      CF_ZONE_API_TOKEN_FILE: /run/secrets/cf_dns_token
+      TZ: ${TZ:-America/New_York}
+    secrets: [cf_dns_token]
+    volumes:
+      - ./.rendered/traefik:/etc/traefik:ro
+      - ./data/acme:/data
+    tmpfs: [/tmp]
+    # Only the server's home-network address, never every interface.
+    ports:
+      - "${GATE_BIND_ADDR:?set GATE_BIND_ADDR in gate/.env (scripts/gate.sh init)}:443:443"
+      - "${GATE_BIND_ADDR:?set GATE_BIND_ADDR in gate/.env (scripts/gate.sh init)}:80:80"
+    # `front` carries the published ports and the way out (the certificate). Traefik joins each app's own network
+    # through gate/.rendered/compose.networks.yaml, which scripts/gate.sh adds.
+    networks: [front, internal]
+    labels:
+      hearth.gate.config: "${GATE_TRAEFIK_SHA:-none}"
+    depends_on:
+      authelia:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    mem_limit: 256m
+    pids_limit: 256
+
+  authelia:
+    <<: *hardening
+    image: authelia/authelia:4.39.28@sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54
+    container_name: hearth-gate-authelia
+    environment:
+      TZ: ${TZ:-America/New_York}
+      X_AUTHELIA_CONFIG: /config/configuration.yml
+      # Lets the configuration read the OIDC keys with the `secret` template function.
+      X_AUTHELIA_CONFIG_FILTERS: template
+      AUTHELIA_SESSION_SECRET_FILE: /run/secrets/session_secret
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /run/secrets/storage_key
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /run/secrets/reset_jwt_secret
+      AUTHELIA_SESSION_REDIS_PASSWORD_FILE: /run/secrets/valkey_password
+    secrets: [session_secret, storage_key, reset_jwt_secret, oidc_hmac_secret, oidc_jwks.pem, valkey_password]
+    volumes:
+      - ./.rendered/authelia:/config:ro
+      - ./data/authelia:/data
+    tmpfs: [/tmp]
+    # Never published and only on the internal network: Authelia believes X-Forwarded-For from whoever reaches it.
+    networks: [internal]
+    labels:
+      hearth.gate.config: "${GATE_AUTHELIA_SHA:-none}"
+    depends_on:
+      valkey:
+        condition: service_healthy
+    # The image's own healthcheck reads a file it cannot write on a read-only root and then always passes.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "--spider", "http://127.0.0.1:9091/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    # Each password check is an argon2id run that uses 64 MB.
+    mem_limit: 512m
+    pids_limit: 256
+
+  valkey:
+    <<: *hardening
+    image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
+    container_name: hearth-gate-valkey
+    # The configuration (with the password) is rendered by scripts/gate_render.py.
+    command: ["valkey-server", "/etc/valkey/valkey.conf"]
+    secrets: [valkey_password]
+    volumes:
+      - ./.rendered/valkey:/etc/valkey:ro
+      - ./data/valkey:/data
+    networks: [internal]
+    labels:
+      hearth.gate.config: "${GATE_VALKEY_SHA:-none}"
+    healthcheck:
+      # valkey-cli exits 0 on an error reply too, so look for the answer.
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/valkey_password)\" valkey-cli ping | grep -q PONG"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 256m
+    pids_limit: 128
+
+  # Test page: shows the request as an app would get it. It never gets a gate secret, and only Admins may open it.
+  # `scripts/gate.sh check` starts it and removes it again; it does not run otherwise.
+  whoami:
+    <<: *hardening
+    profiles: ["check"]
+    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
+    container_name: hearth-gate-whoami
+    command: ["--port=8080"]
+    networks: [gate_whoami]
+    mem_limit: 64m
+    pids_limit: 64
+
+secrets:
+  cf_dns_token:
+    file: ./secrets/cf_dns_token
+  session_secret:
+    file: ./secrets/session_secret
+  storage_key:
+    file: ./secrets/storage_key
+  reset_jwt_secret:
+    file: ./secrets/reset_jwt_secret
+  oidc_hmac_secret:
+    file: ./secrets/oidc_hmac_secret
+  oidc_jwks.pem:
+    file: ./secrets/oidc_jwks.pem
+  valkey_password:
+    file: ./secrets/valkey_password
+
+networks:
+  # One network per app, `gate_<id>` (gate/apps.yaml), made by scripts/gate.sh and shared with Traefik only. A shared
+  # network would give every app's service names (`backend`, `web`, `api`) to all the others.
+  gate_whoami:
+    name: gate_whoami
+    external: true
+  front:
+  internal:
+    internal: true

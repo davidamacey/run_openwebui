@@ -1,0 +1,105 @@
+# hearth-edge: one ntfy for every app on this server, and the Cloudflare tunnel that lets phones reach it away from
+# home. Its own compose project, so stopping Hearth or its models never stops alerts. docs/REMOTE_ACCESS.md explains it;
+# scripts/edge.sh runs it. Plan: the remote push plan in the OpenRingDetector repo (decisions D1-D7).
+#
+# Settings and secrets live in edge/.env (git-ignored, made by scripts/edge.sh init) and edge/tunnel_token
+# (git-ignored, the owner pastes it). ntfy option names checked with `ntfy serve --help` in v2.39.0, cloudflared's with
+# `cloudflared tunnel run --help` in 2026.12.2.
+name: hearth-edge
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  ntfy:
+    image: binwiederhier/ntfy:v2.39.0@sha256:0d9454429e6ae94723076da75068319e9ad6a9a0d1a4cf73004ba9f21a48e16d
+    command: serve
+    restart: unless-stopped
+    environment:
+      NTFY_BASE_URL: ${NTFY_BASE_URL:?set NTFY_BASE_URL in edge/.env (scripts/edge.sh init)}
+      # iPhones are woken through ntfy.sh, which gets a message id only; the phone fetches the text from NTFY_BASE_URL.
+      NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
+      # ntfy.sh limits wake-ups per address per day; a token of a free ntfy.sh account raises that (optional).
+      NTFY_UPSTREAM_ACCESS_TOKEN: ${NTFY_UPSTREAM_ACCESS_TOKEN:-}
+      # Visitors come through cloudflared, which sets CF-Connecting-IP; apps on the networks below send no such header.
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_PROXY_FORWARDED_HEADER: CF-Connecting-IP
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      # Users, their topics and the apps' tokens are declared, not added by hand (single-quoted in edge/.env).
+      NTFY_AUTH_USERS: ${NTFY_AUTH_USERS:?run scripts/edge.sh init}
+      NTFY_AUTH_ACCESS: ${NTFY_AUTH_ACCESS:?run scripts/edge.sh init}
+      NTFY_AUTH_TOKENS: ${NTFY_AUTH_TOKENS:?run scripts/edge.sh init}
+      NTFY_ENABLE_SIGNUP: "false"
+      NTFY_ENABLE_LOGIN: "false"
+      NTFY_WEB_ROOT: disable
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      # The attachment expiry is capped at the cache duration, so both are 72 h.
+      NTFY_CACHE_DURATION: 72h
+      NTFY_ATTACHMENT_CACHE_DIR: /var/lib/ntfy/attachments
+      NTFY_ATTACHMENT_FILE_SIZE_LIMIT: 10M
+      NTFY_ATTACHMENT_TOTAL_SIZE_LIMIT: 1G
+      NTFY_ATTACHMENT_EXPIRY_DURATION: 72h
+      TZ: ${TZ:-America/New_York}
+    volumes:
+      - ntfy_data:/var/lib/ntfy
+    # Scripts on this machine publish here (scripts/edge.sh notify); loopback only, and a token is still required.
+    ports:
+      - "127.0.0.1:${EDGE_NTFY_PORT:-9570}:80"
+    networks:
+      ntfy:
+        aliases: [homelab-ntfy]
+      edge:
+        aliases: [homelab-ntfy]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 5 -O - http://127.0.0.1:80/v1/ready | grep -q '\"ready\":true'"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 256
+    logging: *logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    restart: unless-stopped
+    # Reads the owner's 0600 token file, so it runs as the owner; never the token on the command line.
+    user: "${EDGE_UID:-1000}:${EDGE_GID:-1000}"
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:2000", "run", "--token-file", "/run/secrets/tunnel_token"]
+    secrets: [tunnel_token]
+    # Only the edge network: a wrong route in the dashboard can reach ntfy and nothing else.
+    networks: [edge]
+    depends_on:
+      ntfy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 128
+    logging: *logging
+
+secrets:
+  tunnel_token:
+    file: ./tunnel_token
+
+volumes:
+  ntfy_data:
+
+networks:
+  # Apps that publish join this one as an external network and post to http://homelab-ntfy/<topic>.
+  ntfy:
+    name: homelab_ntfy
+  edge:
+    name: homelab_edge

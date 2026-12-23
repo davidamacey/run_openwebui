@@ -1,0 +1,2 @@
+# Qwen4-35B-A3B INT4-class GGUF (ggml-org, Apache-2.0, ungated) for llama.cpp on one A6000. No vLLM INT4 build of Qwen4 exists yet (searched 2026-12-20).
+qwen4-35b-a3b-gguf-q4km|ggml-org/Qwen4-35B-A3B-GGUF|3491e7cd686ae33d406931faf76db98fc6cb9c06|qwen/qwen4-35b-a3b-gguf-q4km|Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf,Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf,Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf,mtp-Qwen4-35B-A3B-Q4_0.gguf,mmproj-Qwen4-35B-A3B-Q8_0.gguf

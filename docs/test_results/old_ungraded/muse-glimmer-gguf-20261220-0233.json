@@ -1,0 +1,234 @@
+{
+  "model": "muse-glimmer-gguf",
+  "effort": "low",
+  "chat": {
+    "reasoning": {
+      "content": "203\n\n17:45 \u2212 14:10 = 215 minutes; 215 \u2212 (2 \u00d7 6) = 203",
+      "reasoning_chars": 368,
+      "prompt_tokens": 193,
+      "completion_tokens": 157,
+      "seconds": 1.61,
+      "tokens_per_second": 97.4,
+      "finish": "stop",
+      "correct": true
+    },
+    "code": {
+      "content": "import re\nfrom collections import Counter\n\ndef most_common_words(text, n=10):\n    words = re.findall(r'\\b\\w+\\b', text.lower())\n    return Counter(words).most_common(n)",
+      "reasoning_chars": 862,
+      "prompt_tokens": 175,
+      "completion_tokens": 243,
+      "seconds": 2.77,
+      "tokens_per_second": 87.6,
+      "finish": "stop"
+    },
+    "instruction": {
+      "content": "- **Sliding-window layers cap cached tokens:** Each sliding-window layer only attends to the most recent *W* tokens, so it only needs to store K and V for *W* positions instead of the entire sequence length, bounding its memory use regardless of context length.\n- **Global layers are the only full-cache layers:** Only the subset of layers designated as global retain K and V for all past tokens, so total cache size is a weighted mix \u2014 many layers contribute a fixed *W* entries while only a few contribute *N* entries for a context of length *N*.\n- **Average cache per layer drops sharply:** Because most layers use the small window, the overall KV cache grows much more slowly than in a purely global-attention model, enabling much longer contexts within the same memory budget.",
+      "reasoning_chars": 261,
+      "prompt_tokens": 175,
+      "completion_tokens": 220,
+      "seconds": 3.58,
+      "tokens_per_second": 61.5,
+      "finish": "stop"
+    },
+    "facts": {
+      "content": "The 1969 Ford Mustang Boss 429 is known as a rare, high-performance homologation Mustang built to help Ford meet NASCAR homologation requirements.\n\nIt was powered by a 429-cubic-inch big-block V8, which was the largest engine Ford put in a Mustang at the time.\n\nBecause of hood clearance issues, the engine was mounted partly in front of the front axle, and the car used a special fiberglass hood with a distinctive scoop.\n\nThe Boss 429 was produced in limited numbers for one model year, making it a sought-after collector car today.\n\nI am unsure of the exact production total and of the officially rated horsepower, since factory ratings and later estimates differ.",
+      "reasoning_chars": 1373,
+      "prompt_tokens": 181,
+      "completion_tokens": 447,
+      "seconds": 4.42,
+      "tokens_per_second": 101.2,
+      "finish": "stop"
+    }
+  },
+  "batch": {
+    "1": {
+      "wall_seconds": 2.72,
+      "completion_tokens": 260,
+      "aggregate_tokens_per_second": 95.6
+    },
+    "4": {
+      "wall_seconds": 6.13,
+      "completion_tokens": 791,
+      "aggregate_tokens_per_second": 129.0
+    },
+    "8": {
+      "wall_seconds": 7.67,
+      "completion_tokens": 1225,
+      "aggregate_tokens_per_second": 159.8
+    }
+  },
+  "vision": {
+    "chart": {
+      "content": "{\"title\": \"Quarterly Sales (units)\", \"values\": {\"Q1\": 12, \"Q2\": 30, \"Q3\": 21, \"Q4\": 45}, \"highest\": \"Q4\", \"circle_color\": \"red\"}",
+      "reasoning_chars": 277,
+      "prompt_tokens": 728,
+      "completion_tokens": 165,
+      "seconds": 1.71,
+      "tokens_per_second": 96.4,
+      "finish": "stop",
+      "values_correct": true,
+      "highest_correct": true
+    },
+    "coco_counts": [
+      {
+        "image": "000000026097.jpg",
+        "truth": {
+          "person": 0,
+          "vehicles": 4
+        },
+        "model": {
+          "person": 1,
+          "vehicles": 3
+        },
+        "seconds": 4.01,
+        "completion_tokens": 227
+      },
+      {
+        "image": "000000029962.jpg",
+        "truth": {
+          "person": 3,
+          "vehicles": 1
+        },
+        "model": {
+          "person": 3,
+          "vehicles": 2
+        },
+        "seconds": 5.23,
+        "completion_tokens": 313
+      },
+      {
+        "image": "000000105252.jpg",
+        "truth": {
+          "person": 0,
+          "vehicles": 4
+        },
+        "model": {
+          "person": 0,
+          "vehicles": 4
+        },
+        "seconds": 7.08,
+        "completion_tokens": 408
+      },
+      {
+        "image": "000000117644.jpg",
+        "truth": {
+          "person": 1,
+          "vehicles": 3
+        },
+        "model": {
+          "person": 3,
+          "vehicles": 4
+        },
+        "seconds": 6.99,
+        "completion_tokens": 390
+      }
+    ],
+    "vehicle_label_batch": {
+      "reasoning_chars": 1796,
+      "prompt_tokens": 1688,
+      "completion_tokens": 416,
+      "seconds": 8.54,
+      "tokens_per_second": 48.7,
+      "finish": "stop",
+      "model": [
+        "car",
+        "truck",
+        "car",
+        "truck"
+      ],
+      "truth_most_common": [
+        "car",
+        "car",
+        "car",
+        "car"
+      ],
+      "images": [
+        "000000026097.jpg",
+        "000000029962.jpg",
+        "000000105252.jpg",
+        "000000117644.jpg"
+      ]
+    }
+  },
+  "killboy": {
+    "crops": 12,
+    "exact_class_correct": 11,
+    "accuracy": 0.917,
+    "total_seconds": 8.1,
+    "completion_tokens": 542,
+    "rows": [
+      {
+        "image": "img_0449.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true
+      },
+      {
+        "image": "img_0326.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true
+      },
+      {
+        "image": "img_0247.jpg",
+        "truth": "cruiserbike",
+        "model": "cruiserbike",
+        "correct": true
+      },
+      {
+        "image": "img_0427.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true
+      },
+      {
+        "image": "img_0464.jpg",
+        "truth": "hondacar",
+        "model": "hondacar",
+        "correct": true
+      },
+      {
+        "image": "img_0338.jpg",
+        "truth": "hyundiacar",
+        "model": "hyundiacar",
+        "correct": true
+      },
+      {
+        "image": "img_0360.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true
+      },
+      {
+        "image": "img_0311.jpg",
+        "truth": "nissancar",
+        "model": "nissancar",
+        "correct": true
+      },
+      {
+        "image": "img_0302.jpg",
+        "truth": "pickup",
+        "model": "pickup",
+        "correct": true
+      },
+      {
+        "image": "img_0344.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true
+      },
+      {
+        "image": "img_0304.jpg",
+        "truth": "suv",
+        "model": "nissancar",
+        "correct": false
+      },
+      {
+        "image": "img_0257.jpg",
+        "truth": "touringbike",
+        "model": "touringbike",
+        "correct": true
+      }
+    ]
+  }
+}

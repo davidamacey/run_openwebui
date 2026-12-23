@@ -1,0 +1,115 @@
+{
+  "range": {
+    "from": 1767243600000,
+    "to": 1797814366547
+  },
+  "sessions": 2,
+  "subagents": 0,
+  "prompts": 4,
+  "steps": 73,
+  "tokens": {
+    "input": 1920987,
+    "output": 30108,
+    "reasoning": 80,
+    "cache": {
+      "read": 0,
+      "write": 0
+    }
+  },
+  "cost": 0,
+  "tools": {
+    "mode": "detail",
+    "totals": {
+      "calls": 77,
+      "succeeded": 76,
+      "failed": 1,
+      "unfinished": 0
+    },
+    "usage": [
+      {
+        "name": "shell",
+        "calls": 29,
+        "succeeded": 29,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 194
+      },
+      {
+        "name": "write",
+        "calls": 16,
+        "succeeded": 16,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 10
+      },
+      {
+        "name": "read",
+        "calls": 14,
+        "succeeded": 14,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 20.5
+      },
+      {
+        "name": "edit",
+        "calls": 11,
+        "succeeded": 10,
+        "failed": 1,
+        "unfinished": 0,
+        "durationP50": 11
+      },
+      {
+        "name": "skill",
+        "calls": 3,
+        "succeeded": 3,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 31
+      },
+      {
+        "name": "glob",
+        "calls": 2,
+        "succeeded": 2,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 59
+      },
+      {
+        "name": "execute",
+        "calls": 2,
+        "succeeded": 2,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 80
+      }
+    ]
+  },
+  "activeDays": 1,
+  "streak": 1,
+  "activity": [
+    {
+      "date": "2026-12-20",
+      "steps": 73
+    }
+  ],
+  "models": [
+    {
+      "model": {
+        "id": "gemma4-31b-qat",
+        "providerID": "gemma4-31b",
+        "variant": "default"
+      },
+      "steps": 73,
+      "tokens": {
+        "input": 1920987,
+        "output": 30108,
+        "reasoning": 80,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "range": {
+    "from": 1767243600000,
+    "to": 1797817269030
+  },
+  "sessions": 1,
+  "subagents": 0,
+  "prompts": 1,
+  "steps": 134,
+  "tokens": {
+    "input": 3588524,
+    "output": 17391,
+    "reasoning": 24041,
+    "cache": {
+      "read": 0,
+      "write": 0
+    }
+  },
+  "cost": 0,
+  "tools": {
+    "mode": "detail",
+    "totals": {
+      "calls": 143,
+      "succeeded": 134,
+      "failed": 9,
+      "unfinished": 0
+    },
+    "usage": [
+      {
+        "name": "shell",
+        "calls": 48,
+        "succeeded": 48,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 2299.5
+      },
+      {
+        "name": "read",
+        "calls": 40,
+        "succeeded": 37,
+        "failed": 3,
+        "unfinished": 0,
+        "durationP50": 11
+      },
+      {
+        "name": "edit",
+        "calls": 25,
+        "succeeded": 19,
+        "failed": 6,
+        "unfinished": 0,
+        "durationP50": 9
+      },
+      {
+        "name": "write",
+        "calls": 24,
+        "succeeded": 24,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 8
+      },
+      {
+        "name": "glob",
+        "calls": 4,
+        "succeeded": 4,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 24.5
+      },
+      {
+        "name": "skill",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 18
+      },
+      {
+        "name": "execute",
+        "calls": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "durationP50": 53
+      }
+    ]
+  },
+  "activeDays": 1,
+  "streak": 1,
+  "activity": [
+    {
+      "date": "2026-12-20",
+      "steps": 134
+    }
+  ],
+  "models": [
+    {
+      "model": {
+        "id": "gemma4-31b-qat",
+        "providerID": "gemma4-31b",
+        "variant": "default"
+      },
+      "steps": 134,
+      "tokens": {
+        "input": 3588524,
+        "output": 17391,
+        "reasoning": 24041,
+        "cache": {
+          "read": 0,
+          "write": 0
+        }
+      },
+      "cost": 0
+    }
+  ]
+}

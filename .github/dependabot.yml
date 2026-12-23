@@ -1,0 +1,38 @@
+# Weekly version updates; minor and patch bumps come together, a major bump on its own.
+# Dependabot reads a compose file only when its name contains "compose", so the image pins in compose/*.yaml
+# (SearXNG, the build sandbox's proxy) are not covered and are bumped by hand. The Trivy release in
+# .github/workflows/gate-images.yml is bumped by hand too.
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directories: ["/", "/gate", "/edge"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directories: ["/", "/hearth/gateway"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

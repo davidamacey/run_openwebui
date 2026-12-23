@@ -1,0 +1,2 @@
+GATE fresh_clone pass 0 (/tmp/gate_gemma31b_EQke/repo)
+GATE compose_config n/a 0 (no compose file)

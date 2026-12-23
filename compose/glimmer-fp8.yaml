@@ -1,0 +1,55 @@
+# Muse Glimmer 1.5 as a community FP8 build (34 GB) on ONE A6000 under vLLM, so batching works on a single card.
+#
+#   scripts/stack.sh glimmer-fp8 up -d vllm-glimmer-fp8 open-webui
+#
+# This is NOT Meta's weights: it is a personal upload (abdulaziz-almalki/Muse-Glimmer-1.5-30B-FP8) of weight-only
+# FP8 block-128 compressed-tensors derived from Meta's commit 4bc2b4050e. Vet it with
+# scripts/compare_quant_weights.py before use. No drafter: Meta's DFlash drafter is built for the BF16 target.
+# Uses GPU 0 only; cannot run beside the other GPU 0 layers. The A6000 has no native FP8, so vLLM runs
+# the FP8 weights through Marlin kernels (weight-only), which this test confirms or refutes.
+services:
+  vllm-glimmer-fp8:
+    image: vllm/vllm-openai:muse-glimmer-15-x86_64-cu130
+    container_name: vllm-glimmer-fp8
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    runtime: nvidia
+    ipc: host
+    shm_size: "32g"
+    ulimits: { memlock: -1, stack: 67108864 }
+    environment:
+      TZ: America/New_York
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      CUDA_VISIBLE_DEVICES: "0"
+      HF_HUB_OFFLINE: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+    command: >
+      /models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0
+      --served-model-name muse-glimmer-fp8
+      --generation-config auto
+      --tensor-parallel-size 1
+      --max-model-len ${GLIMMER_FP8_MAX_LEN:-32768}
+      --gpu-memory-utilization ${GLIMMER_FP8_GPU_UTIL:-0.94}
+      --max-num-seqs ${GLIMMER_FP8_MAX_SEQS:-16}
+      --max-num-batched-tokens ${GLIMMER_FP8_BATCHED:-8192}
+      --enable-auto-tool-choice
+      --tool-call-parser muse_glimmer
+      --reasoning-parser muse_glimmer
+    ports:
+      - 127.0.0.1:8017:8000
+    volumes:
+      - /mnt/nas/ai/models/muse-glimmer-1.5:/models:ro
+      - /mnt/nas/ai/cache/vllm_compile_cache/glimmer-fp8/vllm:/root/.cache/vllm
+      - /mnt/nas/ai/cache/vllm_compile_cache/glimmer-fp8/triton:/root/.triton
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 600s
+    networks:
+      - oi_net

@@ -1,0 +1,39 @@
+[
+ {
+  "model": "flux-2-klein-4b",
+  "seconds": 151,
+  "bytes": 3147060,
+  "model_containers": [
+   "hearth-m-flux-2-klein-4b",
+   "hearth-m-ltx-2.5-distilled"
+  ],
+  "gpu_mib": "0, 30531; 1, 7988; 2, 44997; "
+ },
+ {
+  "model": "qwen-image-2512",
+  "seconds": 561,
+  "bytes": 3147060,
+  "model_containers": [
+   "hearth-m-qwen-image-2512"
+  ],
+  "gpu_mib": "0, 30531; 1, 7857; 2, 29565; "
+ },
+ {
+  "model": "flux-2-klein-9b",
+  "seconds": 220,
+  "error": "HTTP Error 401: Unauthorized",
+  "model_containers": [
+   "hearth-m-flux-2-klein-9b"
+  ],
+  "gpu_mib": "0, 30531; 1, 3367; 2, 42809; "
+ },
+ {
+  "model": "flux-3-image-klein",
+  "error": "HTTP Error 401: Unauthorized",
+  "seconds": 0,
+  "model_containers": [
+   "hearth-m-flux-2-klein-9b"
+  ],
+  "gpu_mib": "0, 30531; 1, 3367; 2, 42809; "
+ }
+]

@@ -1,0 +1,30 @@
+---
+title: OpenCode on the local models
+sidebar_label: Local coding agent
+---
+
+This is the coding agent you run yourself on the server, outside the chat. It is separate from [Hearth Build](./hearth-build.mdx).
+
+[OpenCode](https://opencode.ai/docs/) talks to the same chat model as Hearth, on `http://127.0.0.1:8018/v1`. The two share the server's request slots, so a long agent task can slow the chat for a moment.
+
+## Install
+
+```bash
+scripts/install_opencode.sh
+scripts/opencode_project_init.sh <project folder> [provider/model]
+```
+
+The second command copies `opencode/opencode.jsonc` into the project. It never overwrites an existing file.
+
+## What the config does
+
+- Allows only the local model providers it lists.
+- Turns sharing off.
+- Turns web search (Exa) and web fetch **on**, so the agent can read current documentation. Search words and fetched addresses leave your network.
+- Refuses commands such as `sudo`, `git push`, `gh` and several `docker` commands.
+
+## Models and settings
+
+When Hearth is running with `HEARTH_LOCAL_CHAT=1`, use the model `glimmer-gptq/muse-glimmer-gptq`. Set the model's `limit.context` to the server's `--max-model-len`. In the `one-card` profile that is 262144.
+
+To run other models for coding, see [serving settings for agents](https://github.com/davidamacey/run_openwebui/blob/main/docs/serving_for_coding_agents.md), [the local coding agent notes](https://github.com/davidamacey/run_openwebui/blob/main/docs/local_coding_agent.md) and [the model comparison](https://github.com/davidamacey/run_openwebui/blob/main/docs/bakeoff_report.md).

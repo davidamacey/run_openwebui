@@ -1,0 +1,181 @@
+{
+  "model": "muse-glimmer-gguf",
+  "effort": "low",
+  "data_version": "clipped-v2",
+  "chat": {
+    "summary": {
+      "passed": 13,
+      "scored": 13,
+      "single_stream_tokens_per_second": 99.2
+    },
+    "cases": {
+      "math": {
+        "content": "403",
+        "reasoning_chars": 141,
+        "prompt_tokens": 171,
+        "completion_tokens": 70,
+        "seconds": 0.88,
+        "tokens_per_second": 79.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 403.0"
+      },
+      "train": {
+        "content": "203\n\n(17:45 \u2212 14:10) = 215 minutes \u2212 (2 \u00d7 6) = 203",
+        "reasoning_chars": 365,
+        "prompt_tokens": 193,
+        "completion_tokens": 154,
+        "seconds": 1.24,
+        "tokens_per_second": 124.0,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 203.0"
+      },
+      "seconds": {
+        "content": "12600",
+        "reasoning_chars": 208,
+        "prompt_tokens": 169,
+        "completion_tokens": 76,
+        "seconds": 0.91,
+        "tokens_per_second": 83.9,
+        "finish": "stop",
+        "passed": true,
+        "detail": "last number 12600.0"
+      },
+      "logic": {
+        "content": "Bob",
+        "reasoning_chars": 193,
+        "prompt_tokens": 181,
+        "completion_tokens": 56,
+        "seconds": 0.48,
+        "tokens_per_second": 117.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Bob"
+      },
+      "fact_symbol": {
+        "content": "W",
+        "reasoning_chars": 122,
+        "prompt_tokens": 166,
+        "completion_tokens": 40,
+        "seconds": 0.57,
+        "tokens_per_second": 69.9,
+        "finish": "stop",
+        "passed": true,
+        "detail": "W"
+      },
+      "fact_apollo": {
+        "content": "1969",
+        "reasoning_chars": 119,
+        "prompt_tokens": 170,
+        "completion_tokens": 42,
+        "seconds": 0.54,
+        "tokens_per_second": 77.6,
+        "finish": "stop",
+        "passed": true,
+        "detail": "1969"
+      },
+      "fact_capital": {
+        "content": "Canberra",
+        "reasoning_chars": 70,
+        "prompt_tokens": 164,
+        "completion_tokens": 26,
+        "seconds": 0.32,
+        "tokens_per_second": 81.8,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Canberra"
+      },
+      "fact_author": {
+        "content": "Austen",
+        "reasoning_chars": 118,
+        "prompt_tokens": 169,
+        "completion_tokens": 39,
+        "seconds": 0.49,
+        "tokens_per_second": 79.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": "Austen"
+      },
+      "json": {
+        "content": "{\"name\": \"Ana Ortiz\", \"age\": 31}",
+        "reasoning_chars": 196,
+        "prompt_tokens": 186,
+        "completion_tokens": 75,
+        "seconds": 0.62,
+        "tokens_per_second": 121.6,
+        "finish": "stop",
+        "passed": true,
+        "detail": "{'name': 'Ana Ortiz', 'age': 31}"
+      },
+      "format": {
+        "content": "- Backups protect data from accidental deletion, corruption, and hardware failures.\n- Backups allow quick recovery after ransomware, viruses, or other security incidents.\n- Backups ensure business continuity by preserving critical files and systems.",
+        "reasoning_chars": 146,
+        "prompt_tokens": 173,
+        "completion_tokens": 81,
+        "seconds": 1.1,
+        "tokens_per_second": 73.8,
+        "finish": "stop",
+        "passed": true,
+        "detail": "3 lines"
+      },
+      "code_palindrome": {
+        "content": "def is_palindrome(s):\n    cleaned = ''.join(c.lower() for c in s if c.isalnum())\n    return cleaned == cleaned[::-1]",
+        "reasoning_chars": 164,
+        "prompt_tokens": 185,
+        "completion_tokens": 75,
+        "seconds": 0.59,
+        "tokens_per_second": 127.3,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_flatten": {
+        "content": "def flatten(lst):\n    result = []\n    for item in lst:\n        if isinstance(item, list):\n            result.extend(flatten(item))\n        else:\n            result.append(item)\n    return result",
+        "reasoning_chars": 129,
+        "prompt_tokens": 177,
+        "completion_tokens": 74,
+        "seconds": 0.49,
+        "tokens_per_second": 152.5,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "code_top_words": {
+        "content": "import re\nfrom collections import Counter\n\ndef top_words(text, n):\n    if n <= 0:\n        return []\n    words = re.findall(r\"[a-z0-9]+\", text.lower())\n    counts = Counter(words)\n    sorted_words = sorted(counts.items(), key=lambda item: (-item[1], item[0]))\n    return [word for word, _ in sorted_words[:n]]",
+        "reasoning_chars": 742,
+        "prompt_tokens": 189,
+        "completion_tokens": 287,
+        "seconds": 2.84,
+        "tokens_per_second": 100.9,
+        "finish": "stop",
+        "passed": true,
+        "detail": ""
+      },
+      "open_boss429": {
+        "content": "The 1969 Ford Mustang Boss 429 is known as Ford's NASCAR homologation Mustang, built to qualify the big-block engine for stock-car racing. It used a 429 cubic inch big-block V8 mounted slightly back in the engine bay, with a distinctive high cowl hood scoop feeding it air. It was a heavy, powerful, and relatively rare performance coupe rather than a refined sports car. I am unsure of the exact production total for the 1969 model year, and I am unsure of the precise factory horsepower rating because contemporary and later figures differ. I am also unsure whether the most commonly cited power figure was a conservative underrating or a later reinterpretation of the original specification.",
+        "reasoning_chars": 1299,
+        "prompt_tokens": 181,
+        "completion_tokens": 435,
+        "seconds": 5.36,
+        "tokens_per_second": 81.1,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "The 1969 Ford Mustang Boss 429 is known as Ford's NASCAR homologation Mustang, built to qualify the big-block engine for stock-car racing. It used a 429 cubic inch big-block V8 mounted slightly back in the engine bay, with a distinctive high cowl hood scoop feeding it air. It was a heavy, powerful, and relatively rare performance coupe rather than a refined sports car. I am unsure of the exact production total for the 1969 model year, and I am unsure of the precise factory horsepower rating because contemporary and later figures differ. I am also unsure whether the most commonly cited power figure was a conservative underrating or a later reinterpretation of the original specification."
+      },
+      "open_kv": {
+        "content": "- **Sliding-window layers bound their cache:** Each sliding-window attention layer only retains key-value pairs for the most recent *W* tokens (e.g., 1024 or 4096), so its KV cache grows as O(W) and stops increasing once the context exceeds *W*, instead of growing linearly with total sequence length.\n- **Global layers are sparse in number:** Only a small fraction of layers (often 1 in 4 or 1 in 8) use full global attention to preserve long-range dependencies. The KV cache cost of the remaining majority of layers is therefore capped by the window, making total memory dominated by the few global layers rather than all layers.\n- **Hybrid total is much smaller than full attention:** With full attention, every layer stores K and V for every token, costing O(L \u00d7 N) memory for sequence length *L* and *N* layers. The hybrid design costs roughly O(G \u00d7 L + (N-G) \u00d7 W), where *G* << *N* is the number of global layers, which is substantially less when *L* >> *W*.",
+        "reasoning_chars": 313,
+        "prompt_tokens": 175,
+        "completion_tokens": 296,
+        "seconds": 4.47,
+        "tokens_per_second": 66.2,
+        "finish": "stop",
+        "passed": null,
+        "detail": "",
+        "answer": "- **Sliding-window layers bound their cache:** Each sliding-window attention layer only retains key-value pairs for the most recent *W* tokens (e.g., 1024 or 4096), so its KV cache grows as O(W) and stops increasing once the context exceeds *W*, instead of growing linearly with total sequence length.\n- **Global layers are sparse in number:** Only a small fraction of layers (often 1 in 4 or 1 in 8) use full global attention to preserve long-range dependencies. The KV cache cost of the remaining majority of layers is therefore capped by the window, making total memory dominated by the few global layers rather than all layers.\n- **Hybrid total is much smaller than full attention:** With full attention, every layer stores K and V for every token, costing O(L \u00d7 N) memory for sequence length *L* and *N* layers. The hybrid design costs roughly O(G \u00d7 L + (N-G) \u00d7 W), where *G* << *N* is the number of global layers, which is substantially less when *L* >> *W*."
+      }
+    }
+  }
+}

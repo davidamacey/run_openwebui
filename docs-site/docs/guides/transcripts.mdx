@@ -1,0 +1,33 @@
+---
+title: Transcripts
+---
+
+Adults can search and read what [OpenTranscribe](https://github.com/attevon-llc/OpenTranscribe) holds. Each result has a number and a link that opens the recording at the moment the words were said. The tool only reads. Kids have no transcript tool.
+
+<Screenshot name="transcripts-tool.png" alt="A chat with numbered transcript results from sample recordings, each with a link" caption="Searching recordings" />
+
+## Connect it
+
+1. Start OpenTranscribe and Hearth.
+2. In `.env`, set `HEARTH_TRANSCRIPTS=1`.
+3. Run `scripts/hearth.sh transcripts up`. It attaches the `opentranscribe-backend` container to Hearth's network as `opentranscribe-api`. Nothing is recreated. Set `HEARTH_TRANSCRIPTS_CONTAINER` if your container has another name. Run it again after OpenTranscribe recreates its backend. `transcripts down` detaches it.
+4. Run `scripts/hearth.sh configure --only tools`.
+5. Give the tool a sign-in (below).
+
+Links open OpenTranscribe on Hearth's own host, port 5173. Set `HEARTH_TRANSCRIPTS_WEB_URL` to use another address.
+
+## The sign-in
+
+The tool uses an ordinary OpenTranscribe account. OpenTranscribe's service tokens cannot reach search, so they are not used.
+
+1. In OpenTranscribe, make a new local account used only by Hearth, with the `user` role and a long random password. Leave multi-factor sign-in off for it.
+2. Share with it the recordings Hearth may read. A recording it cannot see does not appear in results.
+3. In Hearth, set the tool's admin settings `default_username` and `default_password`.
+
+A person who wants their own recordings puts their own account in `opentranscribe_username` and `opentranscribe_password` under **Controls > Valves** in a chat.
+
+## What gets stored
+
+Results and transcript pages are text in that chat's history and backups until the chat is deleted. OpenTranscribe records a file read in its audit log under the account used. It limits searches per account (30 a minute by default).
+
+The tool was written from the routes of OpenTranscribe release/v0.7.0 and was not tested against a live instance when written.

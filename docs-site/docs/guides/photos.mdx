@@ -1,0 +1,29 @@
+---
+title: Photos
+---
+
+Adults can search and ask about the photo library in [OpenProcessor](https://github.com/davidamacey/OpenProcessor). The tool only reads. Kids have no photo tool.
+
+Ask, for example, "photos of us at the beach in 2019", then "tell me about number 3".
+
+<Screenshot name="photos-tool.png" alt="A chat showing a numbered grid of photo thumbnails from a sample library" caption="Searching the photo library" />
+
+## Connect it
+
+1. Start OpenProcessor.
+2. Run `scripts/hearth.sh up`.
+3. In `.env`, set `HEARTH_PHOTOS=1` and `HEARTH_PHOTOS_DIR=<your OpenProcessor checkout>`.
+4. Run `scripts/hearth.sh photos up`. It recreates only OpenProcessor's `api` container and puts it on Hearth's network as `openprocessor-api`. `photos down` stops it.
+5. Run `scripts/hearth.sh configure --only tools`.
+
+OpenProcessor refuses a request with no key or sign-in. Make an API key in Cropwright with the `library.read` and `curation.read` scopes. A key with only `library.read` is refused for thumbnails and the project list.
+
+For the whole household, set the tool's admin settings `default_key` and `default_library`. A person who wants their own library puts their key in `openprocessor_key` and the library slug in `library`, under **Controls > Valves** in a chat. Their values win.
+
+Photo links open Cropwright on Hearth's own host, port 5184. Set `HEARTH_PHOTOS_WEB_URL` to use another address.
+
+## What gets stored
+
+A search or a photo puts small thumbnails (256 px), or one 768 px picture, into the chat. They stay in that chat's history and backups until the chat is deleted, and an admin can read them there. At most 24 photos are shown at a time. No key or share link reaches the browser.
+
+The tool was written against OpenProcessor v0.7.0.

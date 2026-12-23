@@ -1,0 +1,25 @@
+# Two independent FP8 replicas of Glimmer, one per A6000 (data parallel 2): stack it over glimmer-fp8.
+#
+#   scripts/stack.sh glimmer-fp8+glimmer-fp8-dp2 up -d vllm-glimmer-fp8 open-webui
+#
+# The model fits one card (34 GB), so instead of splitting every layer across the two sockets
+# (tensor parallel, an all-reduce over PCIe/QPI after each layer) each GPU serves its own copy and
+# vLLM spreads requests between them. Best for batch work such as labeling crops; one request still
+# runs on one card. Uses GPU 0 and GPU 2. A compose override replaces the whole command.
+services:
+  vllm-glimmer-fp8:
+    environment:
+      CUDA_VISIBLE_DEVICES: "0,2"
+    command: >
+      /models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0
+      --served-model-name muse-glimmer-fp8
+      --generation-config auto
+      --data-parallel-size 2
+      --tensor-parallel-size 1
+      --max-model-len ${GLIMMER_FP8_MAX_LEN:-32768}
+      --gpu-memory-utilization ${GLIMMER_FP8_GPU_UTIL:-0.94}
+      --max-num-seqs ${GLIMMER_FP8_MAX_SEQS:-16}
+      --max-num-batched-tokens ${GLIMMER_FP8_BATCHED:-8192}
+      --enable-auto-tool-choice
+      --tool-call-parser muse_glimmer
+      --reasoning-parser muse_glimmer

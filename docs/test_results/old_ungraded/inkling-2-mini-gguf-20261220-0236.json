@@ -1,0 +1,234 @@
+{
+  "model": "inkling-2-mini-gguf",
+  "effort": "low",
+  "chat": {
+    "reasoning": {
+      "content": "203 minutes \u2014 elapsed 14:10 to 17:45 is 215 min; minus 2\u00d76 = 12 min of stops gives 203 min.",
+      "reasoning_chars": 449,
+      "prompt_tokens": 56,
+      "completion_tokens": 202,
+      "seconds": 2.79,
+      "tokens_per_second": 72.3,
+      "finish": "stop",
+      "correct": true
+    },
+    "code": {
+      "content": "import re\nfrom collections import Counter\n\ndef most_common_words(text, n):\n    words = re.findall(r\"[a-zA-Z]+\", text.lower())\n    return [word for word, _ in Counter(words).most_common(n)]",
+      "reasoning_chars": 478,
+      "prompt_tokens": 40,
+      "completion_tokens": 182,
+      "seconds": 2.38,
+      "tokens_per_second": 76.3,
+      "finish": "stop"
+    },
+    "instruction": {
+      "content": "- Sliding-window layers only keep KV entries for the recent window, so their memory is roughly O(window size) per token position rather than O(context length).\n- Global layers retain long-range KV, but if they are spaced among many local layers, only a minority of layers scale with total sequence length.\n- The mix preserves some long-context reach while capping most layers\u2019 cache footprint, lowering total KV memory without discarding all global dependencies.",
+      "reasoning_chars": 889,
+      "prompt_tokens": 39,
+      "completion_tokens": 305,
+      "seconds": 3.82,
+      "tokens_per_second": 79.8,
+      "finish": "stop"
+    },
+    "facts": {
+      "content": "The 1969 Ford Mustang Boss 429 is known as the high-performance \u201cBoss\u201d version of the 1969 Mustang, centered on a 429 cubic-inch Ford V8 big-block rather than ordinary street-engine specs. It is associated with big-power, drag-strip, and show/racing-style Mustang image rather than a routine daily driver. Its name and presence helped make the Boss lineup a collectible symbol of 1960s Ford performance. I am unsure of the exact production numbers and should not state them as fact. I am also unsure of exact horsepower figures and calibration details, so I will not present a single horsepower number as definitive.",
+      "reasoning_chars": 1325,
+      "prompt_tokens": 47,
+      "completion_tokens": 506,
+      "seconds": 6.46,
+      "tokens_per_second": 78.3,
+      "finish": "stop"
+    }
+  },
+  "batch": {
+    "1": {
+      "wall_seconds": 3.93,
+      "completion_tokens": 300,
+      "aggregate_tokens_per_second": 76.3
+    },
+    "4": {
+      "wall_seconds": 7.46,
+      "completion_tokens": 1130,
+      "aggregate_tokens_per_second": 151.5
+    },
+    "8": {
+      "wall_seconds": 14.69,
+      "completion_tokens": 2186,
+      "aggregate_tokens_per_second": 148.8
+    }
+  },
+  "vision": {
+    "chart": {
+      "content": "{\"title\":\"Quarterly Sales (units)\",\"values\":{\"Q1\":12,\"Q2\":30,\"Q3\":21,\"Q4\":45},\"highest\":\"Q4\",\"circle_color\":\"red\"}",
+      "reasoning_chars": 184,
+      "prompt_tokens": 342,
+      "completion_tokens": 132,
+      "seconds": 2.17,
+      "tokens_per_second": 60.9,
+      "finish": "stop",
+      "values_correct": true,
+      "highest_correct": true
+    },
+    "coco_counts": [
+      {
+        "image": "000000026097.jpg",
+        "truth": {
+          "person": 0,
+          "vehicles": 4
+        },
+        "model": {
+          "person": 1,
+          "vehicles": 4
+        },
+        "seconds": 4.75,
+        "completion_tokens": 351
+      },
+      {
+        "image": "000000029962.jpg",
+        "truth": {
+          "person": 3,
+          "vehicles": 1
+        },
+        "model": {
+          "person": 2,
+          "vehicles": 3
+        },
+        "seconds": 6.25,
+        "completion_tokens": 483
+      },
+      {
+        "image": "000000105252.jpg",
+        "truth": {
+          "person": 0,
+          "vehicles": 4
+        },
+        "model": {
+          "person": 0,
+          "vehicles": 3
+        },
+        "seconds": 5.02,
+        "completion_tokens": 382
+      },
+      {
+        "image": "000000117644.jpg",
+        "truth": {
+          "person": 1,
+          "vehicles": 3
+        },
+        "model": {
+          "person": 1,
+          "vehicles": 3
+        },
+        "seconds": 4.87,
+        "completion_tokens": 370
+      }
+    ],
+    "vehicle_label_batch": {
+      "reasoning_chars": 669,
+      "prompt_tokens": 827,
+      "completion_tokens": 188,
+      "seconds": 3.45,
+      "tokens_per_second": 54.5,
+      "finish": "stop",
+      "model": [
+        "car",
+        "none",
+        "none",
+        "truck"
+      ],
+      "truth_most_common": [
+        "car",
+        "car",
+        "car",
+        "car"
+      ],
+      "images": [
+        "000000026097.jpg",
+        "000000029962.jpg",
+        "000000105252.jpg",
+        "000000117644.jpg"
+      ]
+    }
+  },
+  "killboy": {
+    "crops": 12,
+    "exact_class_correct": 10,
+    "accuracy": 0.833,
+    "total_seconds": 18.4,
+    "completion_tokens": 1200,
+    "rows": [
+      {
+        "image": "img_0449.jpg",
+        "truth": "adventurebike",
+        "model": "adventurebike",
+        "correct": true
+      },
+      {
+        "image": "img_0326.jpg",
+        "truth": "corvette",
+        "model": "corvette",
+        "correct": true
+      },
+      {
+        "image": "img_0247.jpg",
+        "truth": "cruiserbike",
+        "model": "trike",
+        "correct": false
+      },
+      {
+        "image": "img_0427.jpg",
+        "truth": "frsbrz86",
+        "model": "frsbrz86",
+        "correct": true
+      },
+      {
+        "image": "img_0464.jpg",
+        "truth": "hondacar",
+        "model": "hondacar",
+        "correct": true
+      },
+      {
+        "image": "img_0338.jpg",
+        "truth": "hyundiacar",
+        "model": "hyundiacar",
+        "correct": true
+      },
+      {
+        "image": "img_0360.jpg",
+        "truth": "mopar",
+        "model": "mopar",
+        "correct": true
+      },
+      {
+        "image": "img_0311.jpg",
+        "truth": "nissancar",
+        "model": "infiniti",
+        "correct": false
+      },
+      {
+        "image": "img_0302.jpg",
+        "truth": "pickup",
+        "model": "pickup",
+        "correct": true
+      },
+      {
+        "image": "img_0344.jpg",
+        "truth": "sportbike",
+        "model": "sportbike",
+        "correct": true
+      },
+      {
+        "image": "img_0304.jpg",
+        "truth": "suv",
+        "model": "suv",
+        "correct": true
+      },
+      {
+        "image": "img_0257.jpg",
+        "truth": "touringbike",
+        "model": "touringbike",
+        "correct": true
+      }
+    ]
+  }
+}

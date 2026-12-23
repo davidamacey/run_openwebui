@@ -1,0 +1,53 @@
+07:19:05 starting vllm-glimmer (layer glimmer) on GPU 0,2
+time="2026-12-20T07:19:05-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Creating 
+ Container vllm-glimmer Created 
+ Container vllm-glimmer Starting 
+ Container vllm-glimmer Started 
+vllm-glimmer
+07:19:07 waiting up to 2400s for health
+07:22:28 healthy after 201s
+(Worker_TP1 pid=344) INFO 12-20 07:21:57 [monitor.py:74] [backbone] torch.compile took 1.61 s in total
+(Worker_TP0 pid=343) INFO 12-20 07:21:58 [monitor.py:74] [dflash_head] torch.compile took 0.35 s in total
+(Worker_TP1 pid=344) INFO 12-20 07:21:58 [monitor.py:74] [dflash_head] torch.compile took 0.39 s in total
+(Worker_TP1 pid=344) INFO 12-20 07:21:58 [monitor.py:74] [dflash2_candidate_selector] torch.compile took 0.02 s in total
+(Worker_TP0 pid=343) INFO 12-20 07:21:58 [monitor.py:74] [dflash2_candidate_selector] torch.compile took 0.02 s in total
+(Worker_TP1 pid=344) INFO 12-20 07:22:13 [model_runner.py:1325] Graph capturing finished in 10 secs, took 0.79 GiB
+(Worker_TP0 pid=343) INFO 12-20 07:22:14 [model_runner.py:1325] Graph capturing finished in 10 secs, took 0.79 GiB
+(EngineCore pid=220) INFO 12-20 07:22:15 [kv_cache_utils.py:1200] GPU KV cache size: 205,315 tokens, Maximum concurrency for 65,536 tokens per request: 3.13x
+0, 35732 MiB, 49140 MiB
+1, 82 MiB, 12288 MiB
+2, 35731 MiB, 49140 MiB
+07:22:29 smoke test
+== models
+muse-glimmer
+== chat
+{
+  "content": "ready",
+  "reasoning": "We need to reply with single word: ready\n\nProbably lower case? The prompt: Reply with the single word: ready\n\nSo output: ready\n\nShould we add punctuation? Probably just ready\n\nNo extra whitespace? Probably just ready\n\nWe must follow instruction.\n\nUser: Reply with the single word: ready\n\nAssistant: ready",
+  "usage": {
+    "prompt_tokens": 159,
+    "total_tokens": 235,
+    "completion_tokens": 76,
+    "completion_tokens_details": {
+      "reasoning_tokens": 65
+    }
+  }
+}
+== vision (.claude/tmp/eval_images/chart.png)
+"The image is a bar chart titled \"Quarterly Sales (units)\" on a white background, showing four colored bars on a black baseline labeled Q1 with 12 (blue), Q2 with 30 (green), Q3 with 21 (mustard), and Q4 with 45 (purple). A solid red circle appears in the top-right corner above the Q4 bar."
+07:22:48 evaluation
+catalog study pipeline: {'per_request': 4, 'workers': 8, 'style': 'pipeline', 'crops': 156, 'wall_seconds': 33.5, 'crops_per_second': 4.66, 'seconds_per_crop': 0.21, 'request_latency_median': 6.0, 'request_latency_max': 16.38, 'exact_correct': 70, 'exact_accuracy': 0.449, 'group_accuracy': 0.449, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 179, 'completion_tokens_per_crop': 46, 'by_class': {'adventurebike': [5, 5], 'corvette': [3, 3], 'cruiserbike': [20, 99], 'frsbrz86': [5, 5], 'hondacar': [2, 2], 'hyundiacar': [1, 1], 'mopar': [7, 7], 'nissancar': [2, 2], 'pickup': [2, 2], 'sportbike': [5, 6], 'suv': [1, 7], 'touringbike': [2, 2], 'trike': [15, 15]}, 'macro_accuracy': 0.86, 'top_confusions': [{'truth': 'cruiserbike', 'model': 'touringbike', 'count': 72}, {'truth': 'cruiserbike', 'model': 'policebike', 'count': 7}, {'truth': 'suv', 'model': 'nissancar', 'count': 6}, {'truth': 'sportbike', 'model': 'motardbike', 'count': 1}]}
+catalog study catalog: {'per_request': 4, 'workers': 8, 'style': 'catalog', 'crops': 156, 'wall_seconds': 27.9, 'crops_per_second': 5.59, 'seconds_per_crop': 0.18, 'request_latency_median': 4.61, 'request_latency_max': 11.59, 'exact_correct': 67, 'exact_accuracy': 0.429, 'group_accuracy': 0.429, 'invalid_class_names': 0, 'prompt_tokens_per_crop': 269, 'completion_tokens_per_crop': 45, 'by_class': {'adventurebike': [5, 5], 'corvette': [3, 3], 'cruiserbike': [17, 99], 'frsbrz86': [5, 5], 'hondacar': [2, 2], 'hyundiacar': [1, 1], 'mopar': [7, 7], 'nissancar': [2, 2], 'pickup': [2, 2], 'sportbike': [6, 6], 'suv': [0, 7], 'touringbike': [2, 2], 'trike': [15, 15]}, 'macro_accuracy': 0.859, 'top_confusions': [{'truth': 'cruiserbike', 'model': 'touringbike', 'count': 79}, {'truth': 'suv', 'model': 'nissancar', 'count': 7}, {'truth': 'cruiserbike', 'model': 'policebike', 'count': 3}]}
+saved docs/test_results/muse-glimmer-20261220-0719-glimmer-bf16-tp2-labels.json
+07:23:49 results saved to docs/test_results/muse-glimmer-20261220-0719-glimmer-bf16-tp2-labels.json
+07:23:49 container log saved to docs/test_results/muse-glimmer-20261220-0719-glimmer-bf16-tp2-labels.container.log
+07:23:49 teardown: stopping vllm-glimmer
+time="2026-12-20T07:23:49-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Stopping 
+ Container vllm-glimmer Stopped 
+time="2026-12-20T07:23:52-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-glimmer
+ Container vllm-glimmer Removing 
+ Container vllm-glimmer Removed 
+07:23:52 GPUs 0,2 are free

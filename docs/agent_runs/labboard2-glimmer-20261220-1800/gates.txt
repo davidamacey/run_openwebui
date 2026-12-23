@@ -1,0 +1,18 @@
+GATE fresh_clone pass 0 (/tmp/gate_glimmer_6BNl/repo)
+GATE compose_config pass 0
+GATE compose_up pass 85
+GATE backend_health pass 0
+GATE backend_openapi pass 0
+GATE frontend_http pass 0
+GATE frontend_serves_app pass 0
+GATE intake_in_api pass 0
+GATE acceptance info 124 (ACCEPTANCE 21/23)
+GATE backend_install pass 29
+GATE backend_ruff pass 0
+GATE backend_ruff_format pass 0
+GATE backend_mypy fail 0 (exit 2, log /tmp/gate_glimmer_6BNl/backend_mypy.log)
+GATE backend_pytest pass 126
+GATE frontend_install pass 2
+GATE frontend_check pass 7
+GATE frontend_build pass 7
+GATE_WORKDIR /tmp/gate_glimmer_6BNl

@@ -1,0 +1,67 @@
+{
+  "model_id": "glimmer-gptq/muse-glimmer-gptq",
+  "compose_layers": "glimmer-gptq+glimmer-gptq-draft",
+  "service": "vllm-glimmer-gptq",
+  "env_overrides": {
+    "GLIMMER_GPTQ_MAX_LEN": "131072"
+  },
+  "image": "vllm/vllm-openai:muse-glimmer-15-x86_64-cu130",
+  "image_id": "sha256:f59ad35e16042a53cabe9346fe9e709465df3dd1d2ebd7b99223d741fbc27b28",
+  "image_repo_digests": [
+    "vllm/vllm-openai@sha256:1a7d0f29f832f7fe83f6aeb45602da389ec12bf4b310f939f99edfe7fb300e82"
+  ],
+  "vllm_version": "0.36.0rc1.dev265+g07131eeac",
+  "vllm_command": [
+    "/models/gptq-community-diyarcelik/839757e57e5904cc076294346d61993b6ad1d006",
+    "--served-model-name",
+    "muse-glimmer-gptq",
+    "--generation-config",
+    "auto",
+    "--tensor-parallel-size",
+    "1",
+    "--max-model-len",
+    "131072",
+    "--gpu-memory-utilization",
+    "0.94",
+    "--max-num-seqs",
+    "16",
+    "--max-num-batched-tokens",
+    "8192",
+    "--enable-auto-tool-choice",
+    "--tool-call-parser",
+    "muse_glimmer",
+    "--reasoning-parser",
+    "muse_glimmer",
+    "--speculative-config",
+    "{\"method\":\"dflash\",\"model\":\"/models/bf16-assistant/f8417c127ef82fd30337acd210ea2a89c9f9f65c\",\"num_speculative_tokens\":15}"
+  ],
+  "ports": [
+    {
+      "mode": "ingress",
+      "host_ip": "127.0.0.1",
+      "target": 8000,
+      "published": "8018",
+      "protocol": "tcp"
+    }
+  ],
+  "gpu_env": "0",
+  "host_gpus": [
+    "0, NVIDIA RTX A6000, 49140 MiB, 620.70.10",
+    "1, NVIDIA GeForce RTX 3080 Ti, 12288 MiB, 620.70.10",
+    "2, NVIDIA RTX A6000, 49140 MiB, 620.70.10"
+  ],
+  "opencode": {
+    "reasoningEffort": "high",
+    "request_body": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 64
+    },
+    "context_limit": 131072,
+    "output_limit": 16384
+  },
+  "repo": "/mnt/nvm/repos/labboard2-glimmer",
+  "repo_base_commit": "9f065a4a4c364267ad0231c14e5bc9bb6eed00fe",
+  "prompt_file": "prompt.txt",
+  "spec_file": "SPEC.md"
+}

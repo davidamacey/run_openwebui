@@ -1,0 +1,65 @@
+#!/bin/bash
+# Create a project from an idea: a git repo with the hand-off files, the owner's hooks and guards, one commit and tag `base`.
+#
+#   hearth-new-project <slug> "<idea>"
+#
+# Environment: HEARTH_PROJECTS_DIR, HEARTH_TEMPLATE_DIR, HEARTH_STD, HEARTH_BOOTSTRAP_FLAGS (default --no-run).
+set -euo pipefail
+
+die() {
+    echo "hearth-new-project: $*" >&2
+    exit 1
+}
+
+slug="${1:-}"
+idea="${2:-}"
+[[ "$slug" =~ ^[a-z][a-z0-9-]{0,39}$ ]] || die "the name must be 1-40 lowercase letters, digits or -, starting with a letter (got '$slug')"
+[[ -n "${idea//[[:space:]]/}" ]] || die 'usage: hearth-new-project <slug> "<idea>"'
+
+projects="${HEARTH_PROJECTS_DIR:-/home/user/projects}"
+template="${HEARTH_TEMPLATE_DIR:-/usr/local/share/hearth/template}"
+std="${HEARTH_STD:-/opt/std}"
+target="$projects/$slug"
+[[ ! -e "$target" ]] || die "$target exists; pick another name or open it"
+
+git init -q -b main "$target"
+# A starting commit before any hook is installed: some of the kit's guards compare against HEAD and fail in a repository
+# without one. The real first commit amends it, so the history still has one commit.
+git -C "$target" commit -q --allow-empty -m "chore: start $slug"
+mkdir -p "$target/docs" "$target/scripts"
+
+# The idea goes in as a quoted block, taken literally (the quotes around the replacement switch off `&` expansion).
+quoted="> ${idea//$'\n'/$'\n'> }"
+fill() {
+    local text
+    text="$(< "$1")"
+    text="${text//__NAME__/"$slug"}"
+    text="${text//__DATE__/"$(date +%F)"}"
+    text="${text//__IDEA__/"$quoted"}"
+    printf '%s\n' "$text" > "$2"
+}
+fill "$template/AGENTS.md.tmpl" "$target/AGENTS.md"
+fill "$template/docs/PLAN.md" "$target/docs/PLAN.md"
+fill "$template/docs/PROGRESS.md" "$target/docs/PROGRESS.md"
+cp "$template/gitignore" "$target/.gitignore"
+for name in setup check run; do
+    cp "$template/scripts/$name.sh" "$target/scripts/$name.sh"
+    chmod 755 "$target/scripts/$name.sh"
+done
+# Claude Code reads CLAUDE.md, Codex and OpenCode read AGENTS.md: one file.
+ln -s AGENTS.md "$target/CLAUDE.md"
+
+git -C "$target" add -A
+read -r -a flags <<< "${HEARTH_BOOTSTRAP_FLAGS---no-run}"
+# Exit 1 is "something needs a person" (printed); the config it writes is what matters.
+python3 "$std/scripts/bootstrap_repo.py" --target "$target" "${flags[@]}" || true
+[[ -f "$target/.pre-commit-config.yaml" ]] || die "bootstrap wrote no hook config; see its output above ($target is kept)"
+
+commit() {
+    git -C "$target" add -A
+    git -C "$target" commit -q --amend -m "chore: start $slug"
+}
+# A formatter hook may change files and fail the first try; a second failure is a real finding.
+commit || commit || die "the first commit failed; fix what the hooks report in $target (never --no-verify)"
+git -C "$target" tag base
+echo "created $target"

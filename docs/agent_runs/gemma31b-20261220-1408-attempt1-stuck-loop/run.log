@@ -1,0 +1,36 @@
+14:08:29 starting vllm-gemma4-31b-qat (gemma4) for gemma4-31b/gemma4-31b-qat on GPU 0; repo /mnt/nvm/repos/labboard-gemma31b; limit 3h
+time="2026-12-20T14:08:29-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-31b-qat Creating 
+ Container vllm-gemma4-31b-qat Created 
+ Container vllm-gemma4-31b-qat Starting 
+ Container vllm-gemma4-31b-qat Started 
+vllm-gemma4-31b-qat
+14:10:02 server healthy after 91s
+14:10:02 tool-call check passed
+14:10:02 agent starting
+15:29:03 STOP file or relay mail: interrupting the agent
+15:29:03 agent ended: interrupted (exit 1)
+{
+ "wall_seconds": 4741,
+ "prompt_tokens": 17726488,
+ "generation_tokens": 129460,
+ "requests": 906,
+ "generation_tokens_per_second": 27.3
+}
+{'commits': 0, 'lines_added': 0, 'lines_deleted': 0, 'churn_ratio': None, 'final_lines': 25, 'survival': None, 'files_touched': 0, 'files_rewritten': 0, 'test_files': 0, 'first_commit_ts': None, 'last_commit_ts': None}
+15:29:04 running the independent gates
+GATE fresh_clone pass 0 (/tmp/gate_gemma31b_KFLy/repo)
+GATE compose_config n/a 0 (no compose file)
+[1699964:1699964:1220/152930.199103:ERROR:components/headless/command_handler/headless_command_handler.cc:403] Page load failed: net::ERR_CONNECTION_REFUSED
+15:29:30 results in docs/agent_runs/gemma31b-20261220-1408
+15:29:30 teardown
+time="2026-12-20T15:29:30-05:00" level=warning msg="Warning: No resource found to remove for project \"labboard-gemma31b\"."
+time="2026-12-20T15:29:30-05:00" level=warning msg="Warning: No resource found to remove for project \"labboard\"."
+time="2026-12-20T15:29:30-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-gemma4-31b-qat Stopping 
+ Container vllm-gemma4-31b-qat Stopped 
+time="2026-12-20T15:29:33-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-gemma4-31b-qat
+ Container vllm-gemma4-31b-qat Removing 
+ Container vllm-gemma4-31b-qat Removed 
+15:29:34 GPUs 0 are free

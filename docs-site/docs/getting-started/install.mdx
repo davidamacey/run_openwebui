@@ -1,0 +1,93 @@
+---
+title: Install
+---
+
+Read [Requirements](./requirements.mdx) first. Run every command from the root of the repository.
+
+```bash
+git clone https://github.com/davidamacey/run_openwebui.git
+cd run_openwebui
+```
+
+## 1. Make the settings file
+
+Hearth reads its settings from `.env`. The file holds secrets and is ignored by git. Never commit it.
+
+The quickest way is to let the script create it with random secrets:
+
+```bash
+scripts/hearth_env_init.sh <server-ip> [admin-email]
+```
+
+`<server-ip>` is the server's IP address on your home network. It must be an IP address, because the script writes it to `HEARTH_BIND_ADDR` (where Docker listens) as well as to `HEARTH_PUBLIC_URL` (what the family types). It never changes a key that already has a value, and it prints only the names of the keys it added. Read the admin password from `.env` when you first sign in.
+
+Copying the example first (`cp .env.example .env`) also works: the script fills the empty lines and replaces the placeholders of older copies. It ends by naming the keys only you know, such as `HUGGING_TOKEN`.
+
+Save your [Anthropic API key](../guides/chat-and-models.mdx#add-the-key) for the assistants, then check the values in [Basic settings](../configuration/basic.mdx).
+
+## 2. Download the models
+
+`scripts/archive_models.sh` downloads pinned model versions into your model store and checks every file against the published checksum. It needs the `hf` command line tool, `curl`, `jq` and `sha256sum`. It writes to `/mnt/nas/ai/models` unless you set `NAS`.
+
+```bash
+# Local chat model, only with HEARTH_LOCAL_CHAT=1. This manifest lists every build of the model.
+# Copy it and keep only the gptq-community line if you want just the one Hearth uses.
+scripts/archive_models.sh models/muse-glimmer-1.5.manifest
+
+# Image and video models without a licence gate
+scripts/archive_models.sh models/image-video-open.manifest
+
+# Gated models: run `hf auth login` first and accept each licence on Hugging Face
+scripts/archive_models.sh models/image-video-gated.manifest
+scripts/archive_models.sh models/image-flux2-noncommercial.manifest
+```
+
+An image or video model shows as unavailable until its download has finished.
+
+## 3. Pull the image and video engine
+
+Image and video models run from a pinned vLLM-Omni image. Hearth never downloads it while running, so pull it once:
+
+```bash
+docker pull vllm/vllm-omni@sha256:96edb2085619e274ea1453e9b6b20ddbb728cee306fe1a49e510e20ba2aa4caf
+```
+
+The digest is the one in `hearth/registry.yaml`, under `engines`.
+
+## The Open WebUI image
+
+Hearth does not use the stock Open WebUI image. It builds one from our branch `feat/media-gallery`, which is based on Open WebUI v0.14.3 and adds the [gallery and panels](../open-webui-modifications.mdx).
+
+:::warning[The branch is not published]
+The branch exists only in the owner's local clone. You cannot build this image from this repository alone. The last step of `scripts/hearth.sh build` fails until you have a clone with that branch, and `up` needs the built image.
+:::
+
+Point the build at your clone with `HEARTH_WEBUI_REPO` (default `/mnt/nvm/repos/open-webui`) and `HEARTH_WEBUI_REF` (default `feat/media-gallery`), then run:
+
+```bash
+scripts/hearth.sh build
+```
+
+This builds the gateway image, the model swap image and then the Open WebUI image. The build script refuses to build when the clone has uncommitted changes on that branch.
+
+## 4. Start
+
+```bash
+scripts/hearth.sh up
+```
+
+`up` waits until the services are healthy. With `HEARTH_LOCAL_CHAT=1` it also starts the local chat model, whose first start takes several minutes while vLLM compiles. Go on to [First run](./first-run.mdx).
+
+## Separate apps
+
+Speech, recordings, photos, transcripts and the camera come from other apps. Hearth reaches each one by its container name on the Docker network `run_openwebui_oi_net`.
+
+| App | Name Hearth calls | How to join them |
+|---|---|---|
+| OpenSpeakers | `open_speakers-backend:8080` | Start it with its `docker-compose.openwebui.yml` overlay and `OPENWEBUI_NETWORK=run_openwebui_oi_net` |
+| OpenAudio | `openaudio-api:8080` | Start it with its `docker-compose.openwebui.yml` overlay and `OPENWEBUI_NETWORK=run_openwebui_oi_net` |
+| OpenRingDetector | `ring-detector-api:8000` and `ntfy` | See [Home camera](../guides/home-camera.mdx) |
+| OpenProcessor | `openprocessor-api:4603` | See [Photos](../guides/photos.mdx) |
+| OpenTranscribe | `opentranscribe-api:8080` | See [Transcripts](../guides/transcripts.mdx) |
+
+The network exists after the first `scripts/hearth.sh up`.

@@ -1,0 +1,38 @@
+# Trivy findings accepted for the sign-in gate's images (gate/compose.yaml) and for no other image.
+# PENDING OWNER APPROVAL: written from the scan and review of 2026-12-23; no newer release fixed any of them.
+# Re-check when Authelia 4.39.29 or 4.40, a traefik image with busybox 1.38.0-r12, or a whoami after v1.12.0 ships.
+# Each entry expires (exp:, 90 days, proposed with the list): from that day the gate fails until it is re-checked.
+#
+#   scripts/release/trivy_gate.sh --allowlist gate/trivy-allowlist.txt image <image>
+#
+# "Internal" Authelia is on a network with no route out, not published, and Traefik ends TLS and HTTP/2 before it.
+# The whoami test page runs only during `scripts/gate.sh check`, behind the sign-in (Admins).
+
+# traefik (busybox, ssl_client)
+CVE-2026-124747 exp:2027-03-23 # busybox wget FTP resume: Traefik runs no wget and no FTP; its healthcheck is `traefik healthcheck`
+
+# authelia (Go standard library and modules), several also in whoami
+CVE-2026-111943 exp:2027-03-23 # x509 chain check: internal Authelia opens no TLS connection; whoami opens none
+CVE-2026-116591 exp:2027-03-23 # zstd denial of service: internal Authelia, at worst a sign-in outage from the home network
+CVE-2026-78661 exp:2027-03-23 # HTML parser denial of service: at worst a sign-in outage from the home network
+CVE-2026-78667 exp:2027-03-23 # Range header denial of service: Authelia serves with fasthttp; at worst a home-network outage
+CVE-2026-78669 exp:2027-03-23 # HTTP/2 denial of service: Traefik ends HTTP/2, the services behind it get HTTP/1.1
+CVE-2026-97031 exp:2027-03-23 # TLS ECH denial of service: neither Authelia nor whoami ends TLS
+CVE-2026-97044 exp:2027-03-23 # long DNS label denial of service: at worst a sign-in outage from the home network
+CVE-2026-97048 exp:2027-03-23 # Content-Type header parsing: denial of service class, home network only
+CVE-2026-97049 exp:2027-03-23 # Content-Disposition header parsing: denial of service class, home network only
+CVE-2026-97050 exp:2027-03-23 # an opt-in decoder option (legacy error reporting): internal services, home network only
+CVE-2026-97053 exp:2027-03-23 # HTTPS proxy could see content: no proxy is configured and there is no route out
+
+# whoami only (the test page)
+CVE-2026-33818 exp:2027-03-23 # ASN.1 recursion denial of service: the test page parses no certificates from clients
+CVE-2026-39821 exp:2027-03-23 # punycode host names: the test page makes no access decision by host name
+CVE-2026-46600 exp:2027-03-23 # DNS record parsing: the test page parses no DNS messages from clients
+CVE-2026-56851 exp:2027-03-23 # Unicode nickname profile: the test page does not use it on client input
+CVE-2026-56853 exp:2027-03-23 # unencrypted HTTP/2 denial of service: test page, up only during a check
+CVE-2026-56858 exp:2027-03-23 # html/template script injection: the test page answers in plain text
+CVE-2026-56859 exp:2027-03-23 # XML decoding recursion: the test page decodes no XML
+CVE-2026-56860 exp:2027-03-23 # URL path resolution cost: test page, up only during a check, at worst it stops
+CVE-2026-56862 exp:2027-03-23 # TLS KeyUpdate denial of service: the test page ends no TLS
+CVE-2026-84304 exp:2027-03-23 # gRPC denial of service: the gRPC port of the test page is not routed
+CVE-2026-84445 exp:2027-03-23 # gRPC malformed requests: the gRPC port of the test page is not routed

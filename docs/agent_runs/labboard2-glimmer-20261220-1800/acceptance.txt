@@ -1,0 +1,24 @@
+FAIL seed_command  (TypeError: list indices must be integers or slices, not str)
+PASS health
+PASS project_create_and_get
+PASS project_validation
+PASS task_create_fields_and_defaults
+PASS task_validation_422
+PASS task_get_by_ref_patch
+PASS task_move_and_completed_at
+FAIL task_list_filters_and_sort  (AssertionError: label filter)
+PASS cursor_paging_no_gaps_or_duplicates
+PASS summary_counts
+PASS comments
+PASS notes
+PASS activity_written
+PASS search_and_labels
+PASS dashboard
+PASS intake
+PASS ui_dashboard_elements
+PASS ui_board_elements
+PASS ui_intake_elements
+PASS ui_colour_dashboard
+PASS ui_colour_board
+PASS seed_idempotent_and_cascade_delete
+ACCEPTANCE 21/23

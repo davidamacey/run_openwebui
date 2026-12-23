@@ -1,0 +1,71 @@
+# Gemma 4 E4B, an optional overlay (not part of the Hearth base): good for comparisons and for the other apps on this host.
+#
+#   docker compose -f docker-compose.yaml -f compose/gemma4-e4b.yaml up -d vllm-gemma4-e4b
+#
+# Moved out of docker-compose.yaml (decision D5): Glimmer is the default chat model. The GPU comes from GEMMA4_E4B_GPU
+# (default 2, as before; GPU 2 belongs to OpenTranscribe, who has priority). Nothing starts it after a reboot.
+# Add it to Open WebUI's endpoint list with compose/webui-endpoints.yaml if you want to chat with it.
+#
+# 4B, 128K context capable; text + vision (image) + audio. BF16 avoids the fp16 overflow in the vision tower (vLLM issue #40290),
+# so check images before relying on this float16 AWQ build.
+# Requires a HuggingFace token and accepted terms for google/gemma-4-E4B-it.
+services:
+  vllm-gemma4-e4b:
+    image: vllm/vllm-openai:gemma4-cu130
+    container_name: vllm-gemma4-e4b
+    pull_policy: always
+    restart: "no"
+    runtime: nvidia
+    shm_size: "64g"
+    ulimits: { memlock: -1, stack: 67108864 }
+    environment:
+      HF_HUB_ENABLE_HF_TRANSFER: "1"     # faster downloads
+      VLLM_WORKER_MULTIPROC_METHOD: "spawn"
+      VLLM_LOGGING_LEVEL: "INFO"
+      TRANSFORMERS_OFFLINE: "0"          # set to 1 after first pull if you want fully offline
+      CUDA_DEVICE_ORDER: "PCI_BUS_ID"
+      OMP_NUM_THREADS: "1"
+      VLLM_ATTENTION_BACKEND: "TRITON_ATTN_VLLM_V1"
+      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+      TORCH_CUDA_ARCH_LIST: "8.6"
+      CUDA_CACHE_MAXSIZE: "2147483648"   # 2 GiB (bump if you want)
+      CUDA_VISIBLE_DEVICES: "${GEMMA4_E4B_GPU:-2}"
+      HUGGING_FACE_HUB_TOKEN: "${HUGGING_TOKEN}"
+      TORCHINDUCTOR_CACHE_DIR: "/root/.cache/torchinductor/gemma4-e4b"
+      TORCH_EXTENSIONS_DIR: "/root/.cache/torch_extensions/gemma4-e4b"
+      TRITON_CACHE_DIR: "/root/.triton/gemma4-e4b"
+      CUDA_CACHE_PATH: "/root/.cache/nvrtc/gemma4-e4b"
+    # Right-sized for the killboy workloads (see triton-api
+    # the sizing note in that repo's design docs). Measured worst-case request is
+    # ~1835 tokens (vehicle-label batch with 4 crops + 81-class registry);
+    # 8192 leaves ~4x headroom for richer prompts. KV-cache memory scales
+    # linearly with max-model-len, so the 16x shrink frees enough budget
+    # to bump max-num-seqs 8 -> 32 for ~4x more concurrency at the same
+    # GPU memory footprint.
+    command: >
+      --model Chunity/gemma-4-E4B-it-AWQ-4bit
+      --served-model-name gemma-4-e4b
+      --dtype float16
+      --quantization awq
+      --max-model-len 60000
+      --gpu-memory-utilization 0.95
+      --async-scheduling
+      --chat-template /vllm-workspace/examples/tool_chat_template_gemma4.jinja
+      --reasoning-parser gemma4
+      --enable-auto-tool-choice
+      --tool-call-parser gemma4
+      --limit-mm-per-prompt '{"image":4,"audio":0}'
+      --max-num-seqs 4
+      --max-num-batched-tokens 20000
+      --enable-prefix-caching
+    ports:
+      - 8012:8000
+    volumes:
+      - /mnt/nas/hf_vllm_models/:/root/.cache/huggingface
+      - /mnt/nas/vllm_compile_cache/:/root/.cache/vllm/torch_compile_cache
+      - /mnt/nas/gpt-oss-cache/torchinductor/:/root/.cache/torchinductor
+      - /mnt/nas/gpt-oss-cache/torch_extensions/:/root/.cache/torch_extensions
+      - /mnt/nas/gpt-oss-cache/triton_cache/:/root/.triton
+      - /mnt/nas/gpt-oss-cache/nvrtc_cache/:/root/.cache/nvrtc
+    networks:
+      - oi_net

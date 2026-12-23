@@ -1,0 +1,78 @@
+---
+title: Hearth Build
+---
+
+Hearth Build turns an idea into a saved, tested project. An agent ([OpenCode](https://opencode.ai) on the local chat model) plans it, writes and tests the code, and commits it. It works inside one locked-down container, which Open WebUI calls a **Machine**. Only the admin can see it. The family chat never runs code.
+
+:::note[Status]
+The sandbox's isolation was checked on a running container. Using it from the admin's chat with approvals, and building a whole project from a chat, are not yet tested.
+:::
+
+## Start it
+
+`HEARTH_BUILD_KEY` must be in `.env` (`scripts/hearth_env_init.sh` adds it). The account on the server that runs this must have user id 1000.
+
+```bash
+scripts/hearth.sh build-sandbox build         # build the sandbox image
+scripts/hearth.sh build-sandbox up            # start the sandbox and its proxy
+scripts/hearth.sh configure --only machine    # register the Machine (admin only)
+```
+
+The agent runs on the local chat model: set `HEARTH_LOCAL_CHAT=1` in `.env` first; `build-sandbox up` refuses without it. `build-sandbox up` recreates Open WebUI and that model once, because both join the sandbox's network.
+
+:::caution[The standards kit is private]
+`build-sandbox build` copies the owner's coding standards and skills into the image from a private repository (`HEARTH_KIT_REPO`, at the commit `HEARTH_KIT_REV`). Without a repository of your own in that place, the build stops.
+:::
+
+## Use it
+
+1. Sign in as the admin and start a new saved chat.
+2. Select the machine **Hearth Build** and a working folder (`/home/user/projects` for a new project).
+3. Pick the model `opencode/glimmer/muse-glimmer-gptq`. Leave the reasoning effort control at its default.
+4. In the chat's **+** menu, set the tool permission to **Ask**.
+5. Type the idea.
+
+| Command | What it does |
+|---|---|
+| `/new-project <idea>` | Creates the project, writes a plan, builds and checks it |
+| `/projects` | Lists saved projects |
+| `/change <request>` | Makes a change on its own branch, checks it and merges it |
+| `/check` | Runs every check on a fresh clone |
+| `/handoff` | Updates the project notes and commits |
+
+One agent turn runs at a time. A turn stops after 2 hours (`HEARTH_BUILD_MAX_S`) or 400 model steps. Committed work is kept, so you can say "continue".
+
+<Screenshot name="hearth-build.png" alt="An admin chat on the Hearth Build machine asking to approve a command" caption="Approving a command" />
+
+## Where the work is
+
+Each project is a git repository in `HEARTH_BUILD_PROJECTS` (default `/mnt/nvm/repos/hearth-projects`).
+
+:::warning[Treat a project as untrusted until you have read it]
+The agent wrote every file, including git settings and hooks. Do not run git or a coding agent inside that folder. Take a clone instead, which leaves those behind:
+
+```bash
+git clone <projects folder>/<name> <your own folder>
+```
+:::
+
+## Safety
+
+| Control | What is set |
+|---|---|
+| Who | Admin only. The agent gets none of the chat's tools or files |
+| Host | No Docker socket, no GPU, not privileged, no `sudo` |
+| Files | The projects folder, its own home volume and a read-only config |
+| Network | An internal network. The public web only through a proxy that refuses private addresses |
+| Refused | `git push`, `gh`, `docker`, `sudo`, `ssh`, `scp`, reading `.env` files |
+| Limits | 8 CPUs, 16 GB memory, one turn at a time |
+
+The boundary is the container and the network. The command allow list is **not** a security boundary. It only decides what asks first. In **Full access** mode, which is Open WebUI's default, nothing asks.
+
+Web search and web fetch are on. Search words go to Exa's public service and pages are fetched from your address. Web pages are untrusted input.
+
+## Backups
+
+`scripts/hearth_build_backup.sh` saves every project as a git bundle under `${HEARTH_DATA}/build-backups` and keeps 14. A nightly systemd timer is in `systemd/`, and it is not installed for you.
+
+The full description is in [docs/HEARTH_BUILD.md](https://github.com/davidamacey/run_openwebui/blob/main/docs/HEARTH_BUILD.md).

@@ -1,0 +1,52 @@
+# Qwen3.8-27B official FP8 (31 GB, Apache-2.0) on ONE A6000 under vLLM. Loading test for comparison with Glimmer.
+#   scripts/stack.sh qwen up -d vllm-qwen38-fp8 open-webui
+# Flags from https://recipes.vllm.ai/Qwen/Qwen3.8-27B.md (needs vLLM >= 0.17 and transformers >= 5.8; the recipe's image is
+# vllm/vllm-openai:qwen38 - set VLLM_QWEN38_FP8_IMAGE to it if the Glimmer image's transformers is too old).
+# Qwen4-35B-A3B is archived but has no layer: its recipe needs a 4-bit-float KV cache and indexer built for Blackwell/Hopper.
+# GPU 0 only; cannot run beside the other GPU 0 layers.
+# Defaults are for coding agents: 131072 context, 4 parallel sequences, 16k prefill chunks (the model tests ran at 32768 and 16: override with VLLM_QWEN38_FP8_MAX_LEN and _MAX_SEQS).
+services:
+  vllm-qwen38-fp8:
+    image: ${VLLM_QWEN38_FP8_IMAGE:-vllm/vllm-openai:muse-glimmer-15-x86_64-cu130}
+    container_name: vllm-qwen38-fp8
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    runtime: nvidia
+    ipc: host
+    shm_size: "32g"
+    ulimits: { memlock: -1, stack: 67108864 }
+    environment:
+      TZ: America/New_York
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      CUDA_VISIBLE_DEVICES: "0"
+      HF_HUB_OFFLINE: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+    command: >
+      /models/qwen3.8-27b-fp8/c3a462cc3d38cf351f3b26cbd763469eeb74ef81
+      --served-model-name qwen38-27b-fp8
+      --tensor-parallel-size 1
+      --max-model-len ${VLLM_QWEN38_FP8_MAX_LEN:-131072}
+      --gpu-memory-utilization ${VLLM_QWEN38_FP8_GPU_UTIL:-0.92}
+      --max-num-seqs ${VLLM_QWEN38_FP8_MAX_SEQS:-4}
+      --max-num-batched-tokens ${VLLM_QWEN38_FP8_BATCHED:-16384}
+      --enable-auto-tool-choice
+      --tool-call-parser qwen3_coder
+      --reasoning-parser qwen3
+    ports:
+      - 127.0.0.1:8019:8000
+    volumes:
+      - /mnt/nas/ai/models/qwen:/models:ro
+      - /mnt/nas/ai/cache/vllm_compile_cache/qwen38-fp8/vllm:/root/.cache/vllm
+      - /mnt/nas/ai/cache/vllm_compile_cache/qwen38-fp8/triton:/root/.triton
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 20
+      start_period: 600s
+    networks:
+      - oi_net

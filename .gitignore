@@ -1,2 +1,30 @@
 .env
 .claude/
+
+# Raw agent logs: every tool output, kept locally only (they can hold personal details)
+docs/agent_runs/**/events.jsonl
+docs/agent_runs/**/agent.err
+docs/agent_runs/**/server.container.log
+.venv/
+.tmp/
+__pycache__/
+*.pyc
+.vscode/
+
+# Hearth: rendered by scripts/hearth_render.py (llama-swap config, connections, availability)
+hearth/generated/
+
+# The owner's kit exported for the build sandbox image (scripts/hearth_build_std.sh)
+hearth/build/std/
+edge/tunnel_token
+edge/.env.pre-edge
+*.pre-edge
+edge/cloudflare_token
+edge/phone_password
+
+# The sign-in gate (docs/GATE.md): settings, secrets, state and rendered configuration
+gate/.env
+gate/secrets/
+gate/data/
+gate/.rendered/
+gate/apps.yaml

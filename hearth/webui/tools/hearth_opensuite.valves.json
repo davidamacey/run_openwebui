@@ -1,0 +1,1 @@
+{"api_url": "http://opensuite-api:8000", "public_host": "${HEARTH_PUBLIC_HOST}", "token": "${OPENSUITE_TOOL_TOKEN}", "timeout_s": 20, "max_results": 8}

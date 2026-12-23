@@ -1,0 +1,12 @@
+aiohttp==3.14.5
+aioresponses==0.7.9
+fastapi==0.168.3
+httpx==0.29.0
+jsonschema==4.26.0
+playwright==1.66.1
+pytest==9.2.0
+python-multipart==0.0.37
+PyYAML==6.0.5
+respx==0.23.1
+uvicorn==0.58.0
+cloudflare==5.11.0

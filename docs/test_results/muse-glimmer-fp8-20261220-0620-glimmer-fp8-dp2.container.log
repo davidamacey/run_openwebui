@@ -1,0 +1,605 @@
+(MainProcess pid=1) INFO 12-20 06:20:56 [model.py:806] Resolved architecture: MuseGlimmerForConditionalGeneration
+(MainProcess pid=1) INFO 12-20 06:20:56 [model.py:2481] Using max model len 32768
+(MainProcess pid=1) INFO 12-20 06:20:59 [frontend_selection.py:283] Frontend selection: frontend=python mode=auto reason=multimodal
+(MainProcess pid=1) INFO 12-20 06:20:59 [serve.py:142] Defaulting api_server_count to data_parallel_size (2).
+(MainProcess pid=1) INFO 12-20 06:20:59 [startup.py:38] 
+(MainProcess pid=1) INFO 12-20 06:20:59 [startup.py:38]        █     █     █▄   ▄█
+(MainProcess pid=1) INFO 12-20 06:20:59 [startup.py:38]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.36.0rc1.dev265+g07131eeac
+(MainProcess pid=1) INFO 12-20 06:20:59 [startup.py:38]   █▄█▀ █     █     █     █  model   /models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0
+(MainProcess pid=1) INFO 12-20 06:20:59 [startup.py:38]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(MainProcess pid=1) INFO 12-20 06:20:59 [startup.py:38] 
+(MainProcess pid=1) INFO 12-20 06:20:59 [startup.py:96] non-default args: {'model_tag': '/models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0', 'api_server_count': 2, 'enable_auto_tool_choice': True, 'tool_call_parser': 'muse_glimmer', 'model': '/models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0', 'max_model_len': 32768, 'served_model_name': ['muse-glimmer-fp8'], 'reasoning_parser': 'muse_glimmer', 'data_parallel_size': 2, 'gpu_memory_utilization': 0.94, 'max_num_batched_tokens': 8192, 'max_num_seqs': 16}
+(MainProcess pid=1) INFO 12-20 06:20:59 [model.py:806] Resolved architecture: MuseGlimmerForConditionalGeneration
+(MainProcess pid=1) INFO 12-20 06:20:59 [model.py:2481] Using max model len 32768
+(MainProcess pid=1) INFO 12-20 06:20:59 [scheduler.py:422] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(MainProcess pid=1) INFO 12-20 06:20:59 [kernel.py:739] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(MainProcess pid=1) WARNING 12-20 06:20:59 [vllm.py:2561] Auto-initialization of reasoning token IDs failed. Please check whether your reasoning parser has implemented the `reasoning_start_str` and `reasoning_end_str`.
+(MainProcess pid=1) INFO 12-20 06:20:59 [compilation.py:427] Enabled custom fusions: norm_quant, act_quant
+(MainProcess pid=1) INFO 12-20 06:20:59 [utils.py:1294] Started DP Coordinator process (PID: 195)
+(MainProcess pid=1) INFO 12-20 06:20:59 [numa_utils.py:576] Automatic NUMA binding unavailable on this host; starting unbound. Enable debug logging for the skip reason.
+(MainProcess pid=1) INFO 12-20 06:21:12 [utils.py:261] Started 2 API server processes
+(EngineCore_DP0 pid=199) INFO 12-20 06:21:12 [core.py:162] Initializing a V1 LLM engine (v0.36.0rc1.dev265+g07131eeac) with config: model='/models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0', speculative_config=None, tokenizer='/models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=32768, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=compressed-tensors, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, compact_layers=False, enable_return_hidden_states=False, max_bytes=None, object_key_prefix=None, object_store='mooncake', object_store_extra_config={}), kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='muse_glimmer', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=muse-glimmer-fp8, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['+quant_fp8', 'none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::short_conv', 'vllm::zaya_cca', 'vllm::zaya_single_forward_attention', 'vllm::zaya_single_forward_attend', 'vllm::zaya_ar_decode_attention', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::qwen_gdn_attention_core_fused_norm_rocm', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::nemotron_shortcut_gdp', 'vllm::nemotron_shortcut_sdsa_indexer', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::step5_csa_attention', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_token_budget': 5120, 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [8192], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'use_breakable_cudagraph': False, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32], 'prefill_cudagraph_capture_token_sizes': [1, 2, 4, 8, 16, 24, 32], 'max_prefill_cudagraph_capture_tokens': 32, 'decode_cudagraph_capture_request_sizes': [1, 2, 4, 8, 16], 'max_decode_cudagraph_capture_requests': 16, 'max_decode_cudagraph_capture_tokens': None, 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': True, 'fuse_act_quant': True, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_mla_dual_rms_norm': None, 'fuse_rope_kvcache': None, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 32, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native']), enable_flashinfer_autotune=True, enable_flashinfer_mm_encoder_autotune=False, enable_rocm_segmented_attn_autotune=False, enable_rocm_aiter_gemm_warmup=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, deepep_v2_do_expand=False, deepep_v2_do_cpu_sync=False, monokernel=False, monokernel_tp_experts=False, amd_kernels=AmdKernelsConfig(enabled=True, serving_transient_gib=None, disabled_routes=[], indexer_max_ctx=0, ergo_replicated_vocab_table=False, prefill_warmup=True, ergo_attn_proj_dual_weights=False, ergo_ffn_packed_weights=False), moe_backend='auto', step5_attention_backend='native', sparse_indexer_topk_backend='auto', flashinfer_sparse_mla_kernel='auto', linear_backend='auto', linear_backend_per_quant=None, rdna_hybrid_w4a16_prefill_dequant='disable', b12x_moe_uncompressed_scales=False)
+(EngineCore_DP0 pid=199) INFO 12-20 06:21:12 [multiproc_executor.py:184] DP group leader: node_rank=0, node_rank_within_dp=0, master_addr=127.0.0.1, mq_connect_ip=<private-ip> (local), world_size=1, local_world_size=1
+(EngineCore_DP1 pid=296) INFO 12-20 06:21:13 [multiproc_executor.py:184] DP group leader: node_rank=0, node_rank_within_dp=0, master_addr=127.0.0.1, mq_connect_ip=<private-ip> (local), world_size=1, local_world_size=1
+(ApiServer_0 pid=455) INFO 12-20 06:21:20 [model.py:806] Resolved architecture: MuseGlimmerForConditionalGeneration
+(ApiServer_0 pid=455) INFO 12-20 06:21:20 [model.py:2481] Using max model len 32768
+(ApiServer_1 pid=564) INFO 12-20 06:21:22 [model.py:806] Resolved architecture: MuseGlimmerForConditionalGeneration
+(ApiServer_1 pid=564) INFO 12-20 06:21:22 [model.py:2481] Using max model len 32768
+(ApiServer_0 pid=455) INFO 12-20 06:21:24 [scheduler.py:422] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(ApiServer_0 pid=455) INFO 12-20 06:21:24 [kernel.py:739] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(ApiServer_0 pid=455) WARNING 12-20 06:21:24 [vllm.py:2561] Auto-initialization of reasoning token IDs failed. Please check whether your reasoning parser has implemented the `reasoning_start_str` and `reasoning_end_str`.
+(ApiServer_0 pid=455) INFO 12-20 06:21:24 [compilation.py:427] Enabled custom fusions: norm_quant, act_quant
+(Worker pid=637) INFO 12-20 06:21:25 [parallel_state.py:2024] world_size=1 rank=0 local_rank=0 distributed_init_method=file:///tmp/vllm_dist_30540ac1056c4b119955de3183e55c3d backend=nccl
+(Worker pid=637) INFO 12-20 06:21:25 [parallel_state.py:2524] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, ETP rank 0, EP rank N/A, EPLB rank N/A
+(Worker pid=637) INFO 12-20 06:21:25 [cuda.py:240] NVIDIA Confidential Computing not detected via NVML
+(Worker pid=637) INFO 12-20 06:21:25 [model_runner.py:446] Loading model from scratch...
+(Worker pid=659) INFO 12-20 06:21:26 [parallel_state.py:2024] world_size=1 rank=0 local_rank=1 distributed_init_method=file:///tmp/vllm_dist_2b8285904a4c4c449df7fee10c7dd226 backend=nccl
+(ApiServer_1 pid=564) INFO 12-20 06:21:26 [scheduler.py:422] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(ApiServer_1 pid=564) INFO 12-20 06:21:26 [kernel.py:739] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(ApiServer_1 pid=564) WARNING 12-20 06:21:26 [vllm.py:2561] Auto-initialization of reasoning token IDs failed. Please check whether your reasoning parser has implemented the `reasoning_start_str` and `reasoning_end_str`.
+(ApiServer_1 pid=564) INFO 12-20 06:21:26 [compilation.py:427] Enabled custom fusions: norm_quant, act_quant
+(Worker pid=659) INFO 12-20 06:21:27 [cuda.py:240] NVIDIA Confidential Computing not detected via NVML
+(Worker pid=637) INFO 12-20 06:21:27 [flash_attn.py:1297] Using FlashAttention version 2
+(Worker pid=637) INFO 12-20 06:21:28 [interfaces.py:304] Contains out of vocabulary multimodal tokens? False
+(Worker pid=637) INFO 12-20 06:21:28 [base_loader.py:150] Initializing model took 2.463522 seconds
+(Worker pid=637) INFO 12-20 06:21:28 [weight_utils.py:1138] Filesystem type for checkpoints: EXT4. Checkpoint size: 32.03 GiB. Available RAM: 459.58 GiB.
+(Worker pid=637) INFO 12-20 06:21:28 [weight_utils.py:1161] Auto-prefetch is disabled because the filesystem (EXT4) is not a recognized network FS (NFS/Lustre/WekaFS). If you want to force prefetching, start vLLM with --safetensors-load-strategy=prefetch.
+Loading safetensors checkpoint shards:   0% Completed | 0/12 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards:   8% Completed | 1/12 [00:00<00:06,  1.76it/s]
+(Worker pid=659) INFO 12-20 06:21:29 [interfaces.py:304] Contains out of vocabulary multimodal tokens? False
+Loading safetensors checkpoint shards:   0% Completed | 0/12 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards:  17% Completed | 2/12 [00:01<00:08,  1.15it/s]
+Loading safetensors checkpoint shards:   8% Completed | 1/12 [00:00<00:06,  1.63it/s]
+Loading safetensors checkpoint shards:  25% Completed | 3/12 [00:02<00:07,  1.14it/s]
+Loading safetensors checkpoint shards:  17% Completed | 2/12 [00:01<00:08,  1.14it/s]
+Loading safetensors checkpoint shards:  33% Completed | 4/12 [00:03<00:06,  1.22it/s]
+Loading safetensors checkpoint shards:  25% Completed | 3/12 [00:02<00:07,  1.15it/s]
+Loading safetensors checkpoint shards:  33% Completed | 4/12 [00:03<00:06,  1.26it/s]
+Loading safetensors checkpoint shards:  42% Completed | 5/12 [00:05<00:08,  1.16s/it]
+Loading safetensors checkpoint shards:  42% Completed | 5/12 [00:03<00:05,  1.32it/s]
+(ApiServer_0 pid=455) WARNING 12-20 06:21:37 [encoder_cache_manager.py:534] Raising encoder_cache_size from 8192 to 32759 tokens so one video item fits.
+Loading safetensors checkpoint shards:  50% Completed | 6/12 [00:10<00:16,  2.74s/it]
+Loading safetensors checkpoint shards:  50% Completed | 6/12 [00:09<00:14,  2.43s/it]
+(ApiServer_1 pid=564) WARNING 12-20 06:21:39 [encoder_cache_manager.py:534] Raising encoder_cache_size from 8192 to 32759 tokens so one video item fits.
+[transformers] MuseGlimmer requires frame timestamps to construct prompts, but the `fps` of the input video could not be inferred. Defaulting to `fps=24`. Please provide `video_metadata` for more accurate results.
+(ApiServer_0 pid=455) INFO 12-20 06:21:41 [base.py:355] Multi-modal warmup completed in 3.976s
+[transformers] MuseGlimmer requires frame timestamps to construct prompts, but the `fps` of the input video could not be inferred. Defaulting to `fps=24`. Please provide `video_metadata` for more accurate results.
+(ApiServer_1 pid=564) INFO 12-20 06:21:43 [base.py:355] Multi-modal warmup completed in 3.407s
+Loading safetensors checkpoint shards:  58% Completed | 7/12 [00:16<00:18,  3.66s/it]
+Loading safetensors checkpoint shards:  58% Completed | 7/12 [00:15<00:17,  3.45s/it]
+Loading safetensors checkpoint shards:  67% Completed | 8/12 [00:18<00:13,  3.48s/it]
+Loading safetensors checkpoint shards:  67% Completed | 8/12 [00:19<00:14,  3.62s/it]
+Loading safetensors checkpoint shards:  75% Completed | 9/12 [00:22<00:10,  3.53s/it]
+Loading safetensors checkpoint shards:  75% Completed | 9/12 [00:23<00:10,  3.63s/it]
+Loading safetensors checkpoint shards:  83% Completed | 10/12 [00:28<00:07,  3.99s/it]
+Loading safetensors checkpoint shards:  83% Completed | 10/12 [00:27<00:07,  3.92s/it]
+Loading safetensors checkpoint shards:  92% Completed | 11/12 [00:33<00:04,  4.28s/it]
+Loading safetensors checkpoint shards:  92% Completed | 11/12 [00:32<00:04,  4.24s/it]
+Loading safetensors checkpoint shards: 100% Completed | 12/12 [00:34<00:00,  3.64s/it]
+Loading safetensors checkpoint shards: 100% Completed | 12/12 [00:35<00:00,  3.67s/it]
+Loading safetensors checkpoint shards: 100% Completed | 12/12 [00:35<00:00,  2.97s/it]
+Loading safetensors checkpoint shards: 100% Completed | 12/12 [00:34<00:00,  2.86s/it]
+
+
+(Worker pid=637) INFO 12-20 06:22:04 [default_loader.py:581] Loading weights took 35.89 seconds
+(Worker pid=659) INFO 12-20 06:22:06 [utils.py:486] Backends selected for MuseGlimmerForCausalLM (/models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0):
+(Worker pid=659) INFO 12-20 06:22:06 [utils.py:486]   layer     | count | backend                  | modules
+(Worker pid=659) INFO 12-20 06:22:06 [utils.py:486]   attention |   102 | FLASH_ATTN               | model.layers.[0-51].self_attn.attn, vision_encoder.transformer.[0-49].attn.attn
+(Worker pid=659) INFO 12-20 06:22:06 [utils.py:486]   linear    |   202 | unquantized [w=bfloat16] | model.embed_tokens, vision_encoder.transformer.[0-49].attn.{qkv_proj,o_proj}, vision_encoder.transformer.[0-49].mlp.{c_fc,c_proj}, lm_head
+(Worker pid=659) INFO 12-20 06:22:06 [utils.py:486]   linear    |   260 | HummingFp8LinearKernel   | model.layers.[0-51].self_attn.{qkv_proj,o_proj,output_gate_proj}, model.layers.[0-51].mlp.{gate_up_proj,down_proj}
+(Worker pid=637) INFO 12-20 06:22:06 [utils.py:486] Backends selected for MuseGlimmerForCausalLM (/models/fp8-community-abdulaziz/a92e31a90330b3c9bb9413eee014a69894290ea0):
+(Worker pid=637) INFO 12-20 06:22:06 [utils.py:486]   layer     | count | backend                  | modules
+(Worker pid=637) INFO 12-20 06:22:06 [utils.py:486]   attention |   102 | FLASH_ATTN               | model.layers.[0-51].self_attn.attn, vision_encoder.transformer.[0-49].attn.attn
+(Worker pid=637) INFO 12-20 06:22:06 [utils.py:486]   linear    |   202 | unquantized [w=bfloat16] | model.embed_tokens, vision_encoder.transformer.[0-49].attn.{qkv_proj,o_proj}, vision_encoder.transformer.[0-49].mlp.{c_fc,c_proj}, lm_head
+(Worker pid=637) INFO 12-20 06:22:06 [utils.py:486]   linear    |   260 | HummingFp8LinearKernel   | model.layers.[0-51].self_attn.{qkv_proj,o_proj,output_gate_proj}, model.layers.[0-51].mlp.{gate_up_proj,down_proj}
+(Worker pid=659) INFO 12-20 06:22:06 [model_runner.py:486] Model loading took 32.6 GiB memory and 39.211373 seconds
+(Worker pid=637) INFO 12-20 06:22:06 [model_runner.py:486] Model loading took 32.6 GiB memory and 40.519392 seconds
+(Worker pid=659) INFO 12-20 06:22:06 [topk_topp_sampler.py:132] Using FlashInfer for top-p & top-k sampling.
+(EngineCore_DP1 pid=296) INFO 12-20 06:22:06 [torch_utils.py:302] Reducing Torch threads from 8 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(Worker pid=637) INFO 12-20 06:22:06 [topk_topp_sampler.py:132] Using FlashInfer for top-p & top-k sampling.
+(Worker pid=637) INFO 12-20 06:22:06 [torch_utils.py:302] Reducing Torch threads from 8 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore_DP1 pid=296) INFO 12-20 06:22:06 [utils.py:496] Using LBNHC KV cache layout.
+(EngineCore_DP0 pid=199) INFO 12-20 06:22:06 [torch_utils.py:302] Reducing Torch threads from 8 to 1 for serving. Set OMP_NUM_THREADS in the external environment to override.
+(EngineCore_DP0 pid=199) INFO 12-20 06:22:06 [utils.py:496] Using LBNHC KV cache layout.
+(Worker pid=637) WARNING 12-20 06:22:11 [encoder_cache_manager.py:534] Raising encoder_cache_size from 8192 to 32759 tokens so one video item fits.
+(Worker pid=659) WARNING 12-20 06:22:11 [encoder_cache_manager.py:534] Raising encoder_cache_size from 8192 to 32759 tokens so one video item fits.
+[transformers] MuseGlimmer requires frame timestamps to construct prompts, but the `fps` of the input video could not be inferred. Defaulting to `fps=24`. Please provide `video_metadata` for more accurate results.
+[transformers] MuseGlimmer requires frame timestamps to construct prompts, but the `fps` of the input video could not be inferred. Defaulting to `fps=24`. Please provide `video_metadata` for more accurate results.
+(Worker pid=637) INFO 12-20 06:22:25 [encoder_runner.py:133] Encoder cache will be initialized with a budget of 32759 tokens, and profiled with 2 video items.
+(Worker pid=637) INFO 12-20 06:22:53 [encoder_runner.py:176] Encoder cache can hold 32759 tokens of video embeddings across requests (0.41 GiB, taken from the KV cache).
+(Worker pid=659) INFO 12-20 06:22:53 [monitor.py:49] [backbone] Starting torch.compile
+(Worker pid=637) INFO 12-20 06:22:54 [monitor.py:49] [backbone] Starting torch.compile
+(EngineCore_DP1 pid=296) INFO 12-20 06:23:07 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore_DP0 pid=199) INFO 12-20 06:23:07 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(Worker pid=637) INFO 12-20 06:23:25 [backends.py:1065] [backbone] Using cache directory: /root/.cache/vllm/torch_compile_cache/6b8974f707/rank_0_0/backbone for vLLM's torch.compile
+(Worker pid=637) INFO 12-20 06:23:25 [backends.py:1122] [backbone] Dynamo bytecode transform time: 31.63 s
+(Worker pid=659) INFO 12-20 06:23:27 [backends.py:1065] [backbone] Using cache directory: /root/.cache/vllm/torch_compile_cache/6b8974f707/rank_0_1/backbone for vLLM's torch.compile
+(Worker pid=659) INFO 12-20 06:23:27 [backends.py:1122] [backbone] Dynamo bytecode transform time: 33.55 s
+(EngineCore_DP1 pid=296) INFO 12-20 06:24:07 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(EngineCore_DP0 pid=199) INFO 12-20 06:24:07 [shm_broadcast.py:880] No available shared memory broadcast block found in 60 seconds. This typically happens when some processes are hanging or doing some time-consuming work (e.g. compilation, weight/kv cache quantization).
+(Worker pid=637) INFO 12-20 06:24:11 [backends.py:378] [backbone] Compiling a graph for compile range (1, 8192) takes 43.28 s
+(Worker pid=659) INFO 12-20 06:24:16 [backends.py:378] [backbone] Compiling a graph for compile range (1, 8192) takes 46.37 s
+(Worker pid=637) INFO 12-20 06:24:23 [backends.py:907] collected artifacts: 53 entries, 5 artifacts, 12974929 bytes total
+(Worker pid=637) INFO 12-20 06:24:23 [decorators.py:742] [backbone] saved AOT compiled function to /root/.cache/vllm/torch_compile_cache/torch_aot_compile/fac3758e00150dffeccbbf3d4326c3db6b3c0c79d54c0092fda65c142904db9f/rank_0_0/model
+(Worker pid=637) INFO 12-20 06:24:23 [monitor.py:74] [backbone] torch.compile took 89.17 s in total
+(Worker pid=659) INFO 12-20 06:24:28 [backends.py:907] collected artifacts: 53 entries, 5 artifacts, 12974547 bytes total
+(Worker pid=659) INFO 12-20 06:24:28 [decorators.py:742] [backbone] saved AOT compiled function to /root/.cache/vllm/torch_compile_cache/torch_aot_compile/fac3758e00150dffeccbbf3d4326c3db6b3c0c79d54c0092fda65c142904db9f/rank_0_1/model
+(Worker pid=659) INFO 12-20 06:24:28 [monitor.py:74] [backbone] torch.compile took 94.70 s in total
+(Worker pid=659) INFO 12-20 06:24:44 [monitor.py:103] [backbone] Initial profiling/warmup run took 15.66 s
+(Worker pid=637) INFO 12-20 06:24:44 [monitor.py:103] [backbone] Initial profiling/warmup run took 20.94 s
+(EngineCore_DP1 pid=296) INFO 12-20 06:24:52 [kv_cache_utils.py:907] kv cache group sizes (64, 64, 64, 64)
+(EngineCore_DP1 pid=296) INFO 12-20 06:24:52 [kv_cache_utils.py:908] kv lcm block sizes 64
+(Worker pid=659) INFO 12-20 06:24:52 [kernel_warmup.py:313] JIT kernel warmup starting.
+(Worker pid=637) INFO 12-20 06:24:52 [gpu_worker.py:911] Available KV cache memory: 8.19 GiB
+(EngineCore_DP0 pid=199) INFO 12-20 06:24:52 [kv_cache_utils.py:907] kv cache group sizes (64, 64, 64, 64)
+(EngineCore_DP0 pid=199) INFO 12-20 06:24:52 [kv_cache_utils.py:908] kv lcm block sizes 64
+(Worker pid=637) INFO 12-20 06:24:52 [kernel_warmup.py:313] JIT kernel warmup starting.
+JIT kernel warmup (2 compile keys):   0%|          | 0/2 [00:00<?, ?kernel/s]JIT kernel warmup (2 compile keys):   0%|          | 0/2 [00:00<?, ?kernel/s]JIT kernel warmup (2 compile keys): 100%|██████████| 2/2 [00:39<00:00, 19.70s/kernel, _DecoratedTritonJitKernel (1 keys)]
+(Worker pid=637) INFO 12-20 06:25:32 [kernel_warmup.py:324] JIT kernel warmup finished in 39.47s.
+JIT kernel warmup (2 compile keys): 100%|██████████| 2/2 [00:39<00:00, 19.91s/kernel, _DecoratedTritonJitKernel (1 keys)]
+(Worker pid=659) INFO 12-20 06:25:32 [kernel_warmup.py:324] JIT kernel warmup finished in 39.89s.
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/7 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   0%|          | 0/7 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▍        | 1/7 [00:00<00:03,  1.88it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▊       | 2/7 [00:00<00:01,  3.42it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▍        | 1/7 [00:00<00:02,  2.10it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 3/7 [00:00<00:00,  4.57it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▊       | 2/7 [00:00<00:01,  3.69it/s]Capturing CUDA graphs (PIECEWISE):  57%|█████▋    | 4/7 [00:00<00:00,  5.34it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 3/7 [00:00<00:00,  4.75it/s]Capturing CUDA graphs (PIECEWISE):  71%|███████▏  | 5/7 [00:01<00:00,  6.00it/s]Capturing CUDA graphs (PIECEWISE):  57%|█████▋    | 4/7 [00:00<00:00,  5.32it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▌ | 6/7 [00:01<00:00,  6.30it/s]Capturing CUDA graphs (PIECEWISE):  71%|███████▏  | 5/7 [00:01<00:00,  5.96it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 7/7 [00:01<00:00,  6.68it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 7/7 [00:01<00:00,  5.26it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/5 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):  20%|██        | 1/5 [00:00<00:00,  8.44it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▌ | 6/7 [00:01<00:00,  6.34it/s]Capturing CUDA graphs (FULL):  40%|████      | 2/5 [00:00<00:00,  8.76it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 7/7 [00:01<00:00,  6.67it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 7/7 [00:01<00:00,  5.38it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/5 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):  60%|██████    | 3/5 [00:00<00:00,  8.84it/s]Capturing CUDA graphs (FULL):  20%|██        | 1/5 [00:00<00:00,  8.85it/s]Capturing CUDA graphs (FULL):  80%|████████  | 4/5 [00:00<00:00,  8.89it/s]Capturing CUDA graphs (FULL):  40%|████      | 2/5 [00:00<00:00,  9.01it/s]Capturing CUDA graphs (FULL): 100%|██████████| 5/5 [00:00<00:00,  9.01it/s]Capturing CUDA graphs (FULL): 100%|██████████| 5/5 [00:00<00:00,  8.90it/s]
+Capturing CUDA graphs (FULL):  60%|██████    | 3/5 [00:00<00:00,  8.88it/s]Capturing CUDA graphs (FULL):  80%|████████  | 4/5 [00:00<00:00,  9.00it/s]Capturing CUDA graphs (FULL): 100%|██████████| 5/5 [00:00<00:00,  8.74it/s]Capturing CUDA graphs (FULL): 100%|██████████| 5/5 [00:00<00:00,  8.83it/s]
+(Worker pid=637) INFO 12-20 06:25:47 [model_runner.py:1325] Graph capturing finished in 3 secs, took 0.12 GiB
+(Worker pid=637) INFO 12-20 06:25:47 [gpu_worker.py:1285] Free memory on device (47.05/47.42 GiB) on startup. Desired GPU memory utilization is (0.94, 44.58 GiB). Actual usage is 32.8 GiB for consumed memory (weights + non-torch), 3.59 GiB for peak activation, and 0.12 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=8510406656` (7.93 GiB) to fit into requested memory, or `--kv-cache-memory=11165630464` (10.4 GiB) to fully utilize gpu memory. Current kv cache memory in use is 8.19 GiB.
+(Worker pid=637) INFO 12-20 06:25:47 [startup_timing.py:227] Worker startup took 275.7s: load model 40.4s, torch.compile 89.2s (Triton compile 23.5s), JIT warmup 39.5s (Triton compile 39.4s), CUDA graphs 2.9s. Kernel work (summed): Triton compile 71.9s (91x), Triton cache load 1.6s (1x), FlashInfer JIT not recorded.
+(Worker pid=659) INFO 12-20 06:25:48 [model_runner.py:1325] Graph capturing finished in 3 secs, took 0.12 GiB
+(Worker pid=659) INFO 12-20 06:25:48 [gpu_worker.py:1285] Free memory on device (47.05/47.42 GiB) on startup. Desired GPU memory utilization is (0.94, 44.58 GiB). Actual usage is 32.8 GiB for consumed memory (weights + non-torch), 3.59 GiB for peak activation, and 0.12 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=8510406656` (7.93 GiB) to fit into requested memory, or `--kv-cache-memory=11166285824` (10.4 GiB) to fully utilize gpu memory. Current kv cache memory in use is 8.19 GiB.
+(Worker pid=659) INFO 12-20 06:25:48 [startup_timing.py:227] Worker startup took 274.3s: load model 39.0s, torch.compile 94.7s (Triton compile 25.7s), JIT warmup 39.9s (Triton compile 39.8s), CUDA graphs 3.0s. Kernel work (summed): Triton compile 74.6s (91x), Triton cache load 1.6s (1x), FlashInfer JIT not recorded.
+(Worker pid=637) INFO 12-20 06:25:49 [jit_monitor.py:87] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(Worker pid=659) INFO 12-20 06:25:49 [jit_monitor.py:87] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(Worker pid=637) INFO 12-20 06:25:50 [extensible_kv_cache.py:726] Memory after warmup: 14.1 GiB free, 0.03 GiB committed to the KV cache, 3.59 GiB kept for transient activations (3.59 GiB allocated at peak, 2.6 GiB of torch reservation growth); 9888 KV cache blocks (7.85 GiB) fit within the requested 44.58 GiB. Torch may reserve up to 38.63 GiB.
+(EngineCore_DP0 pid=199) INFO 12-20 06:25:50 [kv_cache_utils.py:1200] GPU KV cache size: 234,960 tokens, Maximum concurrency for 32,768 tokens per request: 7.17x
+(Worker pid=637) INFO 12-20 06:25:50 [extensible_kv_cache.py:569] Extended KV cache to 9888 blocks (7.85 GiB).
+(EngineCore_DP0 pid=199) INFO 12-20 06:25:50 [core.py:433] init engine (profile, create kv cache, warmup model) took 224.03 s (compilation: 89.17 s)
+(Worker pid=659) INFO 12-20 06:25:50 [extensible_kv_cache.py:726] Memory after warmup: 14.1 GiB free, 0.03 GiB committed to the KV cache, 3.59 GiB kept for transient activations (3.59 GiB allocated at peak, 2.6 GiB of torch reservation growth); 9888 KV cache blocks (7.85 GiB) fit within the requested 44.58 GiB. Torch may reserve up to 38.63 GiB.
+(EngineCore_DP1 pid=296) INFO 12-20 06:25:50 [kv_cache_utils.py:1200] GPU KV cache size: 234,960 tokens, Maximum concurrency for 32,768 tokens per request: 7.17x
+(Worker pid=659) INFO 12-20 06:25:50 [extensible_kv_cache.py:569] Extended KV cache to 9888 blocks (7.85 GiB).
+(EngineCore_DP1 pid=296) INFO 12-20 06:25:50 [core.py:433] init engine (profile, create kv cache, warmup model) took 224.12 s (compilation: 94.70 s)
+(EngineCore_DP0 pid=199) WARNING 12-20 06:25:56 [encoder_cache_manager.py:534] Raising encoder_cache_size from 8192 to 32759 tokens so one video item fits.
+(EngineCore_DP1 pid=296) WARNING 12-20 06:25:56 [encoder_cache_manager.py:534] Raising encoder_cache_size from 8192 to 32759 tokens so one video item fits.
+(VLLM_DP_Coordinator pid=195) INFO 12-20 06:25:56 [coordinator.py:261] All engine subscriptions received by DP coordinator
+(EngineCore_DP0 pid=199) INFO 12-20 06:25:56 [kernel.py:739] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(EngineCore_DP1 pid=296) INFO 12-20 06:25:56 [kernel.py:739] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(EngineCore_DP0 pid=199) WARNING 12-20 06:25:56 [vllm.py:2561] Auto-initialization of reasoning token IDs failed. Please check whether your reasoning parser has implemented the `reasoning_start_str` and `reasoning_end_str`.
+(MainProcess pid=1) INFO 12-20 06:25:56 [utils.py:683] Waiting for API servers to complete ...
+(EngineCore_DP0 pid=199) INFO 12-20 06:25:56 [compilation.py:427] Enabled custom fusions: norm_quant, act_quant
+(EngineCore_DP1 pid=296) WARNING 12-20 06:25:56 [vllm.py:2561] Auto-initialization of reasoning token IDs failed. Please check whether your reasoning parser has implemented the `reasoning_start_str` and `reasoning_end_str`.
+(EngineCore_DP1 pid=296) INFO 12-20 06:25:56 [compilation.py:427] Enabled custom fusions: norm_quant, act_quant
+(ApiServer_0 pid=455) WARNING 12-20 06:25:56 [loggers.py:1399] AsyncLLM created with api_server_count more than 1; disabling stats logging to avoid incomplete stats.
+(ApiServer_1 pid=564) WARNING 12-20 06:25:56 [loggers.py:1399] AsyncLLM created with api_server_count more than 1; disabling stats logging to avoid incomplete stats.
+(ApiServer_0 pid=455) INFO 12-20 06:25:56 [entry.py:135] Supported tasks: ['generate']
+(ApiServer_1 pid=564) INFO 12-20 06:25:56 [entry.py:135] Supported tasks: ['generate']
+(ApiServer_1 pid=564) INFO 12-20 06:25:57 [factories.py:109] Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+(ApiServer_0 pid=455) INFO 12-20 06:25:57 [factories.py:109] Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+(ApiServer_1 pid=564) INFO 12-20 06:25:57 [parser_manager.py:45] "auto" tool choice has been enabled.
+(ApiServer_0 pid=455) INFO 12-20 06:25:57 [parser_manager.py:45] "auto" tool choice has been enabled.
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [hf.py:774] Detected the chat template content format to be 'openai'. You can set `--chat-template-content-format` to override this.
+(ApiServer_0 pid=455) WARNING 12-20 06:26:00 [model.py:2208] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'temperature': 1.0, 'top_k': 64, 'top_p': 0.95}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [hf.py:774] Detected the chat template content format to be 'openai'. You can set `--chat-template-content-format` to override this.
+(ApiServer_0 pid=455) WARNING 12-20 06:26:00 [serving.py:338] The chat template requires system-first ordering, so inline system messages in /v1/messages requests (e.g. Claude Code's per-turn reminders) are merged into the leading system prompt. Each new one changes the prompt prefix, so the rest of the conversation misses the prefix cache. Pass a --chat-template that accepts non-leading system messages to avoid this.
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [entry.py:139] Starting vLLM server on http://0.0.0.0:8000
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:210] Available routes are:
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /openapi.json, Methods: HEAD, GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /docs, Methods: HEAD, GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /docs/oauth2-redirect, Methods: HEAD, GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /redoc, Methods: HEAD, GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /load, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /version, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /kv_event_sources, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /health, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /health_generate, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /metrics, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /tokenize, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /detokenize, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/models, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/systemone, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/decisions, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /ping, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /ping, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /invocations, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions/batch, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses/{response_id}, Methods: GET
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/completions, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/messages, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/messages/count_tokens, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /generative_scoring, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /scale_elastic_ep, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /is_scaling_elastic_ep, Methods: POST
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /inference/v1/render_fingerprint, Methods: GET (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions/render, Methods: POST (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/messages/render, Methods: POST (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/completions/render, Methods: POST (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses/render, Methods: POST (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions/derender, Methods: POST (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/completions/derender, Methods: POST (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /inference/v1/generate, Methods: POST (disabled)
+(ApiServer_0 pid=455) INFO 12-20 06:26:00 [launcher.py:220] Route: /inference/v1/abort_requests, Methods: POST (disabled)
+(ApiServer_1 pid=564) WARNING 12-20 06:26:00 [model.py:2208] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'temperature': 1.0, 'top_k': 64, 'top_p': 0.95}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(ApiServer_1 pid=564) WARNING 12-20 06:26:00 [serving.py:338] The chat template requires system-first ordering, so inline system messages in /v1/messages requests (e.g. Claude Code's per-turn reminders) are merged into the leading system prompt. Each new one changes the prompt prefix, so the rest of the conversation misses the prefix cache. Pass a --chat-template that accepts non-leading system messages to avoid this.
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [entry.py:139] Starting vLLM server on http://0.0.0.0:8000
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:210] Available routes are:
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /openapi.json, Methods: HEAD, GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /docs, Methods: HEAD, GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /docs/oauth2-redirect, Methods: HEAD, GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /redoc, Methods: HEAD, GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /load, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /version, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /kv_event_sources, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /health, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /health_generate, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /metrics, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /tokenize, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /detokenize, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/models, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/systemone, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/decisions, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /ping, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /ping, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /invocations, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions/batch, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses/{response_id}, Methods: GET
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/completions, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/messages, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/messages/count_tokens, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /generative_scoring, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /scale_elastic_ep, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /is_scaling_elastic_ep, Methods: POST
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /inference/v1/render_fingerprint, Methods: GET (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions/render, Methods: POST (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/messages/render, Methods: POST (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/completions/render, Methods: POST (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/responses/render, Methods: POST (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/chat/completions/derender, Methods: POST (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /v1/completions/derender, Methods: POST (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /inference/v1/generate, Methods: POST (disabled)
+(ApiServer_1 pid=564) INFO 12-20 06:26:00 [launcher.py:220] Route: /inference/v1/abort_requests, Methods: POST (disabled)
+INFO:     Started server process [455]
+INFO:     Waiting for application startup.
+INFO:     Started server process [564]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:38330 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:49656 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:49666 - "GET /v1/models HTTP/1.1" 200 OK
+INFO:     <private-ip>:49680 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(Worker pid=637) WARNING 12-20 06:26:11 [jit_monitor.py:143] Triton kernel JIT compilation during inference: rotary_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+INFO:     127.0.0.1:52414 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:49828 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60890 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51762 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51768 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51782 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51798 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48422 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48428 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49348 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:48444 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:41130 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:41144 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48606 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33554 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:48616 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:41372 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:41316 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34496 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:38754 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38768 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38790 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38778 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54522 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54546 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54518 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54510 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54506 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54560 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54538 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54498 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:43580 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49990 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:53824 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53826 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:35090 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:52806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54210 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:52822 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:59536 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:40770 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:39740 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:39750 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42468 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:42862 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:41540 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36144 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59552 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:40554 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:40564 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60646 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58864 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:39670 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53170 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:40546 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:44088 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33546 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:58134 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:58142 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:45984 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57248 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:52172 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:52186 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56426 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:46688 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51140 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:57324 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57430 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57438 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57166 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57136 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48452 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:57164 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57148 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:33252 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:33236 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:33264 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:33278 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34654 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34662 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48450 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48462 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48496 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48486 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48444 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48478 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48488 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48498 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33738 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:48504 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60488 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60482 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60510 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60484 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60464 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60466 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60506 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60494 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60514 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56376 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56334 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56374 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56418 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56354 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56372 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56454 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56392 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56370 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56318 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56402 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56344 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56442 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:56420 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49804 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49788 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49822 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49798 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49876 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49862 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49898 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49888 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49918 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49914 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49924 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49846 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49976 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49960 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50002 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49934 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49998 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50026 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49992 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50028 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49948 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50016 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47466 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:49180 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49182 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49208 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49216 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49192 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53524 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52582 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:53534 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53532 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:55910 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:55888 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:55882 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:55886 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46800 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:55902 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38116 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38126 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38138 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:33982 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52496 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:33988 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:33984 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:42136 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:42106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:42152 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:42122 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:42104 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37980 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37968 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37978 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41390 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:37966 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38000 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60398 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60414 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60376 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60430 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60388 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59008 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:54234 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54246 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54216 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54206 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54220 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49986 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49996 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50028 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49970 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50000 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49954 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50018 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50010 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57626 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57640 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57646 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41716 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:57656 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57652 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:57644 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49934 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49922 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49950 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49944 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:49930 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33628 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:43694 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:43710 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:43722 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51534 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51496 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51522 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51546 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:51506 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50560 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:50502 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50504 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50510 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50494 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50526 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36316 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36324 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36342 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36332 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36352 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45472 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:37166 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37174 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37140 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37154 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37180 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60888 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34110 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:60902 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60876 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60892 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60914 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60690 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60708 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48340 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:60732 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60696 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60718 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47976 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:48002 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47988 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47998 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47996 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44840 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:34022 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34042 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34056 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34034 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34068 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36408 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36360 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36368 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36384 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36406 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36390 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:36388 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37262 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37286 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37256 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37274 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37302 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37248 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:37294 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50420 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:47866 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:32854 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:32864 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50898 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58940 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:53002 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:44696 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:44712 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:45162 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:45172 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:42794 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57282 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:42808 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:42594 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:39124 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44288 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:33378 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:50334 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:41642 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:41658 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:54108 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33144 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:54110 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:39630 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:39634 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:38016 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60938 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:60950 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36422 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:60966 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:59142 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:59046 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:59058 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40238 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:35096 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47906 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47922 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47928 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47960 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47968 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47962 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47916 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47946 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:47942 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34938 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:34928 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45556 - "GET /health HTTP/1.1" 200 OK
+INFO:     <private-ip>:53536 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53520 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53500 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53514 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53566 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53488 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53560 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:52290 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:52306 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     <private-ip>:53548 - "POST /v1/chat/completions HTTP/1.1" 200 OK

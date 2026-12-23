@@ -1,0 +1,12 @@
+# The gateway joins the shared ntfy's network (edge/compose.yaml, docs/REMOTE_ACCESS.md) to send status alerts.
+# scripts/hearth.sh adds this file when HEARTH_NTFY_URL points at http://homelab-ntfy/...; the network must exist,
+# so start the edge stack first: scripts/edge.sh up.
+services:
+  hearth-gateway:
+    networks:
+      - oi_net
+      - homelab_ntfy
+
+networks:
+  homelab_ntfy:
+    external: true

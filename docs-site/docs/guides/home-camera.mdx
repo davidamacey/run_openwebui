@@ -1,0 +1,30 @@
+---
+title: Home camera
+---
+
+Adults can ask about the home camera run by [OpenRingDetector](https://github.com/davidamacey/OpenRingDetector): who is there now, what came by, visits and whether they are paid, and the camera's last picture. The tool only reads. Kids have no camera tool.
+
+Each event has a link to its page in the camera app.
+
+<Screenshot name="camera-tool.png" alt="A chat showing a camera event from sample data with a link to the camera app" caption="Asking about the camera" />
+
+## Connect it
+
+1. Run OpenRingDetector with its `docker-compose.openwebui.yml` overlay. It puts the API on Hearth's network as `ring-detector-api:8000`.
+2. Put the camera app's **read-only** key into Hearth's `.env` as `RING_DETECTOR_READ_TOKEN`. It is the `READ_TOKEN` line of the camera app's settings file. Never use its `API_TOKEN`, which can change things.
+
+   ```bash
+   grep '^READ_TOKEN=' <camera app env file> | sed 's/^/RING_DETECTOR_/' >> .env
+   ```
+
+3. Run `scripts/hearth.sh configure --only tools`. Run it again after the key changes.
+
+Without a key, the tool says it has no access.
+
+## Keeping the tool current
+
+The source of this tool is `integrations/openwebui/ring_detector_tools.py` in the OpenRingDetector repository. `hearth/webui/tools/hearth_camera.py` is a copy with only layout changes. Copy it again when the source changes.
+
+## What gets stored
+
+A picture shown in a chat stays in that chat's history and backups until the chat is deleted. The camera app also uses the chat model to write a short description of each event.

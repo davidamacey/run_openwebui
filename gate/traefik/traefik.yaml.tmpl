@@ -1,0 +1,48 @@
+# Traefik static configuration (https://doc.traefik.io/traefik/reference/install-configuration/). scripts/gate_render.py
+# fills in the dollar names and writes gate/.rendered/traefik/traefik.yaml; edit this file, not that one.
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+log:
+  level: INFO
+ping:
+  entryPoint: ping
+entryPoints:
+  # For the container's healthcheck only.
+  ping:
+    address: "127.0.0.1:8082"
+    http:
+      aliasHeadersStrategy: delete
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+      aliasHeadersStrategy: delete
+  # No forwardedHeaders.trustedIPs: nothing sits in front, so X-Forwarded-For sent by a client is dropped.
+  websecure:
+    address: ":443"
+    transport:
+      respondingTimeouts:
+        # The 60 s default cuts off large uploads (recordings, videos).
+        readTimeout: 1h
+    http:
+      # A header such as Remote_User is dropped: some apps read it as Remote-User.
+      aliasHeadersStrategy: delete
+# Routes come from a file, never from Docker labels, so Traefik needs no Docker socket.
+providers:
+  file:
+    filename: /etc/traefik/routes.yaml
+    watch: true
+certificatesResolvers:
+  le:
+    acme:
+      email: $acme_email
+      storage: $acme_storage
+      caServer: $acme_ca
+      # DNS-01: the names are not reachable from the internet. The token is read from CF_DNS_API_TOKEN_FILE.
+      dnsChallenge:
+        provider: cloudflare
+        resolvers: ["1.1.1.1:53"]

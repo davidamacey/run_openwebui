@@ -1,0 +1,18 @@
+02:39:45 starting vllm-glimmer (layer glimmer) on GPU 0,2
+time="2026-12-20T02:39:45-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Creating 
+ Container vllm-glimmer Created 
+ Container vllm-glimmer Starting 
+ Container vllm-glimmer Started 
+vllm-glimmer
+02:39:56 waiting up to 2400s for health
+02:43:59 container log saved to docs/test_results/muse-glimmer-20261220-0239.container.log
+02:43:59 teardown: stopping vllm-glimmer
+time="2026-12-20T02:43:59-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+ Container vllm-glimmer Stopping 
+ Container vllm-glimmer Stopped 
+time="2026-12-20T02:44:09-05:00" level=warning msg="/mnt/nvm/repos/run_openwebui/docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+Going to remove vllm-glimmer
+ Container vllm-glimmer Removing 
+ Container vllm-glimmer Removed 
+02:44:10 GPUs 0,2 are free

@@ -1,0 +1,18 @@
+# Adds Meta's DFlash-2 drafter (BF16, 5.5 GB) to the GPTQ layer. The drafter was built for the BF16 target, so
+# acceptance on the quantized target is measured, not assumed (the model author reports a large gain).
+#   scripts/stack.sh glimmer-gptq+glimmer-gptq-draft up -d vllm-glimmer-gptq open-webui
+services:
+  vllm-glimmer-gptq:
+    command: >
+      /models/gptq-community-diyarcelik/839757e57e5904cc076294346d61993b6ad1d006
+      --served-model-name muse-glimmer-gptq
+      --generation-config auto
+      --tensor-parallel-size 1
+      --max-model-len ${GLIMMER_GPTQ_MAX_LEN:-65536}
+      --gpu-memory-utilization ${GLIMMER_GPTQ_GPU_UTIL:-0.94}
+      --max-num-seqs ${GLIMMER_GPTQ_MAX_SEQS:-16}
+      --max-num-batched-tokens ${GLIMMER_GPTQ_BATCHED:-8192}
+      --enable-auto-tool-choice
+      --tool-call-parser muse_glimmer
+      --reasoning-parser muse_glimmer
+      --speculative-config '{"method":"dflash","model":"/models/bf16-assistant/f8417c127ef82fd30337acd210ea2a89c9f9f65c","num_speculative_tokens":15}'

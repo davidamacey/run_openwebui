@@ -1,0 +1,59 @@
+---
+title: Basic settings
+---
+
+Settings live in `.env` at the root of the repository. `.env.example` lists them with placeholders. These are the ones most installs need.
+
+A value already set in your shell wins over `.env`.
+
+## Accounts and keys
+
+`scripts/hearth_env_init.sh` makes these for you, except the Anthropic key.
+
+| Setting | What it is |
+|---|---|
+| `WEBUI_SECRET_KEY` | Open WebUI's session key |
+| `WEBUI_ADMIN_EMAIL` | Sign-in of the admin account |
+| `WEBUI_ADMIN_PASSWORD` | Password of the admin account |
+| `WEBUI_ADMIN_NAME` | Name of the admin account |
+| `HEARTH_API_KEY` | One key for the model swap server, the gateway, the Open WebUI connections and the chat tools |
+| `ANTHROPIC_API_KEY` | Your own Anthropic key for the [chat model](../guides/chat-and-models.mdx#add-the-key). Usually left empty: `configure` reads OpenSuite's `secrets/llm_api_key` |
+
+The admin account is made on the first boot.
+
+## Address
+
+| Setting | What it is | Default |
+|---|---|---|
+| `HEARTH_PUBLIC_URL` | The address the family types | `http://localhost:8010` |
+| `HEARTH_BIND_ADDR` | Where Open WebUI listens. `127.0.0.1` means this machine only. Set the server's network address so phones can reach it | `127.0.0.1` |
+| `HEARTH_PORT` | Open WebUI's port | `8010` |
+
+:::warning[Home network only]
+Open WebUI is the one service that listens on your network. It is meant for a home network. Do not open it to the internet without your own protection in front of it, such as a VPN.
+:::
+
+## Hardware and storage
+
+| Setting | What it is | Default |
+|---|---|---|
+| `HEARTH_PROFILE` | `one-card`, `two-card` or `home`. See [profiles](./model-registry.mdx#profiles) | `one-card` |
+| `HEARTH_LOCAL_CHAT` | `1` also starts the local chat model on a GPU | not set |
+| `HEARTH_DATA` | Open WebUI data and made media | `/mnt/nas/apps/hearth` |
+| `HEARTH_MODELS_ROOT` | Image and video weights | `/mnt/nas/ai/models` |
+| `HEARTH_CACHE_ROOT` | Compile caches of image and video models | `${HEARTH_DATA}/cache` |
+| `DOCKER_GID` | Group id of the server's `docker` group, so the model swap server can start containers | none; required |
+
+## Apps
+
+| Setting | What it is |
+|---|---|
+| `RING_DETECTOR_READ_TOKEN` | The camera app's read-only key. See [Home camera](../guides/home-camera.mdx) |
+| `HEARTH_PHOTOS`, `HEARTH_PHOTOS_DIR` | Set to `1` and your OpenProcessor checkout. See [Photos](../guides/photos.mdx) |
+| `HEARTH_TRANSCRIPTS` | Set to `1`. See [Transcripts](../guides/transcripts.mdx) |
+
+## When a change takes effect
+
+Open WebUI reads many of its environment settings on the **first boot only** and keeps them in its database. After that, change them in the Admin Panel, or run `scripts/hearth.sh configure` for images, video, speech, the Claude connection, search, permissions, tools and assistants.
+
+For other settings, run `scripts/hearth.sh up` again.
