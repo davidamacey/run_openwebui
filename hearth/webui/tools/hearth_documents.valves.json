@@ -1,0 +1,1 @@
+{"api_url": "http://openpapers-api:8000", "public_host": "${OPENPAPERS_PUBLIC_HOST}", "token": "${OPENPAPERS_HEARTH_TOKEN}", "people": "${OPENPAPERS_HEARTH_PEOPLE}", "default_person": "${OPENPAPERS_DEFAULT_PERSON}", "timeout_s": 20, "max_results": 8}

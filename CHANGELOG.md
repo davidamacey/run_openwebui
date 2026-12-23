@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- `hearth_documents` (Family only): search the household's documents in OpenPapers and read up to 3 pages of one, as the person asking (`OPENPAPERS_HEARTH_PEOPLE`), cited as `[title p. N]`; documents marked sensitive never reach the chat. A `checkout` test fails when the copy drifts from OpenPapers' tool. The token is read from the git-ignored `secrets/openpapers_hearth_token` (`docs/HEARTH.md`, "Documents").
+
 ## [0.1.0] - 2026-12-23
 
 The first release of Hearth, with the model layers, model archive and coding-agent work beside it. Hearth's chat runs on Claude Haiku 5.5 through the Anthropic API (the local model is optional), and the home sign-in gate ships off by default. No container images are published. Hearth's Open WebUI image is built from our branch `feat/media-gallery`, which is not published yet, so the full Hearth setup cannot be built from this repository alone.

@@ -552,6 +552,7 @@ def test_configure_grants_models_and_tools_to_the_groups(configured):
         "hearth_transcripts",
         "hearth_camera",
         "hearth_opensuite",
+        "hearth_documents",
     }
     for tool in fake.tools.values():
         assert fake.readers(tool) == ["Family"]

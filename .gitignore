@@ -25,6 +25,8 @@ edge/phone_password
 # The sign-in gate (docs/GATE.md): settings, secrets, state and rendered configuration
 gate/.env
 gate/secrets/
+# Tokens other apps make for Hearth's chat tools (for example secrets/openpapers_hearth_token)
+secrets/
 gate/data/
 gate/.rendered/
 gate/apps.yaml

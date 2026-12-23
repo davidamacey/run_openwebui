@@ -25,6 +25,7 @@ TOOLS = {
     "hearth_transcripts",
     "hearth_camera",
     "hearth_opensuite",
+    "hearth_documents",
 }
 
 
