@@ -109,3 +109,17 @@ any retrieval, and costs nothing to serve.
 - **D2** Serving software: vLLM pooling or text-embeddings-inference (settled by reading docs, then confirm).
 - **D3** Where the models live while OpenTranscribe holds GPU 1 and 2: GPU 0, or CPU only for the embedder until it is released?
 - **D4** After the experiment: adopt the winner as the Hearth default and re-index existing knowledge bases.
+
+## Model card facts: EmbeddingGemma 2 (read 2026-12-23)
+
+Source: https://huggingface.co/google/embeddinggemma-2 (README). Not gated, Apache 2.0, no token needed.
+
+- One 1.49 GB `model.safetensors` (740M parameters: 270M text, 170M vision, 300M audio). Text only loads 270M with
+  `config_kwargs={"vision_config": None, "audio_config": None}` in SentenceTransformers.
+- 768-dimension vectors, shortenable to 512, 256 or 128 (queries and documents must use the same size); 8,192-token context.
+- bfloat16 or float32 only: float16 silently gives NaN or bad vectors.
+- Text needs task prefixes: query `task: search result | query: {query}`, document `title: {title or none} | text: {content}`.
+  Open WebUI v0.14.3 has `RAG_EMBEDDING_QUERY_PREFIX` and `RAG_EMBEDDING_CONTENT_PREFIX` (config.py) and
+  `SENTENCE_TRANSFORMERS_MODEL_KWARGS` (env.py), so run C can be done with settings only. Its built-in engine cannot pass
+  `config_kwargs`, so in-process it loads all 740M; serving it as an external embeddings endpoint, text only, is the
+  alternative to measure.
