@@ -43,8 +43,7 @@ export const siteConfig = {
   githubRepo,
   editUrlBase: `${githubRepo}/tree/main/docs-site/`,
 
-  // The repository has no licence file, so the site claims none.
-  footerNote: 'Hearth is part of the run_openwebui repository, which has no licence file yet.',
+  footerNote: 'Hearth is part of the run_openwebui repository, licensed under AGPL-3.0.',
 
   heroBadges: ['Self-hosted', 'Home network', 'Built on Open WebUI'],
   heroDemo: null as {src: string; alt: string} | null,
