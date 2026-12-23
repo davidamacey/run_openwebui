@@ -646,6 +646,13 @@ def render(gate: Path, docker: Mapping[str, Sequence[Network]]) -> list[Path]:
             template("authelia/oidc.yml.tmpl"),
         ),
     }
+    oidc = [app.name for app in apps if app.method == "oidc"]
+    if settings.staging and oidc:
+        log.warning(
+            "GATE_ACME_STAGING is true: sign-in by OpenID Connect (%s) fails until the gate has a production "
+            "certificate; set it to false in gate/.env and run scripts/gate.sh up (docs/GATE.md)",
+            ", ".join(oidc),
+        )
     written = []
     for name, text in files.items():
         path = gate / ".rendered" / name

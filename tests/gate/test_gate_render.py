@@ -249,6 +249,28 @@ def test_the_gates_own_internal_network_does_not_count_as_a_clash(tmp_path):
     assert render.render(make_gate(tmp_path), docker)
 
 
+@pytest.mark.parametrize(
+    ("staging", "oidc", "warned"),
+    [("true", True, True), ("false", True, False), ("true", False, False)],
+)
+def test_staging_certificates_with_an_openid_connect_app_are_warned_about(
+    tmp_path, caplog, staging, oidc, warned
+):
+    gate = make_gate(tmp_path, {"GATE_ACME_STAGING": staging})
+
+    def drop_oidc(by_name, data):
+        data["apps"] = [a for a in data["apps"] if a["method"] != "oidc"]
+
+    if not oidc:
+        edit_apps(gate, drop_oidc)
+    render.render(gate, DOCKER)
+    found = [r for r in caplog.records if "production certificate" in r.getMessage()]
+    assert bool(found) is warned
+    if warned:
+        assert "transcribe" in found[0].getMessage()
+        assert found[0].levelno == logging.WARNING
+
+
 def test_a_remembered_device_is_not_signed_out_for_being_idle(tmp_path):
     gate = make_gate(tmp_path)
     render.render(gate, DOCKER)
