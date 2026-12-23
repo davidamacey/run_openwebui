@@ -231,7 +231,7 @@ services:
   ##### Apache Tika - Document/OCR Extraction (fallback engine)
   #######################################
   tika:
-    image: apache/tika:3.4.0.0-full@sha256:33d96e4c936b4bc716e9ca310a2e8d93f609be55571e9f777ae247e85462306f
+    image: apache/tika:4.3.0-1-full@sha256:e1355a6497d8250d76e62ec7e71eb9e48f3c6a713b2130a5ca1dd85c61a30aff
     container_name: tika
     restart: unless-stopped
     ports:
