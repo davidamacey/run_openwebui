@@ -12,6 +12,9 @@ services:
     environment:
       WEBUI_NAME: Hearth
       WEBUI_URL: ${HEARTH_PUBLIC_URL:-http://localhost:8010}
+      # Only Hearth's own address may read its API from a browser (Open WebUI defaults to '*').
+      # Several addresses: separate with ';' (docs.openwebui.com, Hardening).
+      CORS_ALLOW_ORIGIN: ${HEARTH_CORS_ORIGINS:-${HEARTH_PUBLIC_URL:-http://localhost:8010}}
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
       WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL:?set WEBUI_ADMIN_EMAIL in .env}
       WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD:?set WEBUI_ADMIN_PASSWORD in .env}

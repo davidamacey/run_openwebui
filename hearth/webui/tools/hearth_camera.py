@@ -1,6 +1,6 @@
 """
 title: Ring Detector
-description: Ask who came to the house, when the housekeeper left, what animals passed and what the camera sees.
+description: Ask who came to the house, when a regular visitor left, what animals passed and what the camera sees.
 version: 1.0.0
 """
 
@@ -48,7 +48,7 @@ class Tools:
 
     async def house_status(self, __event_emitter__=None) -> str:
         """
-        What is going on at the vacation house right now: who is there, unpaid visits, snow, the last 24 hours and
+        What is going on at the house right now: who is there, unpaid visits, snow, today's events and
         the latest notable events.
         """
 
@@ -64,10 +64,8 @@ class Tools:
                 lines.append("True now: " + ", ".join(view["scenes"]) + ".")
             for visit in view["to_pay"]:
                 lines.append("Not paid yet: " + _visit(api, visit))
-            counts = [_count(n, c) for c, n in view["last_24_hours"].items()]
-            lines.append(
-                "Events in the last 24 hours: " + (", ".join(counts) or "none") + "."
-            )
+            counts = [_count(n, c) for c, n in view["today"]["counts"].items()]
+            lines.append("Events today: " + (", ".join(counts) or "none") + ".")
             if view["last_event_at"]:
                 lines.append(f"Last motion: {api.when(view['last_event_at'])}.")
             if view["notable"]:
@@ -87,7 +85,7 @@ class Tools:
         __event_emitter__=None,
     ) -> str:
         """
-        Find camera events at the vacation house, for example bears, a delivery van, or everything today.
+        Find camera events at the house, for example bears, a delivery van, or everything today.
         :param query: What to look for, in a few English words ("bear", "red car", "ladder"). Empty lists the newest.
         :param category: Optional, one of: incident, wildlife, known, person, vehicle, animal, quiet.
         :param days: How many days to look back, 1 to 365.
@@ -161,9 +159,9 @@ class Tools:
         __event_emitter__=None,
     ) -> str:
         """
-        When known people and vehicles, such as the housekeeper, arrived and left, how long they stayed, and whether
+        When known people and vehicles, such as a regular helper, arrived and left, how long they stayed, and whether
         they were paid.
-        :param who: Part of the name, for example "housekeeper". Empty means everybody.
+        :param who: Part of the name, for example "Sam". Empty means everybody.
         :param days: How many days to look back, 1 to 365. Unpaid and current visits are listed however old.
         :param unpaid_only: Only visits that still have to be paid.
         """
