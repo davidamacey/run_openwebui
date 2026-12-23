@@ -1,0 +1,59 @@
+---
+title: First run and daily commands
+sidebar_label: First run
+---
+
+## Apply the settings
+
+Open WebUI keeps many settings in its database. After the first `up`, apply Hearth's settings:
+
+```bash
+scripts/hearth.sh configure --dry-run   # show what would change, secrets as ***
+scripts/hearth.sh configure             # apply
+```
+
+`configure` signs in as the admin at `HEARTH_PUBLIC_URL`. It sets the image, video, speech and web search connections, creates the Family and Kids groups, sets the default permissions, installs the chat tools and the assistants, and registers the Hearth Build machine. It is safe to run again.
+
+Run one step only with `--only`, which you can repeat. The steps are `images`, `videos`, `speech`, `search`, `groups`, `permissions`, `tools`, `models` and `machine`.
+
+```bash
+scripts/hearth.sh configure --only tools --only models
+```
+
+## Sign in and add the family
+
+1. Open `http://<server>:8010`.
+2. Sign in with the admin email and password from `.env`.
+3. Ask each person to sign up. In **Admin Panel > Users**, change their role from `pending` to `user`.
+4. Move each adult to the **Family** group. See [Accounts and safety](../accounts/accounts-and-safety.mdx).
+
+## Try it
+
+- "Make a watercolour picture of a dog on a beach."
+- "Make a 5 second video of waves."
+- Attach a PDF and ask "Summarise this in five points."
+
+The first picture or video after a quiet time is slow, because the model has to load. It can take several minutes.
+
+<Screenshot name="chat-video.png" alt="A chat with a short generated video in the reply" caption="A short video in the chat" />
+
+## The hearth.sh commands
+
+| Command | What it does |
+|---|---|
+| `scripts/hearth.sh up [--force]` | Renders the settings, removes stale model containers, starts the services and waits until they are healthy |
+| `scripts/hearth.sh down` | Unloads every model and stops the Hearth services |
+| `scripts/hearth.sh status` | Shows each model's state, then `nvidia-smi` |
+| `scripts/hearth.sh models` | Lists every model of the profile and whether it can start |
+| `scripts/hearth.sh configure [args]` | Applies the settings to Open WebUI |
+| `scripts/hearth.sh logs <service>` | Follows the logs of one service |
+| `scripts/hearth.sh build` | Builds the gateway, model swap and Open WebUI images |
+| `scripts/hearth.sh render [--profile NAME]` | Writes `hearth/generated/` from the model registry |
+| `scripts/hearth.sh dev-ui [port]` | Runs the web front end from the Open WebUI clone with live reload (port 5273) |
+| `scripts/hearth.sh build-sandbox build\|up\|down\|status` | The [Hearth Build](../guides/hearth-build.mdx) sandbox |
+| `scripts/hearth.sh transcripts up\|down` | Connects [OpenTranscribe](../guides/transcripts.mdx) |
+| `scripts/hearth.sh photos up\|down` | Connects [OpenProcessor](../guides/photos.mdx) |
+
+`render` and `models` do not read `.env`. Set the profile on the command line when you use them, for example `HEARTH_PROFILE=home scripts/hearth.sh models`.
+
+`up` refuses to start when another program is using GPU 0. Stop that program, or use `--force`.

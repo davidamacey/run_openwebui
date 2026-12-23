@@ -1,0 +1,58 @@
+---
+title: Model registry
+---
+
+`hearth/registry.yaml` is the one list of Hearth's models. From it, `scripts/hearth_render.py` writes the model swap server's config, the Open WebUI connections and the list of what can run. The gateway reads it for its status feed.
+
+## Profiles
+
+A profile says which model may use which GPU. Pick one with `HEARTH_PROFILE`.
+
+| Profile | Chat | Images and video | Speech |
+|---|---|---|---|
+| `one-card` (default) | GPU 0, context 262144, 8 request slots | GPU 0, one model at a time | GPU 0: Kokoro, F5-TTS; Whisper |
+| `two-card` | GPU 0 with a drafter for speed, context 131072, 16 slots | GPU 2 | none |
+| `home` | GPU 0, context 262144, 8 slots | GPU 2 | GPU 1: all speech models |
+
+Change profile by setting `HEARTH_PROFILE` and running `scripts/hearth.sh up`.
+
+## Models
+
+| Model id | Name | Kind | Licence |
+|---|---|---|---|
+| `muse-glimmer-gptq` | Muse Glimmer 1.5 (GPTQ INT4) | chat | Muse Glimmer licence |
+| `docling` | Docling | documents | MIT |
+| `flux-3-image-klein` | FLUX.3 Image Klein (default image model) | image | FLUX Kommunity (home use) |
+| `flux-2-klein-4b` | FLUX.2 klein 4B | image | Apache-2.0 |
+| `flux-2-klein-9b` | FLUX.2 klein 9B | image | FLUX Non-Commercial (home use) |
+| `flux-2-dev` | FLUX.2 dev | image | FLUX Non-Commercial (home use) |
+| `qwen-image-2512` | Qwen-Image 2512 | image | Apache-2.0 |
+| `ltx-2.5-distilled` | LTX-2.5 distilled | video | LTX-2.x Community Licence |
+| `kokoro` | Kokoro 82M | speech | Apache-2.0 |
+| `vibevoice` | VibeVoice Realtime 0.5B | speech | MIT |
+| `f5-tts` | F5-TTS | speech | CC-BY-NC-4.0 |
+| `qwen3-tts` | Qwen3 TTS 1.7B | speech | Apache-2.0 |
+| `fish-speech-s2` | Fish Speech S2 Pro | speech | Fish Audio Research (non-commercial) |
+| `whisper-1` | Whisper | speech to text | MIT |
+| `openaudio` | OpenAudio | recordings | per model, see OpenAudio |
+
+Memory per profile is in [docs/hearth_models.md](https://github.com/davidamacey/run_openwebui/blob/main/docs/hearth_models.md), generated from the registry.
+
+## When a model is unavailable
+
+A model cannot start when the profile gives it no place, when it needs more memory than its GPU pool, or when its weights are missing or not fully downloaded. `scripts/hearth.sh models` says which and why.
+
+## Add or change a model
+
+1. Add the weights to the model store with `scripts/archive_models.sh`.
+2. Add an entry under `models:` in `hearth/registry.yaml`, with a placement for each profile that may run it.
+3. Check and regenerate:
+
+   ```bash
+   python3 scripts/hearth_render.py --check
+   python3 scripts/hearth_render.py --docs
+   ```
+
+4. Run `scripts/hearth.sh up`.
+
+The other sections of the file are `defaults` (the model used when none is named), `gpus` (memory of each card), `engines` (the pinned serving image) and `connections` (what the [status alerts](../guides/status-alerts.mdx) check).

@@ -1,0 +1,76 @@
+---
+title: Gateway API
+---
+
+`hearth-gateway` is a small service in this repository. It runs video jobs, reports the state of the models and checks the connected services.
+
+It listens inside the Docker network at `http://hearth-gateway:8000`, and on the server at `http://127.0.0.1:8032`. It is not reachable from the home network.
+
+Every route except `/health` needs the header `Authorization: Bearer <HEARTH_API_KEY>`. A missing or wrong key gets `401`.
+
+| Method and path | What it does |
+|---|---|
+| `GET /health` | `{"status": "ok"}`. No key |
+| `GET /v1/models` | The video models, each `loaded` or `unloaded` |
+| `POST /v1/videos` | Creates a video job |
+| `GET /v1/videos/{video_id}` | State of one job |
+| `GET /v1/videos/{video_id}/content` | The finished MP4 |
+| `GET /v1/hearth/status` | State of every model |
+| `GET /v1/hearth/connections` | Health of the services and apps |
+| `GET /v1/hearth/models/{model_id}/voices` | The voices of a speech model |
+| `POST /v1/hearth/models/{model_id}/load` | Starts loading a model (`202`) |
+| `POST /v1/hearth/models/{model_id}/unload` | Unloads a model |
+
+## Video jobs
+
+`POST /v1/videos` takes form fields:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `model` | yes | A video model id |
+| `prompt` | yes | What to show |
+| `seconds` | no | Length. Cut to the model's maximum (10) |
+| `size` | no | `WIDTHxHEIGHT`. Rounded down to a multiple of 32 |
+| `input_reference` | no | A first picture |
+
+The answer is a job with `id`, `object`, `model`, `status`, `progress`, `created_at`, `seconds`, `size` and, when it failed, `error.message`. `status` is `queued`, `in_progress`, `completed` or `failed`.
+
+```bash
+curl -H "Authorization: Bearer $HEARTH_API_KEY" \
+     -F model=ltx-2.5-distilled -F prompt="waves at sunset" -F seconds=5 \
+     http://127.0.0.1:8032/v1/videos
+```
+
+Errors: `404` unknown video model; `429` with `Retry-After` when 4 jobs already wait for that model. A model that cannot run in the profile gives a `failed` job with the reason.
+
+Jobs are kept in memory, at most 64, and a restart of the gateway fails the open ones. After each job, video files older than an hour are removed, and the oldest ones when there are more than 20. All of them are removed when the gateway starts.
+
+## Status feed
+
+`GET /v1/hearth/status` returns `profile`, `updated_at`, `pools` and `models`. It is cached for 2 seconds.
+
+Each model has `id`, `name`, `kind`, `state`, `gpu`, `vram_mb`, `expected_load_s`, `since`, `busy`, `available`, `reason`, `source`, `capabilities`, `summary`, `best_for`, `vram_gb`, `licence`, `home_use_only` and `voices_endpoint`.
+
+- `kind`: `chat`, `image`, `video`, `speech`, `transcription`, `audio-processing`, `document`.
+- `state`: `stopped`, `loading`, `ready`, `unloading`, `unavailable`, `error`.
+
+## Connection health
+
+`GET /v1/hearth/connections` returns `checked_at` and a list with `id`, `name`, `kind` (`service` or `app`), `state`, `detail`, `latency_ms` and `used_by`.
+
+| `state` | Meaning |
+|---|---|
+| `up` | Answered well |
+| `degraded` | Answered with an error, an unexpected status, an unexpected sign-in request, or after more than 2 seconds |
+| `not_running` | Connection refused or name not found: the app is not started |
+| `down` | No answer within 3 seconds, or another failure |
+
+The answer never contains an address, key or response body. It is cached for 15 seconds.
+
+## Load and unload
+
+Both answer `{"id": "...", "accepted": true}`. They work for image and video models only. A model Hearth does not start gives `409`, and so does unloading a model while it makes a video. An unknown id gives `404`.
+
+## Voices
+
+`GET /v1/hearth/models/{model_id}/voices` passes on the speech service's voice list. `404` for an unknown model or one with no voices, `502` when the service does not answer.

@@ -1,0 +1,25 @@
+---
+title: Status alerts
+---
+
+The Hearth gateway checks every service and app on its connections list once a minute. When one that was working fails on two checks in a row, it sends one phone notification through [ntfy](https://docs.ntfy.sh/). When it answers again, it sends one more.
+
+- An app that was never started sends nothing.
+- A service that answers slowly or with an error page counts as still working.
+- Tapping an alert opens Hearth (`HEARTH_PUBLIC_URL`).
+- The gateway keeps this state in memory. A restart of the gateway forgets it.
+
+## Get the alerts
+
+Hearth publishes to the ntfy server that [OpenRingDetector](https://github.com/davidamacey/OpenRingDetector) runs, reached on Hearth's network as `ntfy`, on the topic `hearth-status`. Subscribe to that topic in the ntfy phone app, on the same server you use for camera alerts.
+
+<Screenshot name="ntfy-alert.png" alt="A phone notification that says a service is down" caption="An alert on a phone" />
+
+## Settings
+
+| Setting | Meaning |
+|---|---|
+| `HEARTH_NTFY_URL` | Server and topic. Not set: `http://ntfy/hearth-status`. Set to empty: no alerts |
+| `HEARTH_NTFY_TOKEN` | An ntfy access token (`tk_...`), needed only when the server asks for sign-in |
+
+The list of what is checked is the `connections` section of `hearth/registry.yaml`. See [the connections route](../api-reference/gateway.mdx#connection-health).

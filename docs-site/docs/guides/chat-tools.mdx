@@ -1,0 +1,83 @@
+---
+title: Chat tools
+---
+
+A chat tool is a set of functions the model can call. Picture and video generation are Open WebUI's own tools, so Hearth writes none for them. Hearth adds six tools, in `hearth/webui/tools/`.
+
+## Who may use them
+
+All six tools are granted to the **Family** group only. The admin sees everything. **Kids accounts have none of them.** The Hearth assistant has all six attached. Hearth Code and Hearth Kids have none.
+
+`scripts/hearth.sh configure --only tools` installs the tools and writes their admin settings (Open WebUI calls them valves). The Open WebUI Tool Sandbox must stay off, because the tools make network calls.
+
+## Models and speech
+
+File `hearth_switchboard.py`. Needs the Hearth gateway and, for voices, OpenSpeakers.
+
+| Function | What it does |
+|---|---|
+| `list_creative_models` | Lists the image, video and voice models and whether each is ready, loading, off or unavailable |
+| `turn_on_model` | Starts loading a model so the next request is quick. Takes a name, or `image`, `video` or `speech` |
+| `turn_off_model` | Unloads a model to free the GPU. Refused while a video is being made |
+| `list_models` | Lists every model of every kind with what it can do and what it is best for |
+| `list_voices` | Lists the voices available now, saved voices first |
+| `clone_voice` | Saves a named voice from a recording you uploaded in the chat, after you confirm permission |
+| `generate_speech` | Reads text aloud (up to 4000 characters), saves the audio and plays it |
+
+## Conversations
+
+File `hearth_conversation.py`.
+
+| Function | What it does |
+|---|---|
+| `generate_conversation` | Makes one audio file from a script with up to 4 speakers (up to 500 turns and 20000 characters) |
+
+## Recordings
+
+File `hearth_recordings.py`. Needs OpenAudio. It reads only files you uploaded in the same chat.
+
+| Function | What it does |
+|---|---|
+| `clean_audio` | Removes background noise and returns the cleaned audio |
+| `separate_sound` | Pulls out the sound you describe, and returns it and the rest |
+| `who_spoke_when` | Finds the speakers and when each one speaks |
+| `transcribe_audio` | Writes down each line with its time and speaker |
+
+## Photos
+
+File `hearth_photos.py`. Read only. Needs OpenProcessor. See [Photos](./photos.mdx).
+
+| Function | What it does |
+|---|---|
+| `find_photos` | Searches by meaning, words, people, places, dates or text in the picture |
+| `similar_photos` | Finds photos that look like one photo |
+| `describe_photo` | Shows one photo and what is known about it |
+| `list_people` | Lists named people and how many photos each has |
+| `find_collections` | Finds events, trips, albums and memories |
+| `project_overview` | Summarises a curation project, or lists the projects |
+| `find_in_project` | Searches the images of one project |
+
+## Transcripts
+
+File `hearth_transcripts.py`. Read only. Needs OpenTranscribe. See [Transcripts](./transcripts.mdx).
+
+| Function | What it does |
+|---|---|
+| `find_transcripts` | Searches what was said, titles, speaker names and summaries |
+| `read_transcript` | Reads one recording, 60 lines a page, with times and speakers |
+| `read_summary` | Reads the written summary of one recording |
+| `list_speakers` | Lists named speakers |
+
+## Home camera
+
+File `hearth_camera.py`. Read only. Needs OpenRingDetector. See [Home camera](./home-camera.mdx).
+
+| Function | What it does |
+|---|---|
+| `house_status` | Who is there now, unpaid visits and the latest notable events |
+| `find_events` | Finds camera events by words, category or number of days |
+| `show_event` | Shows one event with its picture |
+| `list_visits` | When known people and vehicles came and left, and whether a visit is paid |
+| `show_camera` | Shows the last picture taken on request by a camera |
+
+<Screenshot name="tools-tab.png" alt="Library > Tools with a status chip for each tool" caption="The Tools tab" />

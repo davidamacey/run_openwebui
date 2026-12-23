@@ -1,0 +1,11 @@
+[
+  {"title": "Chat on a local model", "icon": "chat", "desc": "Muse Glimmer 1.5 answers on your own GPU. It reads photos and attached documents."},
+  {"title": "Pictures and short videos", "icon": "image", "desc": "Ask in plain words. Image and video models start on demand and unload after a quiet time."},
+  {"title": "Voices and read aloud", "icon": "voice", "desc": "Read a reply or a text aloud, in a saved voice, or turn a two-person script into one audio file."},
+  {"title": "Recordings", "icon": "wave", "desc": "Clean up noise, pull out one sound, find who spoke when and get a transcript."},
+  {"title": "Your own apps", "icon": "apps", "desc": "Adults can ask about the photo library, past recordings and the home camera. The tools only read."},
+  {"title": "Web search and memory", "icon": "search", "desc": "Search through a local SearXNG with strict SafeSearch, and let Hearth remember facts you tell it."},
+  {"title": "Family and Kids accounts", "icon": "users", "desc": "Every new account starts as a child account with one child-safe assistant and no tools."},
+  {"title": "Status alerts", "icon": "bell", "desc": "A phone notification through ntfy when a service goes down, and one when it is back."},
+  {"title": "Projects built in a sandbox", "icon": "code", "desc": "The admin can have an agent plan, write, test and commit a small project inside a locked-down container."}
+]
