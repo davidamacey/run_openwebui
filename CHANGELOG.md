@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Private addresses in committed container logs and test results under `docs/` are masked as `<private-ip>`.
 
 ### Added
+- `hearth_opensuite` (Family only): search across recordings, photos and videos through OpenSuite, and which of the house's apps are up. Optional: without `OPENSUITE_TOOL_TOKEN` it answers that it has no access. The Hearth prompt names it and stays under its 270-word budget.
 - `HEARTH_GLIMMER_GPU` and `HEARTH_GLIMMER_GPU_UTIL` move Hearth's Glimmer to another card when its profile's card is taken; render checks both, and the start guard checks that card.
 - `LICENSE` (AGPL-3.0, like the other Open* apps). `tests/hearth/unit/test_env_example.py` fails when compose reads a setting `.env.example` does not list.
 - `scripts/edge.sh cloudflare` (`scripts/edge_cloudflare.py`, Cloudflare's Python SDK 5.11.0): the tunnel, route, DNS record and bypass-cache rule by API from one narrow token (`CLOUDFLARED` in `edge/.env` or `.env`), idempotent, with `--dry-run`. `scripts/edge.sh init|rotate phone --generate-phone-password` makes an easy-to-type phone password; `scripts/edge.sh app-env` writes an app's address and token again. `docs/REMOTE_ACCESS.md` records the phone setup and the three causes of "not authorized" (topic prefix, login, Cloudflare's Browser Integrity Check).

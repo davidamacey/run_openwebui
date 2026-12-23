@@ -80,4 +80,13 @@ File `hearth_camera.py`. Read only. Needs OpenRingDetector. See [Home camera](./
 | `list_visits` | When known people and vehicles came and left, and whether a visit is paid |
 | `show_camera` | Shows the last picture taken on request by a camera |
 
+## OpenSuite
+
+File `hearth_opensuite.py`. Read only. Needs OpenSuite (its API on Hearth's network as `opensuite-api`, and `OPENSUITE_TOOL_TOKEN` in `.env`).
+
+| Function | What it does |
+|---|---|
+| `search_archive` | Finds moments across recordings, photos and videos, each with an Open link to its app |
+| `list_apps` | Says which of the house's apps are up, slow, down or not installed, with links |
+
 <Screenshot name="tools-tab.png" alt="Library > Tools with a status chip for each tool" caption="The Tools tab" />

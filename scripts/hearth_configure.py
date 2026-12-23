@@ -109,9 +109,14 @@ SECRET_ENV = (
     "WEBUI_ADMIN_PASSWORD",
     "HEARTH_BUILD_KEY",
     "RING_DETECTOR_READ_TOKEN",
+    "OPENSUITE_TOOL_TOKEN",
 )
-# OpenSpeakers needs no token on the Hearth network; the ring detector may not be set up.
-OPTIONAL_ENV = ("OPENSPEAKERS_API_TOKEN", "RING_DETECTOR_READ_TOKEN")
+# OpenSpeakers needs no token on the Hearth network; the ring detector and OpenSuite may not be set up.
+OPTIONAL_ENV = (
+    "OPENSPEAKERS_API_TOKEN",
+    "RING_DETECTOR_READ_TOKEN",
+    "OPENSUITE_TOOL_TOKEN",
+)
 # Web pages the chat tools link to: by default each app's published port on Hearth's own host, so a link opened on a
 # phone reaches the app. Set the variable in .env to override one (for example once a gateway serves the apps).
 APP_LINK_PORTS = {
@@ -130,6 +135,8 @@ def with_app_links(env: dict[str, str]) -> dict[str, str]:
         name: f"{public.scheme}://{host}:{port}"
         for name, port in APP_LINK_PORTS.items()
     }
+    # The OpenSuite tool builds its links from a host name, not an address.
+    defaults["HEARTH_PUBLIC_HOST"] = public.hostname
     return {**defaults, **{key: value for key, value in env.items() if value}}
 
 

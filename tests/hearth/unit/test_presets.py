@@ -70,7 +70,9 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
         "hearth_photos",
         "hearth_transcripts",
         "hearth_camera",
+        "hearth_opensuite",
     ]
+    assert "OpenSuite tool" in system and "which apps are up" in system
     assert "photo tools" in system and "answer only from them" in system
     assert "transcript tools" in system and "share links" in system
     assert preset["params"]["function_calling"] == "native"

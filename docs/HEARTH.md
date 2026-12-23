@@ -153,6 +153,21 @@ Connecting it:
 
 What it stores: a picture shown in a chat stays in that chat's history and backups until the chat is deleted. The ring detector also sends each event's contact sheet to Glimmer for a one-sentence description, one at a time, and waits while Glimmer is down.
 
+## OpenSuite (search across the apps, and which apps are up)
+
+Adults (the Family group) can ask Hearth about a topic across the recordings, photos and videos at once, and which of the house's apps are up. The `hearth_opensuite` chat tool is read-only: `search_archive` (moments from OpenSuite's index, each with an Open link to the app) and `list_apps` (OpenSuite Home's list with each app's state). Kids and Hearth Kids have no OpenSuite tool.
+
+The tool's source is `integrations/openwebui/opensuite_tools.py` in the OpenSuite repo. Copy it here as `hearth/webui/tools/hearth_opensuite.py` when it changes.
+
+Connecting it:
+
+1. OpenSuite runs with its compose file, which puts its API on Hearth's network as `opensuite-api:8000` (health check `/healthz`, shown on Hearth's connections).
+2. Put OpenSuite's tool token into Hearth's `.env` as `OPENSUITE_TOOL_TOKEN` (one line, from OpenSuite's `secrets/tool_token`; never print it):
+   `printf 'OPENSUITE_TOOL_TOKEN=%s\n' "$(cat <OpenSuite>/secrets/tool_token)" >> .env`
+3. `scripts/hearth.sh configure --only tools` puts the token and Hearth's host name (`HEARTH_PUBLIC_HOST`, from `HEARTH_PUBLIC_URL`, used for the links) into the tool's settings.
+
+Without the token the tool answers that it has no access, and the rest of Hearth is unchanged.
+
 ## Web search (SearXNG)
 
 Adults (the Family group) can ask Hearth about things on the web. It searches through SearXNG, a free search service that runs here (`hearth-searxng`, `compose/hearth.yaml`). It has no account and no key. It asks several public search engines and shows Glimmer the results.

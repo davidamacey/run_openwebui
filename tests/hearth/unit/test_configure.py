@@ -524,6 +524,7 @@ def test_configure_grants_models_and_tools_to_the_groups(configured):
         "hearth_switchboard",
         "hearth_transcripts",
         "hearth_camera",
+        "hearth_opensuite",
     }
     for tool in fake.tools.values():
         assert fake.readers(tool) == ["Family"]
@@ -739,3 +740,16 @@ def test_configure_turns_on_web_search_and_sends_only_the_search_fields(configur
     assert fake.web == hc.SEARCH_SETTINGS
     (post,) = [b for path, b in fake.posts if path == "/api/v1/retrieval/config/update"]
     assert set(post) == {"web"}
+
+
+def test_the_opensuite_tool_gets_hearths_host_name_for_its_links():
+    env = hc.with_app_links({"HEARTH_PUBLIC_URL": "http://hearth.example.test:8010"})
+    assert env["HEARTH_PUBLIC_HOST"] == "hearth.example.test"
+
+
+def test_hearth_configures_without_an_opensuite_token():
+    # OpenSuite is optional: an unset token leaves the tool answering that it has no access.
+    assert (
+        "OPENSUITE_TOOL_TOKEN" in hc.OPTIONAL_ENV
+        and "OPENSUITE_TOOL_TOKEN" in hc.SECRET_ENV
+    )
