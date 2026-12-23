@@ -17,6 +17,7 @@ Nothing is live until you do these. Each step says what you should see; stop at 
 | 3 | `ls -l edge/.env` | `-rw-------` (only you can read it) |
 | 4 | `scripts/edge.sh up` | `only ntfy starts`, then `Container hearth-edge-ntfy-1 Healthy` |
 | 5 | `scripts/edge.sh check` | ten lines, every one starting with `pass`. Run it once, not in a loop. |
+| 6a | If `ntfy.<your domain>` was used before (an older tunnel): clear the old name first (Setup, part 2, "Used the name before?") | no DNS record named `ntfy` left; any old tunnel shows **Inactive** or is deleted |
 | 6 | Cloudflare: create the tunnel `home`, copy its token (Setup, part 2, steps 1-2) | a page with an install command; you did not run it |
 | 7 | Save the token at the hidden prompt, then `scripts/edge.sh up` | `Container hearth-edge-cloudflared-1 Healthy` |
 | 8 | `scripts/edge.sh status` | `tunnel: connected to Cloudflare`; the dashboard shows the tunnel **Healthy** |
@@ -87,6 +88,15 @@ scripts/edge.sh check     # every line must say pass
 ### 2. In the Cloudflare dashboard (about 10 minutes)
 
 Your domain must show **Active** at `dash.cloudflare.com`.
+
+**Used the name before?** If an older tunnel served `ntfy.<your domain>`, clear it before step 5. Otherwise Cloudflare
+refuses the new route ("a record with that host already exists"), or the name keeps pointing at the dead tunnel.
+
+- **Networking** → **Tunnels**: open the old tunnel. If it shows **Healthy**, a connector still runs on some machine:
+  stop it there first. On its **Routes** tab (older menus: **Public Hostname**), delete the `ntfy` route.
+- On your domain, **DNS** → **Records**: if a record named `ntfy` is still there (usually a CNAME ending in
+  `cfargotunnel.com`), delete it. The new route creates a fresh one.
+- Delete the old tunnel itself once nothing uses it. You do not need it.
 
 1. **Networking** → **Tunnels** → **Create a tunnel** → **Cloudflared**. Name it `home` → **Create Tunnel**.
 2. The next page shows an install command with a long token after `--token`. Copy only the token. Do not run the command.
