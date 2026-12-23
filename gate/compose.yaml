@@ -73,7 +73,8 @@ services:
       AUTHELIA_SESSION_SECRET_FILE: /run/secrets/session_secret
       AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /run/secrets/storage_key
       AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /run/secrets/reset_jwt_secret
-    secrets: [session_secret, storage_key, reset_jwt_secret, oidc_hmac_secret, oidc_jwks.pem]
+      AUTHELIA_SESSION_REDIS_PASSWORD_FILE: /run/secrets/valkey_password
+    secrets: [session_secret, storage_key, reset_jwt_secret, oidc_hmac_secret, oidc_jwks.pem, valkey_password]
     volumes:
       - ./.rendered/authelia:/config:ro
       - ./data/authelia:/data
@@ -100,14 +101,18 @@ services:
     <<: *hardening
     image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
     container_name: hearth-gate-valkey
-    # Sessions are written to disk, so a restart does not sign the household out. No password: only Traefik and Authelia
-    # share this network, and Authelia encrypts what it stores.
-    command: ["valkey-server", "--dir", "/data", "--appendonly", "yes", "--protected-mode", "no"]
+    # The configuration (with the password) is rendered by scripts/gate_render.py.
+    command: ["valkey-server", "/etc/valkey/valkey.conf"]
+    secrets: [valkey_password]
     volumes:
+      - ./.rendered/valkey:/etc/valkey:ro
       - ./data/valkey:/data
     networks: [internal]
+    labels:
+      hearth.gate.config: "${GATE_VALKEY_SHA:-none}"
     healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
+      # valkey-cli exits 0 on an error reply too, so look for the answer.
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/valkey_password)\" valkey-cli ping | grep -q PONG"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -116,8 +121,10 @@ services:
     pids_limit: 128
 
   # Test page: shows the request as an app would get it. It never gets a gate secret, and only Admins may open it.
+  # `scripts/gate.sh check` starts it and removes it again; it does not run otherwise.
   whoami:
     <<: *hardening
+    profiles: ["check"]
     image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
     container_name: hearth-gate-whoami
     command: ["--port=8080"]
@@ -138,6 +145,8 @@ secrets:
     file: ./secrets/oidc_hmac_secret
   oidc_jwks.pem:
     file: ./secrets/oidc_jwks.pem
+  valkey_password:
+    file: ./secrets/valkey_password
 
 networks:
   # Made by `scripts/gate.sh init` with a fixed range; each app's web container joins it.

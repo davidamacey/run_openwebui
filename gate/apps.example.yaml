@@ -18,7 +18,8 @@ apps:
   - name: suite
     id: opensuite
     upstream: http://opensuite-web-1:3000
-    method: gate
+    method: headers
+    secret_header: X-Gate-Secret
     groups: [Family]
 
   - name: transcribe

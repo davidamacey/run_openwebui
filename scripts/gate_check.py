@@ -283,7 +283,7 @@ class Checks:
         self.note(
             "G-3",
             "manual",
-            "open the test page from another home device and read X-Forwarded-For",
+            "scripts/gate.sh up whoami, open it from another home device, read X-Forwarded-For",
         )
         self.add(
             "G-4",

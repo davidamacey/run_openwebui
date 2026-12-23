@@ -6,7 +6,7 @@
 #   scripts/gate.sh add-user --test | remove-user <name>
 #   scripts/gate.sh add-app <app> [--redirect /callback/path] | rotate <app>
 #   scripts/gate.sh render               write the Traefik and Authelia configuration
-#   scripts/gate.sh up [service...] | down | status | logs <service>
+#   scripts/gate.sh up [service...] | down | status | logs <service>   (`up whoami` shows the test page)
 #   scripts/gate.sh check [--no-disruptive]     the live checks G-1 to G-11
 #
 # Secrets stay in gate/.env, gate/secrets/ and gate/.rendered/ (git-ignored, mode 600); nothing here prints them.
@@ -42,6 +42,7 @@ compose() {
     GATE_UID="$(id -u)" GATE_GID="$(id -g)" \
         GATE_TRAEFIK_SHA="$(config_sha gate/.rendered/traefik/traefik.yaml)" \
         GATE_AUTHELIA_SHA="$(config_sha gate/.rendered/authelia/configuration.yml)" \
+        GATE_VALKEY_SHA="$(config_sha gate/.rendered/valkey/valkey.conf)" \
         docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f gate/compose.yaml "$@"
 }
 
@@ -52,7 +53,16 @@ cmd_up() {
     private "$TOKEN_FILE"
     [[ -s "$USERS_FILE" ]] || die "nobody can sign in yet; run: scripts/gate.sh add-user"
     python3 -I scripts/gate_render.py
+    # Authelia's own check, offline, before anything is started or restarted.
+    python3 -I scripts/gate.py validate
     compose up -d --wait --wait-timeout 180 "$@"
+}
+
+# The test page runs only while the checks do.
+cmd_check() {
+    compose --profile check up -d --wait --wait-timeout 60 whoami
+    trap 'compose --profile check rm --stop --force whoami' EXIT
+    python3 -I scripts/gate_check.py "$@"
 }
 
 cmd="${1:-}"
@@ -60,9 +70,9 @@ if (($# > 0)); then shift; fi
 case "$cmd" in
     init | add-user | remove-user | add-app | rotate) exec python3 -I scripts/gate.py "$cmd" "$@" ;;
     render) exec python3 -I scripts/gate_render.py "$@" ;;
-    check) exec python3 -I scripts/gate_check.py "$@" ;;
+    check) cmd_check "$@" ;;
     up) cmd_up "$@" ;;
-    down) compose down ;;
+    down) compose --profile check down ;;
     status) compose ps --format 'table {{.Service}}\t{{.Status}}' ;;
     logs) compose logs --tail 200 -f "${1:?service name}" ;;
     *)

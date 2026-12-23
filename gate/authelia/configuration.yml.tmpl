@@ -36,8 +36,11 @@ session:
       authelia_url: $authelia_url
       default_redirection_url: $default_url
       expiration: '1d'
-      inactivity: '1d'
-      # A "remember me" session is not ended by inactivity; passkey sign-in needs it on.
+      # Authelia 4.39 does not apply inactivity to a "remember me" session (handleAuthnCookieValidateInactivity
+      # returns early on KeepMeLoggedIn, internal/handlers/handler_authz_authn.go). Set to the same span anyway, so
+      # the year does not hang on that; a session that is not remembered still ends with `expiration`.
+      inactivity: $remember_me
+      # Passkey sign-in needs "remember me" on to be kept for this long.
       remember_me: $remember_me
 regulation:
   max_retries: 5

@@ -36,7 +36,8 @@ ENV = {
     "GATE_ACME_STAGING": "true",
     "GATE_ACME_EMAIL": "owner@example.org",
 }
-HEADER_IDS = ("hearth", "opentranscribe", "opencutroom", "ring")
+HEADER_IDS = ("hearth", "opensuite", "opentranscribe", "opencutroom", "ring")
+PASSWORD = "valkey-".ljust(48, "p")
 
 
 def nets(**ranges: str) -> dict:
@@ -59,6 +60,9 @@ def make_gate(tmp_path: Path, env: dict | None = None) -> Path:
     (gate / ".env").write_text("".join(f"{k}={v}\n" for k, v in settings.items()))
     for app_id in HEADER_IDS:
         write_secret(gate, app_id, f"{app_id}-".ljust(48, "x"))
+    password = gate / "secrets/valkey_password"
+    password.write_text(PASSWORD + "\n")
+    password.chmod(0o600)
     return gate
 
 
@@ -101,8 +105,13 @@ def test_every_app_router_asks_authelia_first_and_uses_the_wildcard_certificate(
             "domains": [{"main": "home.example.org", "sans": ["*.home.example.org"]}],
         }
         if name != "auth":
-            assert router["middlewares"][0] == "authelia", name
-    assert http["routers"]["auth"]["middlewares"] == ["secure-headers"]
+            # Only the removal of client headers may come before the sign-in check.
+            chain = [m for m in router["middlewares"] if m != "strip-client-headers"]
+            assert chain[0] == "authelia", name
+    assert http["routers"]["auth"]["middlewares"] == [
+        "strip-client-headers",
+        "secure-headers",
+    ]
     forward = http["middlewares"]["authelia"]["forwardAuth"]
     assert (
         forward["address"] == "http://hearth-gate-authelia:9091/api/authz/forward-auth"
@@ -122,8 +131,10 @@ def test_each_header_app_gets_its_own_secret_and_no_other_route_gets_one(tmp_pat
     chains = {name: r["middlewares"] for name, r in http["routers"].items()}
     assert chains["hearth"] == ["authelia", "gate-secret-hearth", "secure-headers"]
     assert chains["ring"] == ["authelia", "gate-secret-ring", "secure-headers"]
-    for name in ("suite", "photos", "audio", "speakers", "whoami", "transcribe"):
-        assert chains[name] == ["authelia", "secure-headers"], name
+    for name in ("photos", "audio", "speakers", "whoami", "transcribe"):
+        assert chains[name] == ["strip-client-headers", "authelia", "secure-headers"], (
+            name
+        )
     assert chains["transcribe-path1"] == [
         "authelia",
         "gate-secret-opentranscribe",
@@ -136,9 +147,97 @@ def test_each_header_app_gets_its_own_secret_and_no_other_route_gets_one(tmp_pat
         {"url": "http://opentranscribe-backend:8080"}
     ]
     headers = http["middlewares"]["gate-secret-opentranscribe"]["headers"]
-    assert list(headers["customRequestHeaders"]) == ["X-OpenTranscribe-Proxy-Secret"]
-    hearth = http["middlewares"]["gate-secret-hearth"]["headers"]
-    assert hearth["customRequestHeaders"] == {"X-Gate-Secret": "hearth-".ljust(48, "x")}
+    assert headers["customRequestHeaders"] == {
+        "X-OpenTranscribe-Proxy-Secret": "opentranscribe-".ljust(48, "x"),
+        "X-Gate-Secret": "",
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "app_id"), [("hearth", "hearth"), ("suite", "opensuite")]
+)
+def test_a_headers_app_gets_its_secret_in_place_of_whatever_the_client_sent(
+    tmp_path, name, app_id
+):
+    gate = make_gate(tmp_path)
+    render.render(gate, DOCKER)
+    http, _, _ = rendered(gate)
+    chain = http["routers"][name]["middlewares"]
+    assert chain == ["authelia", f"gate-secret-{app_id}", "secure-headers"]
+    headers = http["middlewares"][f"gate-secret-{app_id}"]["headers"][
+        "customRequestHeaders"
+    ]
+    # The app's own secret replaces a client's value; every other secret header is removed.
+    assert headers == {
+        "X-Gate-Secret": f"{app_id}-".ljust(48, "x"),
+        "X-OpenTranscribe-Proxy-Secret": "",
+    }
+
+
+def test_a_route_without_a_secret_drops_identity_and_secret_headers_a_client_sent(
+    tmp_path,
+):
+    gate = make_gate(tmp_path)
+    render.render(gate, DOCKER)
+    http, _, _ = rendered(gate)
+    strip = http["middlewares"]["strip-client-headers"]["headers"][
+        "customRequestHeaders"
+    ]
+    # Traefik removes a header whose configured value is empty.
+    assert strip == dict.fromkeys(
+        [
+            "Remote-User",
+            "Remote-Groups",
+            "Remote-Email",
+            "Remote-Name",
+            "X-Gate-Secret",
+            "X-OpenTranscribe-Proxy-Secret",
+        ],
+        "",
+    )
+    for name, router in http["routers"].items():
+        chain = router["middlewares"]
+        carries = any(m.startswith("gate-secret-") for m in chain)
+        assert ("strip-client-headers" in chain) is not carries, name
+        if not carries:
+            # Before authelia, so Authelia's own answer is not removed.
+            assert chain[0] == "strip-client-headers", name
+
+
+def test_a_remembered_device_is_not_signed_out_for_being_idle(tmp_path):
+    gate = make_gate(tmp_path)
+    render.render(gate, DOCKER)
+    cookie = yaml.safe_load(rendered(gate)[2])["session"]["cookies"][0]
+    assert cookie["inactivity"] == cookie["remember_me"] == "1y"
+    # A session that is not remembered still ends after a day.
+    assert cookie["expiration"] == "1d"
+
+
+def test_valkey_asks_for_the_password_from_its_secret_file(tmp_path):
+    gate = make_gate(tmp_path)
+    render.render(gate, DOCKER)
+    conf = gate / ".rendered/valkey/valkey.conf"
+    lines = conf.read_text().splitlines()
+    assert f'requirepass "{PASSWORD}"' in lines
+    assert (
+        "protected-mode yes" in lines
+        and "appendonly yes" in lines
+        and "dir /data" in lines
+    )
+    assert stat.S_IMODE(conf.stat().st_mode) == 0o600
+
+
+@pytest.mark.parametrize(
+    ("value", "match"), [(None, "valkey_password"), ("short", "32")]
+)
+def test_a_missing_or_short_valkey_password_is_refused(tmp_path, value, match):
+    gate = make_gate(tmp_path)
+    path = gate / "secrets/valkey_password"
+    if value is None:
+        path.unlink()
+    else:
+        path.write_text(value)
+    assert refused(gate, match)
 
 
 def test_authelia_admits_only_home_and_only_the_listed_groups(tmp_path):
@@ -318,7 +417,7 @@ def test_a_weak_or_shared_secret_is_refused(tmp_path, value, mode, match):
         ),
         (lambda a, _: a["hearth"].pop("secret_header"), "secret_header"),
         (
-            lambda a, _: a["suite"].update(secret_header="X-Gate-Secret"),
+            lambda a, _: a["audio"].update(secret_header="X-Gate-Secret"),
             "secret_header",
         ),
         (lambda a, _: a["hearth"].update(secret_on_main=False), "secret"),

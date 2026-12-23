@@ -39,6 +39,8 @@ ACME_STAGING = "https://acme-staging-v02.api.letsencrypt.org/directory"
 ACME_PRODUCTION = "https://acme-v02.api.letsencrypt.org/directory"
 IDENTITY_HEADERS = ["Remote-User", "Remote-Groups", "Remote-Email", "Remote-Name"]
 METHODS = ("headers", "oidc", "gate")
+# Stripped from requests to apps without a gate secret, whether or not an app list still names them.
+KNOWN_SECRET_HEADERS = ("X-Gate-Secret", "X-OpenTranscribe-Proxy-Secret")
 GROUPS = ("Family", "Kids", "Admins")
 LABEL = re.compile(r"[a-z][a-z0-9-]{0,30}")
 UPSTREAM = re.compile(r"http://[A-Za-z0-9_.-]+:\d{1,5}")
@@ -294,28 +296,30 @@ def check_networks(settings: Settings, docker: Mapping[str, Sequence[Network]]) 
         )
 
 
-def read_secret(gate: Path, app_id: str) -> str:
-    path = gate / "secrets/gate_secret" / app_id
+def read_secret(path: Path, what: str, fix: str) -> str:
+    """A secret this script writes into a configuration file: private, long and plain."""
     if not path.is_file():
-        raise RenderError(
-            f"no gate secret for {app_id}; run: scripts/gate.sh add-app {app_id}"
-        )
+        raise RenderError(f"no {what}; run: {fix}")
     if stat.S_IMODE(path.stat().st_mode) & 0o077:
-        raise RenderError(f"the gate secret of {app_id} must be mode 600")
+        raise RenderError(f"{what} must be mode 600")
     value = path.read_text(encoding="utf-8").strip()
     if len(value) < MIN_SECRET:
-        raise RenderError(
-            f"the gate secret of {app_id} is shorter than {MIN_SECRET} characters"
-        )
+        raise RenderError(f"{what} is shorter than {MIN_SECRET} characters")
     if not SECRET_VALUE.fullmatch(value):
-        raise RenderError(
-            f"the gate secret of {app_id} has characters other than A-Z a-z 0-9 _ -"
-        )
+        raise RenderError(f"{what} has characters other than A-Z a-z 0-9 _ -")
     return value
 
 
 def gate_secrets(gate: Path, apps: Sequence[App]) -> dict[str, str]:
-    secrets = {a.id: read_secret(gate, a.id) for a in apps if a.secret_header}
+    secrets = {
+        a.id: read_secret(
+            gate / "secrets/gate_secret" / a.id,
+            f"the gate secret of {a.id}",
+            f"scripts/gate.sh add-app {a.id}",
+        )
+        for a in apps
+        if a.secret_header
+    }
     if len(set(secrets.values())) != len(secrets):
         raise RenderError(
             "two apps have the same secret; run: scripts/gate.sh rotate <app>"
@@ -374,6 +378,21 @@ def traefik_static(settings: Settings, template: str) -> str:
     )
 
 
+def valkey_config(password: str) -> str:
+    """Sessions are written to disk, so a restart does not sign the household out."""
+    lines = [
+        "dir /data",
+        "appendonly yes",
+        "protected-mode yes",
+        f'requirepass "{password}"',
+    ]
+    return (
+        "# Written by scripts/gate_render.py. Holds a secret.\n"
+        + "\n".join(lines)
+        + "\n"
+    )
+
+
 def traefik_routes(
     settings: Settings, apps: Sequence[App], secrets: Mapping[str, str]
 ) -> dict:
@@ -381,6 +400,8 @@ def traefik_routes(
         "certResolver": "le",
         "domains": [{"main": settings.domain, "sans": [f"*.{settings.domain}"]}],
     }
+    named = {a.secret_header for a in apps if a.secret_header}
+    secret_headers = sorted(named | set(KNOWN_SECRET_HEADERS))
     middlewares: dict = {
         "authelia": {
             "forwardAuth": {
@@ -388,6 +409,14 @@ def traefik_routes(
                 "trustForwardHeader": True,
                 "maxResponseBodySize": 8192,
                 "authResponseHeaders": IDENTITY_HEADERS,
+            }
+        },
+        # An empty value removes the header: what a client claims about itself never reaches an app.
+        "strip-client-headers": {
+            "headers": {
+                "customRequestHeaders": dict.fromkeys(
+                    [*IDENTITY_HEADERS, *secret_headers], ""
+                )
             }
         },
         "secure-headers": {
@@ -412,24 +441,31 @@ def traefik_routes(
         return {"loadBalancer": {"servers": [{"url": url}]}}
 
     routers = {
-        "auth": router(f"Host(`{settings.host('auth')}`)", "auth", ["secure-headers"])
+        "auth": router(
+            f"Host(`{settings.host('auth')}`)",
+            "auth",
+            ["strip-client-headers", "secure-headers"],
+        )
     }
     services = {"auth": service(AUTH_URL)}
     for app in apps:
         if app.secret_header:
+            # Its own secret replaces whatever the client sent; the other apps' secret headers are removed.
+            headers = dict.fromkeys(secret_headers, "") | {
+                app.secret_header: secrets[app.id]
+            }
             middlewares[f"gate-secret-{app.id}"] = {
-                "headers": {
-                    "customRequestHeaders": {app.secret_header: secrets[app.id]}
-                }
+                "headers": {"customRequestHeaders": headers}
             }
         for index, route in enumerate(app.routes):
             key = f"{app.name}-path{index}" if route.prefix else app.name
             rule = f"Host(`{settings.host(app.name)}`)"
-            # authelia first: a request that fails sign-in never reaches the secret.
-            chain = ["authelia"]
+            # authelia before the secret: a request that fails sign-in never reaches it. The strip comes before
+            # authelia, so Authelia's own identity headers stay.
             if route.secret:
-                chain.append(f"gate-secret-{app.id}")
-            chain.append("secure-headers")
+                chain = ["authelia", f"gate-secret-{app.id}", "secure-headers"]
+            else:
+                chain = ["strip-client-headers", "authelia", "secure-headers"]
             routers[key] = router(rule, key, chain)
             if route.prefix:
                 routers[key]["rule"] += f" && PathPrefix(`{route.prefix}`)"
@@ -533,6 +569,11 @@ def render(gate: Path, docker: Mapping[str, Sequence[Network]]) -> list[Path]:
     check_networks(settings, docker)
     secrets = gate_secrets(gate, apps)
     clients = oidc_clients(gate, settings, apps)
+    password = read_secret(
+        gate / "secrets/valkey_password",
+        "secrets/valkey_password",
+        "scripts/gate.sh init",
+    )
 
     def template(name: str) -> str:
         return (gate / name).read_text(encoding="utf-8")
@@ -544,6 +585,7 @@ def render(gate: Path, docker: Mapping[str, Sequence[Network]]) -> list[Path]:
         ),
         "traefik/routes.yaml": "# Written by scripts/gate_render.py. Holds secrets.\n"
         + routes,
+        "valkey/valkey.conf": valkey_config(password),
         "authelia/configuration.yml": authelia_config(
             settings,
             apps,

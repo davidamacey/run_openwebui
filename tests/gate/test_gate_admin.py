@@ -40,10 +40,17 @@ class Docker:
         self.calls: list[list[str]] = []
         self.hashed: list[str] = []
         self.random = 0
+        self.config_error = ""
 
     def run(self, command: list[str], stdin: str = "") -> str:
         self.calls.append(command)
         text = " ".join(command)
+        if command[-3:] == ["authelia", "config", "validate"]:
+            if self.config_error:
+                raise gate_admin.GateError(
+                    "docker run failed (exit 1)", self.config_error
+                )
+            return "Configuration parsed and loaded successfully without errors."
         if command[0] == "openssl":
             return "-----fake key-----\n"
         if command[:3] == ["docker", "network", "create"]:
@@ -126,9 +133,10 @@ def test_init_writes_private_settings_and_secrets_that_render(tool):
         "storage_key",
         "reset_jwt_secret",
         "oidc_hmac_secret",
+        "valkey_password",
     ):
         values.append((secrets / name).read_text().strip())
-    for name in ("hearth", "opentranscribe", "opencutroom", "ring"):
+    for name in ("hearth", "opensuite", "opentranscribe", "opencutroom", "ring"):
         values.append((secrets / "gate_secret" / name).read_text().strip())
     assert len(set(values)) == len(values) and all(len(v) >= 48 for v in values)
     assert all(mode(p) == 0o600 for p in secrets.rglob("*") if p.is_file())
@@ -258,6 +266,49 @@ def test_test_accounts_are_made_once_and_saved_outside_the_gate(tool):
     assert not list((tool.gate / "secrets/passwords").iterdir())
 
 
+# --- the configuration check --------------------------------------------------------------------------------------
+
+
+def test_validate_runs_authelias_own_check_offline_on_the_rendered_file(tool):
+    init(tool)
+    render.render(tool.gate, tool.docker.subnets())
+    tool.validate()
+    command = tool.docker.calls[-1]
+    text = " ".join(command)
+    assert command[:3] == ["docker", "run", "--rm"] and "--network none" in text
+    assert command[-3:] == ["authelia", "config", "validate"] and "@sha256:" in text
+    assert f"{tool.gate}/.rendered/authelia:/config:ro" in command
+    assert (
+        f"{tool.gate}/secrets/valkey_password:/run/secrets/valkey_password:ro"
+        in command
+    )
+    assert (
+        "AUTHELIA_SESSION_REDIS_PASSWORD_FILE=/run/secrets/valkey_password" in command
+    )
+    assert "X_AUTHELIA_CONFIG_FILTERS=template" in command
+
+
+def test_validate_refuses_a_bad_configuration_and_shows_why(tool, caplog):
+    init(tool)
+    render.render(tool.gate, tool.docker.subnets())
+    tool.docker.config_error = " - configuration key not expected: session.remember_mee"
+    with pytest.raises(gate_admin.GateError, match="not valid"):
+        tool.validate()
+    assert "remember_mee" in caplog.text
+
+
+def test_validate_starts_nothing_when_a_secret_file_is_missing(tool):
+    init(tool)
+    render.render(tool.gate, tool.docker.subnets())
+    (tool.gate / "secrets/storage_key").unlink()
+    before = len(tool.docker.calls)
+    with pytest.raises(gate_admin.GateError, match="storage_key"):
+        tool.validate()
+    assert len(tool.docker.calls) == before, (
+        "Docker would make a root-owned folder in its place"
+    )
+
+
 # --- apps --------------------------------------------------------------------------------------------------------
 
 
@@ -305,4 +356,4 @@ def test_rotate_changes_one_apps_secret_and_renders_it(tool, caplog):
     )
     assert "recreate" in caplog.text and after["ring"].strip() not in caplog.text
     with pytest.raises(gate_admin.GateError, match="no secret"):
-        tool.rotate("opensuite")
+        tool.rotate("openaudio")

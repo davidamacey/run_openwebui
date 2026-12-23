@@ -14,7 +14,13 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = yaml.safe_load((ROOT / "gate/compose.yaml").read_text())
 SERVICES = COMPOSE["services"]
 # scripts/gate.sh computes these on every compose call.
-SET_BY_GATE_SH = {"GATE_UID", "GATE_GID", "GATE_TRAEFIK_SHA", "GATE_AUTHELIA_SHA"}
+SET_BY_GATE_SH = {
+    "GATE_UID",
+    "GATE_GID",
+    "GATE_TRAEFIK_SHA",
+    "GATE_AUTHELIA_SHA",
+    "GATE_VALKEY_SHA",
+}
 ENTRY = re.compile(r"^(?:# )?([A-Z][A-Z0-9_]*)=", re.MULTILINE)
 
 
@@ -53,6 +59,39 @@ def test_authelia_and_valkey_are_reachable_from_traefik_only():
     on_internal = {n for n, s in SERVICES.items() if "internal" in s["networks"]}
     assert on_internal == {"traefik", "authelia", "valkey"}
     assert SERVICES["whoami"]["networks"] == ["gate"]
+
+
+def test_the_test_page_runs_only_for_a_check():
+    assert SERVICES["whoami"]["profiles"] == ["check"]
+    assert [n for n, s in SERVICES.items() if "profiles" in s] == ["whoami"]
+
+
+def test_valkey_and_authelia_share_a_password_from_a_file():
+    valkey = SERVICES["valkey"]
+    assert valkey["command"] == ["valkey-server", "/etc/valkey/valkey.conf"]
+    assert "./.rendered/valkey:/etc/valkey:ro" in valkey["volumes"]
+    assert valkey["secrets"] == ["valkey_password"]
+    assert "valkey_password" in SERVICES["authelia"]["secrets"]
+    environment = SERVICES["authelia"]["environment"]
+    assert (
+        environment["AUTHELIA_SESSION_REDIS_PASSWORD_FILE"]
+        == "/run/secrets/valkey_password"
+    )
+    # valkey-cli exits 0 on an error reply, so the healthcheck looks for the answer itself.
+    (_, probe) = valkey["healthcheck"]["test"]
+    assert "/run/secrets/valkey_password" in probe and "grep -q PONG" in probe
+
+
+def test_the_gates_scan_exceptions_are_their_own_file_and_each_says_why():
+    lines = (ROOT / "gate/trivy-allowlist.txt").read_text().splitlines()
+    entries = [x for x in lines if x.strip() and not x.startswith("#")]
+    assert len(entries) == len({x.split()[0] for x in entries}) > 0
+    for entry in entries:
+        assert re.fullmatch(r"CVE-\d{4}-\d+ # \S.{20,}", entry), entry
+    shared = (ROOT / "scripts/release/trivy-allowlist.txt").read_text()
+    assert not any(x.split()[0] in shared for x in entries), (
+        "they must not cover other images"
+    )
 
 
 def test_secrets_reach_containers_as_files_never_as_values():
@@ -132,11 +171,15 @@ def gate_sh(tmp_path):
     (bin_dir / "docker").write_text(
         f'#!/bin/sh\necho "docker $* sha=$GATE_AUTHELIA_SHA uid=$GATE_UID" >> "{log}"\n'
     )
-    (bin_dir / "python3").write_text(f'#!/bin/sh\necho "python3 $*" >> "{log}"\n')
+    # FAIL_ON makes the fake fail when its arguments contain that text.
+    (bin_dir / "python3").write_text(
+        f'#!/bin/sh\necho "python3 $*" >> "{log}"\n'
+        'case "$*" in *"${FAIL_ON:-no-such-argument}"*) exit 1 ;; esac\n'
+    )
     for fake in bin_dir.iterdir():
         fake.chmod(0o755)
 
-    def run(*args):
+    def run(*args, fail_on=""):
         log.write_text("")
         done = subprocess.run(
             ["bash", str(repo / "scripts/gate.sh"), *args],
@@ -144,7 +187,11 @@ def gate_sh(tmp_path):
             text=True,
             check=False,
             timeout=60,
-            env={"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)},
+            env={
+                "PATH": f"{bin_dir}:/usr/bin:/bin",
+                "HOME": str(tmp_path),
+                **({"FAIL_ON": fail_on} if fail_on else {}),
+            },
         )
         return done, log.read_text().splitlines()
 
@@ -155,14 +202,39 @@ def gate_sh(tmp_path):
 def test_up_renders_first_and_marks_the_containers_with_their_configuration(gate_sh):
     done, calls = gate_sh("up")
     assert done.returncode == 0, done.stderr
-    assert calls[0] == "python3 -I scripts/gate_render.py"
-    assert calls[1].startswith(
+    assert calls[:2] == [
+        "python3 -I scripts/gate_render.py",
+        "python3 -I scripts/gate.py validate",
+    ]
+    assert calls[2].startswith(
         "docker compose -p hearth-gate --env-file gate/.env -f gate/compose.yaml up -d --wait"
     )
-    first = re.search(r"sha=(\w+)", calls[1]).group(1)
+    first = re.search(r"sha=(\w+)", calls[2]).group(1)
     (gate_sh.gate / ".rendered/authelia/configuration.yml").write_text("a: 2\n")
-    changed = re.search(r"sha=(\w+)", gate_sh("up")[1][1]).group(1)
+    changed = re.search(r"sha=(\w+)", gate_sh("up")[1][2]).group(1)
     assert changed != first, "a changed configuration recreates Authelia"
+
+
+@pytest.mark.parametrize("step", ["gate_render.py", "validate"])
+def test_up_starts_nothing_when_the_configuration_is_refused(gate_sh, step):
+    done, calls = gate_sh("up", fail_on=step)
+    assert done.returncode != 0
+    assert not any(call.startswith("docker") for call in calls)
+
+
+@pytest.mark.parametrize("fail_on", ["", "gate_check.py"])
+def test_check_runs_the_test_page_only_while_it_checks(gate_sh, fail_on):
+    done, calls = gate_sh("check", "--no-disruptive", fail_on=fail_on)
+    assert (done.returncode != 0) is bool(fail_on)
+    assert "--profile check up -d --wait" in calls[0]
+    assert calls[0].split(" sha=")[0].endswith("whoami")
+    assert calls[1] == "python3 -I scripts/gate_check.py --no-disruptive"
+    assert "--profile check rm --stop --force whoami" in calls[2]
+
+
+def test_down_also_removes_a_test_page_left_running(gate_sh):
+    done, calls = gate_sh("down")
+    assert done.returncode == 0 and "--profile check down" in calls[0]
 
 
 @pytest.mark.parametrize(
@@ -190,7 +262,6 @@ def test_up_refuses_and_starts_nothing(gate_sh, breakage, message):
         ("add-app", "gate.py add-app"),
         ("rotate", "gate.py rotate"),
         ("render", "gate_render.py"),
-        ("check", "gate_check.py"),
     ],
 )
 def test_the_other_commands_go_to_their_script(gate_sh, command, script):

@@ -6,7 +6,8 @@ its own small compose project, `hearth-gate` (`gate/compose.yaml`), run by `scri
 `<domain>` is your domain and `home.<domain>` the household sub-domain. `SERVER_ADDRESS` is the server's address on the
 home network and `LAN_SUBNET` the router's address range. The real values go only into git-ignored files.
 
-**State:** built and unit tested. Nothing has been started yet, and no app has been moved behind it.
+**State:** built and unit tested. The stack has not been started yet, and no app has been moved behind it. The image
+scan exceptions in [Images](#images) are **pending owner approval**.
 
 ## Your part
 
@@ -46,7 +47,7 @@ Every new app needs a new record.
 
 1. A laptop on the Wi-Fi: `nslookup whoami.home.<domain>` answers `SERVER_ADDRESS`.
 2. A phone on the Wi-Fi: open `https://whoami.home.<domain>`. Before the gate runs you get "cannot connect" (the name
-   was found). "Server not found" means the phone did not ask the Pi-hole: on Android set Private DNS to Off or
+   was found); once it runs, the sign-in page. "Server not found" means the phone did not ask the Pi-hole: on Android set Private DNS to Off or
    Automatic; on iPhone turn iCloud Private Relay off for the home network; turn off "secure DNS" with a named provider
    in the browser.
 3. A phone on mobile data: the name does not resolve.
@@ -62,6 +63,8 @@ scripts/gate.sh add-user <you> --group Family --group Admins --email <your Heart
 scripts/gate.sh add-user <name> --group Kids --email <their Hearth e-mail>
 scripts/gate.sh up        # with a staging certificate (browsers warn)
 ```
+
+`up` renders the configuration and has Authelia check it, offline, before anything starts or restarts.
 
 `init` writes `gate/.env`, makes every secret, copies the app list to `gate/apps.yaml` and creates the Docker network
 `homelab_gate`. It can be run again: it only makes what is missing.
@@ -83,7 +86,8 @@ Remove the test accounts when the tests are done: `scripts/gate.sh remove-user t
 ## First sign-in on a device
 
 1. Open `https://suite.home.<domain>` (before OpenSuite is moved, `https://hearth.home.<domain>`).
-2. Sign in and tick **Remember me**. The device stays signed in for a year.
+2. Sign in and tick **Remember me**. The device stays signed in for a year, however long it
+   is idle.
 3. Optional, so that next time is one tap: open `https://auth.home.<domain>/settings` and add a passkey. The gate asks
    for a one-time code. There is no mail server, so the code is written to `gate/data/authelia/notifications.txt` on the
    server; you read it there.
@@ -100,6 +104,9 @@ uses a child's account.
 | `hearth` | Hearth | yes | yes, with Hearth's Kids rules |
 | `suite`, `transcribe`, `photos`, `audio`, `speakers`, `cutroom`, `ring` | the other apps | yes | no |
 | `whoami` | the test page | Admins only | no |
+
+The test page runs only while `scripts/gate.sh check` does. To look at it from a phone, start it with
+`scripts/gate.sh up whoami`; the next `check` or `down` removes it.
 
 Anything else, and any request that does not come from `LAN_SUBNET`, is refused.
 
@@ -120,6 +127,7 @@ An app joins the gate by attaching its web container to the external network `ho
 | Secret file (mode 600) | Mounted by |
 |---|---|
 | `gate/secrets/gate_secret/hearth` | Hearth |
+| `gate/secrets/gate_secret/opensuite` | OpenSuite web (`OPENSUITE_GATE_SECRET_FILE`) |
 | `gate/secrets/gate_secret/opentranscribe` | OpenTranscribe backend |
 | `gate/secrets/gate_secret/opencutroom` | OpenCutRoom |
 | `gate/secrets/gate_secret/ring` | ring detector API |
@@ -130,17 +138,18 @@ Apps that call each other (chat tools, service tokens) do not pass through the g
 
 ## Why a header can be trusted
 
-Hearth, OpenTranscribe, OpenCutRoom and the ring detector believe the `Remote-User` and `Remote-Email` headers. Three
-things make that safe:
+Hearth, OpenTranscribe, OpenCutRoom and the ring detector believe the `Remote-User` and `Remote-Email` headers, and
+OpenSuite answers only requests that carry its secret. Three things make that safe:
 
 1. The gate replaces those headers with Authelia's answer, whatever the browser sent, and drops look-alikes such as
-   `Remote_User`.
+   `Remote_User`. On routes that carry no secret it first removes any identity or secret header the browser sent.
 2. The gate adds a secret header for that one app, and the app ignores the identity headers without it.
 3. The app's own port is not reachable from the network.
 
 No app takes a role from a header. The test page never gets a secret, because it shows every header it receives. The
 Cloudflare tunnel stays off the gate's network and keeps routing ntfy only (`scripts/edge.sh check` tests both). Authelia
-is not published and believes forwarded addresses only because nothing but Traefik can reach it.
+is not published and believes forwarded addresses only because nothing but Traefik can reach it. Valkey, which holds
+the sessions, asks for a password that `init` makes.
 
 ## Check it
 
@@ -171,7 +180,7 @@ If the gate is down, the apps behind it cannot be reached through it: it fails c
 | App | To use it without the gate |
 |---|---|
 | Hearth | `HEARTH_SSO=0 scripts/hearth.sh up`; local passwords work at once, on the server's loopback port or `HEARTH_BIND_ADDR` |
-| OpenSuite | set `OPENSUITE_BIND` back and `OPENSUITE_REQUIRE_SIGNIN=true`, recreate |
+| OpenSuite | remove `docker-compose.gate.yaml` from its `COMPOSE_FILE`, recreate |
 | OpenTranscribe | leave out its gate overlay and recreate; the password form is on the login page (`?local=1` behind the gate) |
 | Photos (Cropwright) | set `OP_UI_BIND_ADDRESS` back, recreate; password sign-in stays on (`?password=1`) |
 | OpenAudio | set `API_BIND_ADDRESS` back, recreate (it has no sign-in of its own) |
@@ -187,16 +196,20 @@ These settings belong to each app's own repository and arrive with its gate chan
 ## Images
 
 Pinned by digest in `gate/compose.yaml`. Scan again before the first start and after changing a pin:
-`scripts/release/trivy_gate.sh image <image>`.
 
-Scan of 2026-12-23 (Trivy, HIGH and CRITICAL). No CRITICAL findings. No newer upstream release existed, and none of the
-findings has been added to an allowlist; that is the owner's decision.
+```bash
+scripts/release/trivy_gate.sh --allowlist gate/trivy-allowlist.txt image <image>
+```
 
-| Image | HIGH | Where |
+Scan of 2026-12-23 (Trivy, HIGH and CRITICAL). No CRITICAL findings, and no newer upstream release fixed any of the
+HIGH ones. They are listed with a reason each in [`gate/trivy-allowlist.txt`](../gate/trivy-allowlist.txt), which covers
+the gate's images only. **Pending owner approval:** say yes, or the gate waits for fixed releases.
+
+| Image | HIGH (CVEs) | Where |
 |---|---|---|
-| `traefik:v3.7.23` | 3 | busybox in the Alpine base (v3.8.3 has the same) |
-| `authelia/authelia:4.39.28` | 13 | Go standard library and modules in the Authelia binary |
-| `traefik/whoami:v1.12.0` | 22 | Go standard library and modules; test page, Admins only |
+| `traefik:v3.7.23` | 1 (in 3 packages) | busybox in the Alpine base (v3.8.3 has the same) |
+| `authelia/authelia:4.39.28` | 11 | Go standard library and modules in the Authelia binary |
+| `traefik/whoami:v1.12.0` | 20 | Go standard library and modules; test page, runs only during a check |
 | `valkey/valkey:9.2.2-alpine` | 0 | |
 
 ## Sources

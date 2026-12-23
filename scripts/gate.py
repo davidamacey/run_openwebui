@@ -20,6 +20,7 @@ import getpass
 import ipaddress
 import json
 import logging
+import os
 import re
 import secrets
 import shutil
@@ -47,6 +48,7 @@ RANDOM_SECRETS = (
     "storage_key",
     "reset_jwt_secret",
     "oidc_hmac_secret",
+    "valkey_password",
 )
 PROBE_NETWORK = "hearth-gate-probe"
 TEST_USERS = (
@@ -58,7 +60,11 @@ TEST_USERS = (
 
 
 class GateError(RuntimeError):
-    """A problem the owner must fix; reported without a traceback."""
+    """A problem the owner must fix; reported without a traceback. `detail` is a command's output."""
+
+    def __init__(self, message: str, detail: str = ""):
+        super().__init__(message)
+        self.detail = detail
 
 
 def run_command(command: list[str], stdin: str = "") -> str:
@@ -66,7 +72,10 @@ def run_command(command: list[str], stdin: str = "") -> str:
         command, input=stdin, capture_output=True, text=True, check=False, timeout=180
     )
     if done.returncode != 0:
-        raise GateError(f"{' '.join(command[:3])} failed (exit {done.returncode})")
+        raise GateError(
+            f"{' '.join(command[:3])} failed (exit {done.returncode})",
+            done.stdout + done.stderr,
+        )
     return done.stdout
 
 
@@ -192,6 +201,7 @@ class Admin:
             ".rendered",
             ".rendered/traefik",
             ".rendered/authelia",
+            ".rendered/valkey",
         ):
             folder = self.gate / name
             folder.mkdir(exist_ok=True)
@@ -217,6 +227,39 @@ class Admin:
     def _new_secret(path: Path, replace: bool = False) -> None:
         if replace or not path.exists():
             write_private(path, secrets.token_urlsafe(48) + "\n")
+
+    # --- the configuration check ---------------------------------------------------------------------------------
+
+    def validate(self) -> None:
+        """`authelia config validate` on the rendered file, with the environment and secrets compose gives it."""
+        compose = yaml.safe_load(COMPOSE.read_text(encoding="utf-8"))
+        service = compose["services"]["authelia"]
+        mounts = {"/config": self.gate / ".rendered/authelia"}
+        for name in service["secrets"]:
+            mounts[f"/run/secrets/{name}"] = (
+                self.gate / compose["secrets"][name]["file"]
+            )
+        missing = [str(path) for path in mounts.values() if not path.exists()]
+        if missing:
+            # Docker would make an empty, root-owned folder where a mounted file is missing.
+            raise GateError(
+                f"missing {', '.join(missing)}; run scripts/gate.sh init and render"
+            )
+        command = ["docker", "run", "--rm", "--network", "none"]
+        command += ["--user", f"{os.getuid()}:{os.getgid()}"]
+        for key, value in service["environment"].items():
+            if "${" not in value:
+                command += ["-e", f"{key}={value}"]
+        for target, source in mounts.items():
+            command += ["-v", f"{source}:{target}:ro"]
+        try:
+            self.run([*command, image("authelia"), "authelia", "config", "validate"])
+        except GateError as err:
+            for line in err.detail.splitlines():
+                if line.strip().startswith(("- ", "Error")):
+                    log.error("%s", line.strip())
+            raise GateError("the rendered Authelia configuration is not valid") from err
+        log.info("Authelia accepts the configuration")
 
     # --- people --------------------------------------------------------------------------------------------------
 
@@ -443,6 +486,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     app.add_argument("app")
     app.add_argument("--redirect", default="", help="OIDC callback path of the app")
     sub.add_parser("rotate", help="a new secret for one app").add_argument("app")
+    sub.add_parser("validate", help="check the rendered Authelia configuration")
     return parser.parse_args(argv)
 
 
@@ -475,6 +519,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             admin.remove_user(args.name)
         elif args.command == "add-app":
             admin.add_app(args.app, args.redirect)
+        elif args.command == "validate":
+            admin.validate()
         else:
             admin.rotate(args.app)
     except (
