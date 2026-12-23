@@ -1,7 +1,8 @@
 # One sign-in through the home gate (docs/HEARTH.md, "One sign-in through the home gate"). scripts/hearth.sh adds this
-# file when HEARTH_SSO=1. The gate makes the network homelab_gate and Hearth's secret file; its proxy sends the
-# person's name, e-mail and groups as headers, and the secret in X-Gate-Secret. Hearth believes the headers only with
-# that secret, which needs our Open WebUI image (WEBUI_AUTH_TRUSTED_SECRET_FILE); hearth.sh checks the image.
+# file when HEARTH_SSO=1. The gate makes Hearth's own network gate_hearth (shared with its proxy only) and Hearth's
+# secret file; the proxy sends the person's name, e-mail and groups as headers, and the secret in X-Gate-Secret. Hearth
+# believes the headers only with that secret, which needs our Open WebUI image (WEBUI_AUTH_TRUSTED_SECRET_FILE);
+# hearth.sh checks the image.
 services:
   open-webui:
     environment:
@@ -25,12 +26,12 @@ services:
       - "127.0.0.1:${HEARTH_PORT:-8010}:8080"
     networks:
       - oi_net
-      - homelab_gate
+      - gate_hearth
 
 secrets:
   gate_secret:
     file: ./gate/secrets/gate_secret/hearth
 
 networks:
-  homelab_gate:
+  gate_hearth:
     external: true
