@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
+  <rect width="128" height="128" rx="24" fill="#09090b"/>
+  <!-- house -->
+  <path d="M22 62 64 28l42 34v38a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6Z" fill="#18181b" stroke="#60a5fa" stroke-width="5" stroke-linejoin="round"/>
+  <!-- hearth fire -->
+  <path d="M64 58c3 10 16 15 16 28a16 16 0 0 1-32 0c0-7 4-11 8-15 0 6 2 9 5 10-2-9 0-16 3-23Z" fill="#f59e0b"/>
+</svg>

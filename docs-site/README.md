@@ -1,0 +1,46 @@
+# Hearth docs site
+
+Docusaurus 3 site (npm only; Node version in `.nvmrc`). Published at `https://davidamacey.github.io/run_openwebui/`.
+
+```bash
+cd docs-site
+npm ci
+npm start            # live-reloading dev server
+npm run typecheck
+npm run build        # fails on a broken link or anchor
+```
+
+The framework (theme, components, config shape) is shared with sibling projects. Project values live in `site.config.ts`, `src/data/*.json`, `docs/**` and `static/img/**`. A page that is not listed in `sidebars.ts` has no navigation entry.
+
+`.github/workflows/docs.yml` builds the site on every pull request that touches it and publishes to GitHub Pages only on a push to `main`. One-time owner setup: repository Settings > Pages > Source: "GitHub Actions".
+
+The facts on these pages come from the code and from `../docs/`. When a setting, command, route or tool changes, change the page in the same commit.
+
+## Screenshots wanted
+
+Put each file in `static/img/screenshots/` under the name below. Until it exists, the page shows a "Screenshot pending" box.
+
+**Use test accounts and sample data only.** No real names, faces, chats, recordings, camera pictures, addresses, network addresses or keys. Look at every image before committing it: this repository is public. Keep each file small (aim under 500 KB).
+
+| File | What to show | Used on |
+|---|---|---|
+| `chat-home.png` | Phone-sized view: the Hearth assistant with its suggestion prompts | landing page |
+| `chat-image.png` | A chat that asked for a picture, with the picture in the reply | landing page |
+| `gallery.png` | Library > Media with pictures, videos and audio | landing page, Open WebUI changes |
+| `models-panel.png` | Library > Models with the connection chips at the top | landing page, Running it |
+| `chat-video.png` | A short generated video in a chat | First run |
+| `chat-document.png` | A summary of an attached sample document | Chat and models |
+| `media-detail.png` | One gallery item's detail view (prompt, model, time taken) | Images and video |
+| `progress-bar.png` | The loading status line with its moving bar | Images and video |
+| `speech-player.png` | Spoken audio playing in a chat | Speech and recordings |
+| `recordings.png` | A sample recording being cleaned | Speech and recordings |
+| `tools-tab.png` | Library > Tools with status chips | Chat tools |
+| `photos-tool.png` | A numbered thumbnail grid from a public sample photo library | Photos |
+| `transcripts-tool.png` | Numbered results with links from sample recordings | Transcripts |
+| `camera-tool.png` | A camera event made of sample data, never a real camera picture | Home camera |
+| `web-search.png` | A reply with web sources | Web search |
+| `memory.png` | Settings > Personalization > Memory with sample entries | Memory |
+| `ntfy-alert.png` | A phone notification "... is down" (no server address visible) | Status alerts |
+| `hearth-build.png` | An approval request in a Hearth Build chat | Hearth Build |
+| `kids-account.png` | A Kids test account's model list | Accounts and safety |
+| `admin-groups.png` | Admin Panel > Users > Groups with test accounts | Accounts and safety |

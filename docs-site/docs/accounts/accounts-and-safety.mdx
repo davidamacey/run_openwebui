@@ -1,0 +1,57 @@
+---
+title: Accounts and safety
+---
+
+## Two groups
+
+| Group | Assistants | Chat tools | System prompt, chat controls, web search, memory, code interpreter, Tether |
+|---|---|---|---|
+| **Family** (adults) | Hearth, Hearth Code, Hearth Kids | all six | on |
+| **Kids** | Hearth Kids | none | off |
+
+The admin account sees everything and needs no group. Picture and video generation are on for every approved account.
+
+Every new account starts in Kids, so it is child-safe until an admin says otherwise.
+
+## Add a person
+
+1. They open Hearth and sign up. Their role is `pending` and they cannot use anything yet.
+2. In **Admin Panel > Users**, change the role to `user`. For a child, that is all.
+
+## Move an adult to Family
+
+1. **Admin Panel > Users > Groups**.
+2. Open **Family**, then its **Users** tab, and tick the person.
+3. Open **Kids** the same way and untick them.
+4. They reload the page.
+
+`scripts/hearth.sh configure` never moves anyone. It lists accounts that are in neither group. Such an account sees no assistant until you add it to one.
+
+## What Hearth Kids is told to do
+
+It is instructed to:
+
+- gently refuse violent, sexual, frightening, hateful or dangerous content, also in picture and video requests;
+- never make pictures or videos of real, named people;
+- teach homework step by step instead of only giving answers;
+- suggest a parent or trusted grown-up for personal or worrying topics;
+- never ask for names, addresses, school or passwords.
+
+The hidden base model behind the assistants has its own short child-safety instruction and makes no pictures or videos.
+
+:::warning[This is not a content filter]
+The safety is instructions to the model, plus a restricted list of assistants and tools. Nothing checks the words, pictures or videos that come out. A model can be talked round, or simply get it wrong. A child who knows the browser's developer tools can get past the instructions. Read aloud is Open WebUI's own button, so a saved voice may still be picked for it in Settings. Children can delete their chats or use temporary chats. **Supervise young children.**
+:::
+
+## Changing the rules
+
+Each `configure` run writes the access of the Hearth assistants and tools, and the group permissions above. A change you make to those in the Admin Panel is undone by the next run. A model or tool you add yourself is not shared with Kids unless you grant it.
+
+The rules are in `scripts/hearth_configure.py` (`ADULT_PERMISSIONS`) and `hearth/webui/models/`.
+
+## What the admin can see
+
+Chats, memories and the pictures that tools put into chats are stored in Open WebUI's database. The server admin could read them there. The gallery in the web page shows each person only their own items.
+
+<Screenshot name="kids-account.png" alt="A Kids account showing only the Hearth Kids assistant" caption="A child's view" />
+<Screenshot name="admin-groups.png" alt="The Family and Kids groups in the Admin Panel with test accounts" caption="Groups in the Admin Panel" />

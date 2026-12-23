@@ -1,0 +1,30 @@
+---
+title: Web search
+---
+
+Adults can ask Hearth about things on the web. Search goes through [SearXNG](https://docs.searxng.org/), a free search service that runs on your server (`hearth-searxng`). It needs no account and no key. It asks several public search engines, and the chat model reads the results.
+
+The Hearth assistant has search turned on, so the model decides when a question needs it.
+
+<Screenshot name="web-search.png" alt="A reply that answers from a web search, with its sources listed" caption="An answer with sources" />
+
+## Who can search
+
+Only the **Family** group and the admin. Kids, Hearth Kids, Hearth Code and the plain base model have no search.
+
+## What leaves the house
+
+The search words go to the public engines from your server's address. Who asked stays at home. SearXNG keeps no search history. Pages opened from the results cannot be on your home network: Open WebUI blocks private addresses, and Hearth does not switch that off.
+
+## Limits
+
+- SafeSearch is strict for everyone.
+- Each search returns 5 results, with at most 2 requests at a time.
+- Engines for Tor and torrents are removed. So are Wikipedia, Wikidata and OpenStreetMap, because they ask for a contact address with every request.
+- Hearth sets no daily number of searches. The public engines can slow down or block a server that asks too often.
+
+## Set it up
+
+`scripts/hearth.sh up` starts SearXNG. The first run creates a private key file at `${HEARTH_DATA}/searxng/secret.env`. `scripts/hearth.sh configure --only search` points Open WebUI at it.
+
+The settings are in `hearth/searxng/settings.yml`. After a change, run `docker restart hearth-searxng`.

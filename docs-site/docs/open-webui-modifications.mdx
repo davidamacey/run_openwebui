@@ -1,0 +1,96 @@
+---
+title: Our changes to Open WebUI
+sidebar_label: Open WebUI changes
+---
+
+Hearth builds Open WebUI from our own branch, `feat/media-gallery`, on top of release **v0.14.3**. This page lists every change in it. Everything else Hearth does (assistants, tools, model services, settings) lives in this repository and needs no change to Open WebUI.
+
+The branch is not published. It exists only in the owner's local clone.
+
+## The gallery (Library > Media)
+
+**Why:** pictures, videos and audio made in chats were hard to find again.
+
+- A list of the signed-in person's own generated images, videos and audio, with paging, a type filter, a model filter and prompt search. Files: `backend/open_webui/models/media.py`, `routers/media.py`.
+- The page itself: `src/lib/components/media/`, route `library/media/`.
+- Generated images and videos are linked to the chat that made them (`tools/builtin.py`).
+- A **Gallery** item in the sidebar for everyone who is signed in.
+- Each card shows the model and how long it took. The time is saved on each generated file.
+- Two small gallery helpers are copied from the owner's other project, with a note in each file.
+
+<Screenshot name="gallery.png" alt="Library > Media with generated pictures, videos and audio" caption="The gallery" />
+
+## The Models panel (Library > Models)
+
+**Why:** people need to know which models are ready and what each is good for.
+
+- Reads each connection's model status feed and shows state, capabilities, memory, licence and **Try it**. Admins can load and unload.
+- A search box. Models that cannot run now are hidden behind **Show N unavailable**.
+
+## Connections and Tools
+
+**Why:** when a feature does not answer, you should see which service is off.
+
+- `GET /api/v1/media/connections` passes on the gateway's [connection health](./api-reference/gateway.mdx#connection-health). When the gateway cannot be reached it answers an empty list marked unavailable, never an error. For admins it also says whether the photo and transcript tools have a sign-in set, never the values.
+- A strip of connection chips at the top of the Models panel, refreshed every 30 seconds.
+- A **Tools** tab: the tools you may use, each with a status chip. Access control is Open WebUI's own.
+
+## Loading progress
+
+**Why:** a first picture can take minutes, and a silent wait looks broken.
+
+A status line says whether the model is loading and how long it has taken, with a moving bar under it. The bar stands still for people who ask for reduced motion. Files: `utils/images/status.py`, `tools/builtin.py`, `routers/videos.py`, `StatusHistory/GenerationBar.svelte`.
+
+## Small changes to existing screens
+
+- The in-app tab shell's route table gets Media, Models and Tools.
+- The Library page gets the new tabs and their counts.
+- The search boxes of Artifacts and Canvases (and the new pages) get a visible edge.
+- New text strings are added to the translation files. They are in English only.
+
+## Build and development speed
+
+**Why:** waiting 7 minutes for every change was too slow.
+
+- The `Dockerfile` builds the front end and back end in separate stages, so a back end change reuses the front end. On the owner's server this cut such a rebuild from 432 to 56 seconds.
+- `vite.config.ts` can skip source maps and the size report.
+- The dev server's proxy lets you sign in over plain HTTP on a home network, only for pages from the dev server itself.
+
+## Problems found in testing and fixed
+
+| What you saw | Cause |
+|---|---|
+| Media and Models showed "Not found" | The tab shell did not know the new routes |
+| Models panel failed with an error | The feed sent empty values for some fields |
+| Models panel failed with an error | A load time with decimals did not fit a whole-number field |
+| Sign-in on the dev server failed | The browser sent the dev server's address as the origin |
+| "Try it" on a chat model asked to read aloud | One default was used for every other kind of model |
+
+## Known gaps
+
+- The branch has no tests of its own. It is checked by Hearth's live tests.
+- The gallery shows only your own items, for admins too.
+- Two lint warnings in `tools/builtin.py` exist in the v0.14.3 release itself.
+
+## Keeping it current
+
+First ask whether the branch still applies to the new release. The script tries the rebase in a throwaway worktree, lists files with conflicts and removes what it made:
+
+```bash
+scripts/hearth_fork_check.sh <new-tag>
+```
+
+Then do the update:
+
+```bash
+git -C <open-webui clone> fetch --tags
+git -C <open-webui clone> switch feat/media-gallery
+git -C <open-webui clone> rebase --onto <new-tag> v0.14.3 feat/media-gallery
+scripts/hearth.sh build && scripts/hearth.sh up
+```
+
+The files most likely to conflict are `Sidebar.svelte`, `Page.svelte`, `Library.svelte`, `builtin.py` and `main.py`. After a rebase, check `scripts/hearth_configure.py` against the new admin API and run the live tests.
+
+Nothing has been offered to Open WebUI yet. Their rules ask for an issue or discussion first.
+
+The source of this page is [docs/HEARTH_FORK.md](https://github.com/davidamacey/run_openwebui/blob/main/docs/HEARTH_FORK.md).

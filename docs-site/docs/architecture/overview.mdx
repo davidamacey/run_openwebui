@@ -1,0 +1,96 @@
+---
+title: Architecture
+sidebar_label: Architecture
+---
+
+## Services
+
+```mermaid
+flowchart LR
+  phone[Phones and laptops] -->|port 8010| webui[Open WebUI<br/>hearth-webui]
+  webui --> glimmer[Chat model<br/>vllm-glimmer-gptq]
+  webui --> docling[Docling]
+  webui --> searxng[SearXNG]
+  webui -->|images| swap[llama-swap<br/>hearth-swap]
+  webui -->|video| gateway[hearth-gateway]
+  webui -->|chat tools| gateway
+  webui -->|chat tools| apps[Your apps<br/>speech, recordings,<br/>photos, transcripts, camera]
+  gateway --> swap
+  swap -->|starts on demand| models[Image and video models<br/>vLLM-Omni]
+  gateway -->|alerts| ntfy[ntfy]
+```
+
+| Service | Container | Role | Port on the server |
+|---|---|---|---|
+| Open WebUI | `hearth-webui` | The web app | `HEARTH_BIND_ADDR`:`HEARTH_PORT` (8010) |
+| Chat model | `vllm-glimmer-gptq` | Chat, vision, coding | 127.0.0.1:8018 |
+| Docling | `docling` | Document parsing | 127.0.0.1:5001 |
+| Tika | `tika` | Fallback parsing | 127.0.0.1:8009 |
+| SearXNG | `hearth-searxng` | Web search | none |
+| llama-swap | `hearth-swap` | Starts and stops image and video models | 127.0.0.1:8031 |
+| Gateway | `hearth-gateway` | Video jobs, status, alerts | 127.0.0.1:8032 |
+| Image and video models | `hearth-m-<id>` | One container per loaded model | none |
+
+Only Open WebUI is reachable from the home network. The others are reached by container name on the Docker network `run_openwebui_oi_net`.
+
+:::caution[The Docker socket]
+`hearth-swap` uses the server's Docker socket to start model containers. That gives it root-equivalent power on the server. It runs only the commands in its read-only config, and every request needs the API key.
+:::
+
+## GPUs
+
+| GPU | `one-card` | `two-card` | `home` |
+|---|---|---|---|
+| 0 (48 GB) | Chat model, Docling, one image or video model, speech | Chat model, Docling | Chat model, Docling |
+| 1 (12 GB) | not used | not used | Speech |
+| 2 (48 GB) | not used | Image and video models | Image and video models |
+
+With [GPU leases](../configuration/advanced.mdx#gpu-leases), image and video models can start on another allowed card.
+
+## How a picture or video is made
+
+```mermaid
+sequenceDiagram
+  participant U as Person
+  participant W as Open WebUI
+  participant L as Chat model
+  participant G as Gateway
+  participant S as llama-swap
+  participant M as Model container
+  U->>W: "A 5 second video of waves"
+  W->>L: chat with tools
+  L->>W: call generate_video
+  W->>G: POST /v1/videos
+  G->>S: one open request for the whole job
+  S->>M: start the model if needed
+  M-->>G: MP4
+  W->>G: poll, then fetch the content
+  W-->>U: video in the chat and the gallery
+```
+
+Images go from Open WebUI straight to llama-swap. Video goes through the gateway, which keeps one request open so the model is not unloaded in the middle of a job.
+
+Speech goes to OpenSpeakers, and recordings to OpenAudio. Each loads its own models.
+
+## Where data lives
+
+| Data | Place |
+|---|---|
+| Accounts, chats, memories, uploads, made media | `${HEARTH_DATA}/webui` |
+| Video files waiting to be fetched | `${HEARTH_DATA}/gateway` |
+| Search service key | `${HEARTH_DATA}/searxng` |
+| Model weights (read only) | the model store |
+| Built projects | `HEARTH_BUILD_PROJECTS` |
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `docker-compose.yaml` | Open WebUI, Docling, Tika |
+| `compose/` | Hearth layers (`hearth*.yaml`), the chat model and other model layers |
+| `hearth/registry.yaml` | The model registry |
+| `hearth/gateway/`, `hearth/swap/` | The gateway and model swap images |
+| `hearth/webui/` | Chat tools and assistant presets |
+| `hearth/build/` | The Hearth Build sandbox |
+| `scripts/` | `hearth.sh`, configure and helper scripts |
+| `tests/hearth/` | Tests |

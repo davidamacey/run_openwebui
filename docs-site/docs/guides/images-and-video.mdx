@@ -1,0 +1,41 @@
+---
+title: Images and video
+---
+
+Just ask: "a watercolour of a dog on a beach" or "a 5 second video of waves". The Hearth assistant writes a fuller prompt and calls Open WebUI's built-in `generate_image` or `generate_video` tool. No settings are needed.
+
+## Sizes and lengths
+
+| | Default | Other |
+|---|---|---|
+| Picture | 1024x1024 | 1344x768 (wide), 768x1344 (tall) |
+| Video | 5 seconds at 960x544, 24 frames a second | up to 10 seconds; 544x960 for tall |
+
+Editing an uploaded photo is switched off.
+
+## The models
+
+The default image model is FLUX.3 Image Klein. FLUX.2 klein 4B and 9B, FLUX.2 dev and Qwen-Image 2512 are the alternatives. The video model is LTX-2.5 distilled, which makes clips with sound. Pick another image model with the **+** menu in the chat. Licences and memory use are in the [model table](../configuration/model-registry.mdx#models).
+
+## Loading and waiting
+
+A model starts on the first request and unloads after a quiet time: 10 minutes for image models, 15 for video. A progress line in the chat says whether the model is loading and how long it has taken.
+
+Times measured on the test server, from cold:
+
+| Job | One card | Second card |
+|---|---|---|
+| Picture | about 9 minutes | about 6 minutes |
+| 5 second video | 4 to 9 minutes | about 6 to 7 minutes |
+
+Once loaded, a picture on the second card took 27 seconds. On one card the default image model moves its parts in and out of GPU memory, and a test picture took about 3 and a half minutes even with the model loaded. These are single measurements with the default models. See [the test results](https://github.com/davidamacey/run_openwebui/blob/main/docs/test_results/hearth/20261221-summary.md).
+
+On one card, only one image or video model is loaded at a time. A picture asked for during a video waits until the video is done.
+
+## The gallery
+
+**Library > Media** (also **Gallery** in the sidebar) shows every picture, video and audio file you made. You can filter by type and model, search the prompt, open the chat it came from and make it again. You see only your own items. That is true for the admin too.
+
+<Screenshot name="media-detail.png" alt="The detail view of one generated picture with its prompt, model and time taken" caption="One item in the gallery" />
+
+<Screenshot name="progress-bar.png" alt="The loading status line with a moving bar while a model loads" caption="Progress while a model loads" />

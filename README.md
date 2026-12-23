@@ -9,6 +9,10 @@ Run AI models **100% locally** on your own server: no API keys, no cloud costs, 
 
 Everything runs in Docker Compose. Tested on one RTX A6000 (48 GB) per model with other GPUs for helpers; the numbers in the docs are from that hardware.
 
+**Hearth**, the household setup built on the chat stack (accounts, images, video, speech, chat tools,
+our Open WebUI changes), has its own documentation site: <https://davidamacey.github.io/run_openwebui/>
+(source in [`docs-site/`](docs-site/README.md)).
+
 ## Repository layout
 
 | Path | Contents |

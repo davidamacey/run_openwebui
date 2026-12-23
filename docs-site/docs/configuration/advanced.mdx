@@ -1,0 +1,58 @@
+---
+title: Advanced settings
+---
+
+You can leave all of these unset.
+
+## Open WebUI image
+
+| Setting | What it is | Default |
+|---|---|---|
+| `HEARTH_WEBUI_IMAGE` | Tag of the built image | `hearth-webui:v0.14.3-hearth.1` |
+| `HEARTH_WEBUI_REF` | Git branch or commit that is built | `feat/media-gallery` |
+| `HEARTH_WEBUI_REPO` | The Open WebUI clone | `/mnt/nvm/repos/open-webui` |
+| `HEARTH_NODE_BIN` | Folder of Node 22, for `dev-ui` | your `nvm` Node 22.22.0 |
+| `HEARTH_FORK_BASE` | Release tag our branch was cut from, for the rebase check | `v0.14.3` |
+
+## Links and alerts
+
+| Setting | What it is | Default |
+|---|---|---|
+| `HEARTH_PHOTOS_WEB_URL` | Address photo links open | Hearth's host, port 5184 |
+| `HEARTH_TRANSCRIPTS_WEB_URL` | Address recording links open | Hearth's host, port 5173 |
+| `HEARTH_TRANSCRIPTS_CONTAINER` | Name of OpenTranscribe's backend container | `opentranscribe-backend` |
+| `HEARTH_NTFY_URL` | ntfy server and topic. Empty turns alerts off | `http://ntfy/hearth-status` |
+| `HEARTH_NTFY_TOKEN` | ntfy access token | none |
+| `OPENSPEAKERS_API_TOKEN` | OpenSpeakers' API token, if it asks for one | none |
+
+## GPU leases
+
+On a server shared with other GPU apps, image and video models can ask a shared lease tool which card to use. The tool is not part of this repository.
+
+| Setting | What it is |
+|---|---|
+| `HEARTH_GPU_LEASE_DIR` | The tool's state folder, on a local disk. Set to empty to turn leases off |
+| `HEARTH_GPU_LEASE_TOOL` | The folder that holds `gpu_lease.py` |
+| `HEARTH_SUITE_DIR` | If leases are not set and this folder holds the tool and its state, `hearth.sh` uses them (default `/mnt/nvm/repos/open-suite`) |
+
+## Hearth Build
+
+| Setting | What it is | Default |
+|---|---|---|
+| `HEARTH_BUILD_KEY` | The sandbox's own key. Setting it adds the sandbox layer to every `hearth.sh` command | none |
+| `HEARTH_BUILD_PROJECTS` | Folder of the built projects | `/mnt/nvm/repos/hearth-projects` |
+| `HEARTH_BUILD_MAX_S` | Longest one agent turn, in seconds | `7200` |
+| `HEARTH_BUILD_WARN_GB` | Warn when the projects folder is larger | `50` |
+| `HEARTH_BUILD_BACKUPS` | Folder for the git bundles (set in the shell, not in `.env`) | `${HEARTH_DATA}/build-backups` |
+| `HEARTH_KIT_REPO`, `HEARTH_KIT_REV` | Repository and commit of the standards kit copied into the image | the owner's private kit |
+
+## Optional Gemma overlay
+
+| Setting | What it is | Default |
+|---|---|---|
+| `GEMMA4_E4B_GPU` | GPU for `compose/gemma4-e4b.yaml` | `2` |
+| `HUGGING_TOKEN` | Hugging Face token the overlay passes to vLLM | none |
+
+## Chat model memory
+
+The profile sets the chat model's GPU share, context length and request slots. `hearth.sh` writes them to `hearth/generated/profile.env`, which overrides `.env`. To change them, edit the profile in [`hearth/registry.yaml`](./model-registry.mdx).

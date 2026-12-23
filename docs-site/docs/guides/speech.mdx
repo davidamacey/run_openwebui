@@ -1,0 +1,46 @@
+---
+title: Speech and recordings
+sidebar_label: Speech and recordings
+---
+
+Speech needs [OpenSpeakers](https://github.com/attevon-llc/OpenSpeakers). Recording clean-up needs [OpenAudio](https://github.com/davidamacey/OpenAudio). Both are separate apps; see [Install](../getting-started/install.mdx#separate-apps).
+
+## Read aloud and the microphone
+
+The speaker button under a reply reads it aloud. The microphone turns speech into text. `scripts/hearth.sh configure --only speech` points Open WebUI at the speech models of the current profile.
+
+## Voices
+
+- "Read this in a calm voice." Hearth calls `generate_speech` and puts a player in the chat.
+- "Make this an audio conversation between two people." Hearth calls `generate_conversation` and returns one file.
+- To save a voice, upload a recording and ask for it to be saved under a name. Hearth first asks whether it is your own voice, or whether the speaker agreed. It will not continue without a yes.
+
+Audio files also appear in **Library > Media**.
+
+<Screenshot name="speech-player.png" alt="A chat with an audio player for spoken text" caption="Spoken audio in the chat" />
+
+## Which speech models run
+
+| Model | Saved voices | `one-card` | `home` |
+|---|---|---|---|
+| Kokoro 82M | no | yes | yes |
+| F5-TTS | yes | yes | yes |
+| Whisper (speech to text) | | yes | yes |
+| VibeVoice | no | no | yes |
+| Qwen3 TTS | yes | no | yes |
+| Fish Speech S2 Pro | yes | no | yes |
+
+The `two-card` profile has no speech models.
+
+## Recordings
+
+Attach a recording to a chat and ask:
+
+- "Remove the background noise."
+- "Pull out the car horn."
+- "Who speaks when?"
+- "Write down what was said."
+
+OpenAudio does the work and picks its own models and GPU. Cleaned and separated audio is saved in your gallery. Recordings over 200 MB are refused by default. See [the recordings tool](./chat-tools.mdx#recordings).
+
+<Screenshot name="recordings.png" alt="A chat that cleaned an attached recording and returned a player" caption="Cleaning a recording" />

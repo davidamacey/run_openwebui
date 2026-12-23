@@ -1,0 +1,22 @@
+---
+title: Troubleshooting
+---
+
+| Problem | What to check |
+|---|---|
+| The Open WebUI container is not there after a boot | The image was never built. Compose does not download it. Run `scripts/hearth.sh build` |
+| Open WebUI is up but not healthy | Docling is still loading. Run `scripts/hearth.sh logs docling` |
+| A phone cannot reach the address | `HEARTH_BIND_ADDR` is still `127.0.0.1`. Set the server's network address and `HEARTH_PUBLIC_URL`, then run `scripts/hearth.sh up` |
+| `up` says a process is using GPU 0 | Another program holds the card. Stop it, or use `scripts/hearth.sh up --force` |
+| A family member sees no assistant | The account is in neither group. Add it to Family or Kids |
+| An adult sees only Hearth Kids | The account is still only in Kids. Add it to Family |
+| No picture or video tool in the chat | Run `scripts/hearth.sh configure`. Check the default permissions in the Admin Panel |
+| A picture waits a long time | On one card it waits for the running video to finish |
+| A model says it is unavailable | Run `scripts/hearth.sh models` for the reason |
+| "weights download is not finished" | The checksum file beside the weights folder is missing. Run `scripts/archive_models.sh` again |
+| An image model fails to start at once | The vLLM-Omni image was not pulled. See [Install](../getting-started/install.mdx#3-pull-the-image-and-video-engine) |
+| Every image and video model shows an error | The gateway cannot reach llama-swap. Run `scripts/hearth.sh logs hearth-swap` |
+| A model container name is already in use | `scripts/hearth.sh up` removes stale model containers, or run `docker rm -f hearth-m-<id>` |
+| `configure` says a placeholder has no value | The named setting is missing from `.env` |
+| Docling runs out of memory | It shares GPU 0 with the chat model. Lower the profile's `gpu_util` or the image pool in `hearth/registry.yaml` |
+| A cold model load is slow | Large models take minutes. The status shows `loading` |

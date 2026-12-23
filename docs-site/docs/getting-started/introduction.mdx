@@ -1,0 +1,49 @@
+---
+title: What Hearth is
+sidebar_label: Introduction
+---
+
+Hearth is a home AI studio for one household. It is a single [Open WebUI](https://github.com/open-webui/open-webui) that everyone on the home network opens from a phone or a laptop. The models run on your own server.
+
+## What the family can do
+
+- **Chat** with a local model, and ask about photos and documents. See [Chat and models](../guides/chat-and-models.mdx).
+- **Make pictures and short videos.** See [Images and video](../guides/images-and-video.mdx).
+- **Hear text read aloud**, in named or saved voices. **Clean up and transcribe recordings.** See [Speech and recordings](../guides/speech.mdx).
+- **Ask about your own apps**: the [photo library](../guides/photos.mdx), [past recordings](../guides/transcripts.mdx) and the [home camera](../guides/home-camera.mdx).
+- **Search the web** through a local search service, and let Hearth **remember** facts. See [Web search](../guides/web-search.mdx) and [Memory](../guides/memory.mdx).
+- **Get an alert** on your phone when a service stops. See [Status alerts](../guides/status-alerts.mdx).
+- Keep **Family and Kids accounts** apart. See [Accounts and safety](../accounts/accounts-and-safety.mdx).
+
+## What stays at home, and what leaves
+
+Chat, documents, pictures, video, speech and recordings are handled by models on your server.
+
+These things do go out to the internet:
+
+| What | Where it goes | Who can trigger it |
+|---|---|---|
+| Web search words | Public search engines, through your own SearXNG | Family accounts |
+| Pages opened from search results | Those sites | Family accounts |
+| Hearth Build web search and fetch | Exa's search service and the fetched sites | The admin only |
+| OpenCode web search and fetch on the server | Exa's search service and the fetched sites | Whoever runs OpenCode |
+
+Building and installing also downloads container images, packages and model weights.
+
+## The pieces
+
+Hearth is this repository (compose files, scripts, a small gateway service, chat tools and assistant presets) plus a branch of Open WebUI with a [gallery and a few panels](../open-webui-modifications.mdx). Several features use separate apps that you run yourself:
+
+| Feature | Separate app |
+|---|---|
+| Speech | [OpenSpeakers](https://github.com/attevon-llc/OpenSpeakers) |
+| Recording clean-up and transcripts of attached files | [OpenAudio](https://github.com/davidamacey/OpenAudio) |
+| Photo library | [OpenProcessor](https://github.com/davidamacey/OpenProcessor) |
+| Past recordings and meetings | [OpenTranscribe](https://github.com/attevon-llc/OpenTranscribe) |
+| Home camera and alerts | [OpenRingDetector](https://github.com/davidamacey/OpenRingDetector) |
+
+Without one of these apps, the matching feature does not work. The rest still does.
+
+## Next
+
+Read [Requirements](./requirements.mdx), then [Install](./install.mdx).

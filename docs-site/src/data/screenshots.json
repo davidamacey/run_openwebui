@@ -1,0 +1,6 @@
+[
+  {"name": "chat-home.png", "alt": "Hearth on a phone: the Hearth assistant with its four suggestion prompts", "caption": "Chat on a phone"},
+  {"name": "chat-image.png", "alt": "A chat where the family asked for a watercolour picture and it is shown in the reply", "caption": "Ask for a picture"},
+  {"name": "gallery.png", "alt": "Library > Media with generated pictures, videos and audio", "caption": "Your own gallery"},
+  {"name": "models-panel.png", "alt": "Library > Models with model status, capability labels and the connections strip", "caption": "Models and connections"}
+]

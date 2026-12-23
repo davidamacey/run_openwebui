@@ -1,0 +1,43 @@
+---
+title: Requirements
+---
+
+## Hardware
+
+Hearth is built and tested on one Linux server with NVIDIA cards.
+
+| Part | Used for | Tested with |
+|---|---|---|
+| GPU 0, 48 GB | Chat model, document parsing, and (in the default profile) images and video | RTX A6000 |
+| GPU 1, 12 GB (optional) | Speech, in the `home` profile | RTX 3080 Ti |
+| GPU 2, 48 GB (optional) | Images and video, in the `two-card` and `home` profiles | RTX A6000 |
+
+The smallest tested setup is one 48 GB card (the `one-card` profile). See [profiles](../configuration/model-registry.mdx#profiles). Smaller cards are not tested.
+
+## Software
+
+- Linux with Docker and `docker compose`.
+- The NVIDIA driver and the NVIDIA Container Toolkit.
+- `python3`, `curl`, `openssl` and `git` on the server.
+- PyYAML and `jsonschema` for `python3` on the server. `scripts/hearth.sh render` reads the model registry with them.
+- Docker 28 or newer if you use [Hearth Build](../guides/hearth-build.mdx). Its network uses a gateway mode that older versions do not have. Note that `scripts/hearth_env_init.sh` turns the Hearth Build layer on.
+
+## Storage
+
+The weights are large. The chat model alone is about 21 GB, and the image and video models are many times that.
+
+Three settings say where things live. Their defaults are paths on a network drive. Change them to suit your server.
+
+| Setting | Holds | Default |
+|---|---|---|
+| `HEARTH_DATA` | Open WebUI database, uploads and made media | `/mnt/nas/apps/hearth` |
+| `HEARTH_MODELS_ROOT` | Image and video model weights | `/mnt/nas/ai/models` |
+| `HEARTH_CACHE_ROOT` | Compile caches of the image and video models | `${HEARTH_DATA}/cache` |
+
+:::caution[The chat model path is not a setting yet]
+`compose/glimmer-gptq.yaml` mounts the chat model from `/mnt/nas/ai/models/muse-glimmer-1.5` and its compile cache from `/mnt/nas/ai/cache/vllm_compile_cache/glimmer-gptq`. If your weights live elsewhere, edit those lines.
+:::
+
+## Licences of the models
+
+Several models allow home use only. The [model table](../configuration/model-registry.mdx#models) lists each licence. Read it before you use Hearth for anything else. Some model downloads need a Hugging Face account that has accepted the model's terms.
