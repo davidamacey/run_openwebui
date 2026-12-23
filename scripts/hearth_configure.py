@@ -128,8 +128,8 @@ APP_LINK_PORTS = {
 
 
 # An unset secret may come from a file named in NAME_FILE (the Docker `_FILE` convention), else from a
-# default file: OpenSuite's scripts/make_secrets.sh writes the chat tool's token inside its own
-# checkout, so a sibling OpenSuite checkout needs no copy of it in .env.
+# default file: the make_secrets.sh script of OpenSuite writes the chat tool's token inside its
+# own checkout, so a sibling OpenSuite checkout needs no copy of it in .env.
 SECRET_FILE_DEFAULTS = {
     "OPENSUITE_TOOL_TOKEN": "../OpenSuite/secrets-hearth/tool_token"
 }
