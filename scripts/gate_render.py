@@ -160,7 +160,8 @@ def _need(ok: object, app: str, what: str) -> None:
 
 
 def parse_app(raw: object) -> App:
-    _need(isinstance(raw, dict), "an entry", "is not a mapping")
+    if not isinstance(raw, dict):
+        raise RenderError("gate/apps.yaml: an entry is not a mapping")
     name = str(raw.get("name", ""))
     _need(LABEL.fullmatch(name), name or "an entry", "name must be a host label")
     _need(name != "auth", name, "auth is the sign-in page's own name")
