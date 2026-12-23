@@ -61,13 +61,14 @@ scripts/gate.sh init --domain home.<domain> --lan-subnet LAN_SUBNET --bind SERVE
 # save the Cloudflare token (step 3 above)
 scripts/gate.sh add-user <you> --group Family --group Admins --email <your Hearth e-mail>
 scripts/gate.sh add-user <name> --group Kids --email <their Hearth e-mail>
+scripts/gate.sh add-app opentranscribe     # the client secret for its OpenID Connect sign-in
 scripts/gate.sh up        # with a staging certificate (browsers warn)
 ```
 
 `up` renders the configuration and has Authelia check it, offline, before anything starts or restarts.
 
-`init` writes `gate/.env`, makes every secret, copies the app list to `gate/apps.yaml` and creates the Docker network
-`homelab_gate`. It can be run again: it only makes what is missing.
+`init` writes `gate/.env`, makes every gate secret, copies the app list to `gate/apps.yaml` and creates each app's Docker
+network ([below](#networks-one-per-app)). It can be run again: it only makes what is missing.
 
 `add-user` generates a first password into `gate/secrets/passwords/<name>` (open it in an editor, hand it over, delete
 it). Add `--ask` to type one instead.
@@ -93,8 +94,9 @@ Remove the test accounts when the tests are done: `scripts/gate.sh remove-user t
    server; you read it there.
 
 Changing a password works the same way (same page, same file). "Reset password?" on the sign-in page also puts its link
-into that file. **Sign out** at `https://auth.home.<domain>/logout` signs out of every app at once. A shared tablet or TV
-uses a child's account.
+into that file. **Sign out** at `https://auth.home.<domain>/logout` ends the gate's session, so no app can be reached
+through the gate any more. An app that signs in by OpenID Connect (OpenTranscribe, Photos) also has a session of its
+own: sign out in the app too. A shared tablet or TV uses a child's account.
 
 ## Who may open what
 
@@ -117,28 +119,94 @@ Anything else, and any request that does not come from `LAN_SUBNET`, is refused.
 | Add a person | `scripts/gate.sh add-user <name> --group Family --email <address>` (no restart) |
 | Remove a person | `scripts/gate.sh remove-user <name>` |
 | Move a person between groups | edit `groups` in `gate/data/authelia/users_database.yml` |
-| Add an app | add it to `gate/apps.yaml`, then `scripts/gate.sh add-app <id>` and `scripts/gate.sh up` |
+| Add an app | add it to `gate/apps.yaml`, then `scripts/gate.sh add-app <id>` and `scripts/gate.sh up` (which makes its network) |
+| Remove an app | take it out of `gate/apps.yaml`, `scripts/gate.sh up`, then `docker network rm gate_<id>` |
 | Set up the Photos sign-in | `scripts/gate.sh add-app openprocessor --redirect <callback path>`, then `scripts/gate.sh up` |
+| Set up the OpenTranscribe sign-in | `scripts/gate.sh add-app opentranscribe`, then `scripts/gate.sh up` |
 | Replace a leaked app secret | `scripts/gate.sh rotate <id>`, then recreate that app's container |
 
-An app joins the gate by attaching its web container to the external network `homelab_gate` under the container name in
-`gate/apps.yaml`, publishing its own port on `127.0.0.1` or not at all, and mounting its secret file read-only:
+An app joins the gate by attaching its web container to its own external network `gate_<id>` under the container name in
+`gate/apps.yaml`, publishing its own port on `127.0.0.1` or not at all, and reading its secret file:
 
 | Secret file (mode 600) | Mounted by |
 |---|---|
 | `gate/secrets/gate_secret/hearth` | Hearth |
 | `gate/secrets/gate_secret/opensuite` | OpenSuite web (`OPENSUITE_GATE_SECRET_FILE`) |
-| `gate/secrets/gate_secret/opentranscribe` | OpenTranscribe backend |
 | `gate/secrets/gate_secret/opencutroom` | OpenCutRoom |
 | `gate/secrets/gate_secret/ring` | ring detector API |
 | `gate/secrets/oidc/openprocessor.secret` | OpenProcessor API (made by `add-app`) |
+| `gate/secrets/oidc/opentranscribe.secret` | OpenTranscribe backend (made by `add-app`) |
 
 A container that runs as another user than you cannot read a mode-600 file; that app's overlay has to handle it.
 Apps that call each other (chat tools, service tokens) do not pass through the gate and do not change.
 
+## Networks: one per app
+
+Docker answers to every compose service name on every network the service joins. On one shared gate network, one app's
+`backend`, `web` or `api` would answer another app's lookups. So each app in `gate/apps.yaml` has its own network,
+`gate_<id>`, which only Traefik and that app join:
+
+- `scripts/gate.sh init` and `up` make the missing ones, labelled `hearth.gate.app=<id>`. They are
+  [internal](https://docs.docker.com/reference/cli/docker/network/create/#network-internal-mode): nothing leaves or
+  enters the server by them. The app keeps its own network for everything else.
+- Traefik joins all of them (`gate/.rendered/compose.networks.yaml`, written by `render`). Its published ports and its
+  way out (the certificate) use a network of its own, `front`. Authelia and Valkey share another with it.
+- On `gate_<id>`, Traefik also answers to `auth.home.<domain>` and to that app's own name
+  ([network aliases](https://docs.docker.com/reference/compose-file/services/)). So a call the app makes from its
+  container to the gate (OpenID Connect discovery, token, keys) reaches Traefik with the real certificate and stays on
+  the server. While `GATE_ACME_STAGING=true` the app does not trust that certificate, so sign-in by OpenID Connect
+  waits for the real one.
+- Traefik reads its routes from a file and reaches each app by container name. Use the container name, not the compose
+  service name, in `gate/apps.yaml`.
+
+An app's overlay declares its own network as external, and no other:
+
+```yaml
+services:
+  web:
+    networks: [default, gate]
+networks:
+  gate:
+    name: gate_<id>      # the id in gate/apps.yaml, e.g. gate_opensuite
+    external: true
+```
+
+**Coming from the shared `homelab_gate` network** (only if `init` ran before this change):
+
+1. In `gate/.env`, delete `GATE_SUBNET` and `GATE_TRAEFIK_ADDR`; nothing reads them.
+2. In `gate/apps.yaml`, replace the `transcribe` entry with the one in `gate/apps.example.yaml`. The old one is refused.
+3. `scripts/gate.sh add-app opentranscribe`, then `scripts/gate.sh up`.
+4. Move each app's overlay to its `gate_<id>` network and recreate the app.
+5. `docker network rm homelab_gate`, and delete `gate/secrets/gate_secret/opentranscribe`.
+
+## OpenTranscribe (OpenID Connect)
+
+OpenTranscribe signs in against the gate with its own OpenID Connect client. It gets no identity headers and no gate
+secret. The gate registers it as a confidential client `opentranscribe` with PKCE, no consent page, and Family from home
+only. Its settings, in its own repository:
+
+| Setting | Value |
+|---|---|
+| `OIDC_ENABLED` | `true` |
+| `OIDC_SERVER_URL` | `https://auth.home.<domain>` (also the issuer) |
+| `OIDC_DISCOVERY_URL` | `https://auth.home.<domain>/.well-known/openid-configuration` |
+| `OIDC_CLIENT_ID` | `opentranscribe` |
+| `OIDC_CLIENT_SECRET` | the line in `gate/secrets/oidc/opentranscribe.secret` |
+| `OIDC_CALLBACK_URL` | `https://transcribe.home.<domain>/login` (the sign-in page, not an API route) |
+| `OIDC_SCOPES` | `openid email profile groups` |
+| `OIDC_ROLES_CLAIM` | `groups` |
+| `OIDC_ALLOWED_GROUPS` | `Family` |
+
+Leave `OIDC_ADMIN_ROLE` alone: no gate group is called `admin`, so admin stays a role given inside OpenTranscribe.
+
+Authelia 4.39 has [no OpenID Connect logout](https://www.authelia.com/integration/openid-connect/introduction/)
+(no end-session endpoint, no post-logout redirect address). Signing out of OpenTranscribe therefore ends the gate's
+session only if the app then sends the browser to `https://auth.home.<domain>/logout`; otherwise the next sign-in is
+silent.
+
 ## Why a header can be trusted
 
-Hearth, OpenTranscribe, OpenCutRoom and the ring detector believe the `Remote-User` and `Remote-Email` headers, and
+Hearth, OpenCutRoom and the ring detector believe the `Remote-User` and `Remote-Email` headers, and
 OpenSuite answers only requests that carry its secret. Three things make that safe:
 
 1. The gate replaces those headers with Authelia's answer, whatever the browser sent, and drops look-alikes such as
@@ -147,7 +215,7 @@ OpenSuite answers only requests that carry its secret. Three things make that sa
 3. The app's own port is not reachable from the network.
 
 No app takes a role from a header. The test page never gets a secret, because it shows every header it receives. The
-Cloudflare tunnel stays off the gate's network and keeps routing ntfy only (`scripts/edge.sh check` tests both). Authelia
+Cloudflare tunnel stays off every network of the gate and keeps routing ntfy only (`scripts/edge.sh check` tests both). Authelia
 is not published and believes forwarded addresses only because nothing but Traefik can reach it. Valkey, which holds
 the sessions, asks for a password that `init` makes.
 
@@ -233,7 +301,10 @@ the gate's images only. **Pending owner approval:** say yes, or the gate waits f
 - Authelia session and "remember me": https://www.authelia.com/configuration/session/introduction/
 - Authelia passkeys and one-time codes: https://www.authelia.com/configuration/second-factor/webauthn/,
   https://www.authelia.com/configuration/identity-validation/elevated-session/
-- Authelia OpenID Connect: https://www.authelia.com/configuration/identity-providers/openid-connect/provider/
+- Authelia OpenID Connect: https://www.authelia.com/configuration/identity-providers/openid-connect/provider/,
+  https://www.authelia.com/configuration/identity-providers/openid-connect/clients/
+- Docker Compose networks and aliases: https://docs.docker.com/reference/compose-file/networks/,
+  https://docs.docker.com/reference/compose-file/services/
 - Authelia secrets and file filters: https://www.authelia.com/configuration/methods/secrets/,
   https://www.authelia.com/configuration/methods/files/
 - Traefik ForwardAuth, headers, entry points, ACME: https://doc.traefik.io/traefik/middlewares/http/forwardauth/,
