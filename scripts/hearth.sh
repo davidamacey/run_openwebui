@@ -16,6 +16,7 @@
 #
 # The profile is HEARTH_PROFILE (default one-card; two-card and home are in the registry). .env is read by a
 # small parser, never sourced: values with `$` or spaces stay intact and nothing is evaluated.
+# HEARTH_SSO=1 puts Hearth behind the home sign-in gate (compose/hearth-sso.yaml); HEARTH_SSO=0 is the way back.
 # The local chat model (Glimmer) starts only with HEARTH_LOCAL_CHAT=1; without it the chat runs on Claude and needs no GPU.
 set -euo pipefail
 
@@ -28,6 +29,7 @@ LOCAL_CHAT_SERVICE=vllm-glimmer-gptq
 BUILD_SERVICES=(hearth-build hearth-build-egress)
 GATEWAY_URL="http://127.0.0.1:8032"
 SWAP_URL="http://127.0.0.1:8031"
+GATE_SECRET=gate/secrets/gate_secret/hearth
 
 die() {
     echo "hearth: $*" >&2
@@ -80,6 +82,26 @@ shared_ntfy_enabled() {
     [[ "${HEARTH_NTFY_URL:-}" == http://homelab-ntfy/* ]]
 }
 
+# One sign-in through the home gate: Hearth takes the person's name from the gate's headers.
+sso_enabled() {
+    [[ "${HEARTH_SSO:-}" == "1" ]]
+}
+
+# Everything the gate overlay needs, checked before anything is started or removed.
+sso_check() {
+    local image="${HEARTH_WEBUI_IMAGE:-hearth-webui:v0.14.3-hearth.1}"
+    [[ -f "$GATE_SECRET" && -s "$GATE_SECRET" ]] \
+        || die "HEARTH_SSO=1 needs the gate's secret for Hearth in $GATE_SECRET (set up the gate first: docs/HEARTH.md)"
+    [[ "${HEARTH_PUBLIC_URL:-}" == https://* ]] \
+        || die "HEARTH_SSO=1 needs HEARTH_PUBLIC_URL to be Hearth's https:// address on the gate"
+    [[ -n "${HEARTH_GATE_LOGOUT_URL:-}" ]] \
+        || die "HEARTH_SSO=1 needs HEARTH_GATE_LOGOUT_URL (the gate's sign-out address) in .env"
+    # An image without the secret check would ignore it and believe the identity headers from any sender.
+    docker run --rm --network none --entrypoint grep "$image" \
+        -q WEBUI_AUTH_TRUSTED_SECRET_FILE /app/backend/open_webui/env.py \
+        || die "$image does not know WEBUI_AUTH_TRUSTED_SECRET_FILE (or is not built); run scripts/hearth.sh build"
+}
+
 # GPU leases (open-suite tools/gpu-lease): image and video models start on the GPU with most room instead of a fixed one.
 lease_enabled() {
     [[ -n "${HEARTH_GPU_LEASE_DIR:-}" ]]
@@ -130,6 +152,7 @@ compose() {
     local overlays=(hearth hearth-studio)
     if build_enabled; then overlays+=(hearth-build); fi
     if shared_ntfy_enabled; then overlays+=(hearth-ntfy); fi
+    if sso_enabled; then overlays+=(hearth-sso); fi
     if lease_enabled; then
         lease_check
         overlays+=(hearth-gpu-lease)
@@ -193,6 +216,7 @@ cmd_up() {
     if [[ "${1:-}" == "--force" ]]; then force=1; fi
     load_env .env
     [[ -n "${HEARTH_API_KEY:-}" ]] || die "HEARTH_API_KEY is not set in .env"
+    if sso_enabled; then sso_check; fi
     render
     local services=("${SERVICES[@]}")
     if local_chat_enabled; then
@@ -276,6 +300,7 @@ cmd_build_sandbox() {
             ;;
         up)
             local_chat_enabled || die "the coding agent runs on the local chat model; set HEARTH_LOCAL_CHAT=1 (it needs a GPU)"
+            if sso_enabled; then sso_check; fi
             render
             [[ -f hearth/build/std/KIT_REV ]] || bash scripts/hearth_build_std.sh
             ((force)) || check_gpu_free
