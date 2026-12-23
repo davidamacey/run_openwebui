@@ -1,0 +1,34 @@
+# SearXNG for Hearth's web search (Family only). Read-only in the container; the secret comes from SEARXNG_SECRET.
+# Names from https://docs.searxng.org/admin/settings/ (settings_search.html, settings_server.html).
+use_default_settings:
+  engines:
+    # The Wikimedia and OpenStreetMap engines need a public contact address (sent to them); ahmia and torch
+    # search Tor and torrents.
+    remove:
+      - ahmia
+      - wikidata
+      - wikipedia
+      - openstreetmap
+      - torch
+
+general:
+  instance_name: Hearth search
+
+search:
+  # 2 = strict: adult results are filtered for everyone who searches through Hearth.
+  safe_search: 2
+  autocomplete: ""
+  # Open WebUI asks for json; without it every search fails with 403.
+  formats:
+    - html
+    - json
+
+server:
+  # Only Open WebUI reaches it, over the Docker network, so the rate limiter (it needs valkey) stays off.
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: GET
+
+ui:
+  query_in_title: false

@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Web search for the Family group through a local SearXNG service (`hearth-searxng`): strict SafeSearch, locked-down container on Hearth's network only, `hearth_configure.py --only search`; the Hearth model decides when to search.
+- Memory for the Family group: Hearth remembers what each adult tells it (Open WebUI memories, recalled with the local embedding model); Kids have no memory right.
+- Status alerts: the gateway sends one ntfy notification when a service or app goes down and one when it is back (`HEARTH_NTFY_URL`, `HEARTH_NTFY_TOKEN`).
 - Hearth gateway `GET /v1/hearth/connections`: health (up, degraded, down, not running) of every service and app the chat tools use, from a new `connections:` section in `hearth/registry.yaml`; probed together, cached 15 s (`docs/HEARTH_SERVING.md`).
 - Hearth Build (`docs/HEARTH_BUILD.md`): an admin-only Open WebUI machine where OpenCode on Glimmer turns an idea into a saved, tested project. Sandbox image and compose layer, egress proxy that refuses private networks, system OpenCode config, project helpers, an export of the owner's standards and skills, `scripts/hearth.sh build-sandbox`, and a nightly bundle backup (timer not installed by default).
 - OpenCode (`opencode/opencode.jsonc`): web search (Exa) and web fetch are on, for current documentation. The bake-off repo keeps web search off.

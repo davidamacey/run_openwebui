@@ -19,6 +19,10 @@ class Settings:
     data_dir: Path
     profile: str
     service_token: str = ""
+    ntfy_url: str = ""
+    ntfy_token: str = ""
+    alert_click_url: str = ""
+    alert_interval_s: float = 60.0
     probe_timeout_s: float = 2.0
     status_cache_s: float = 2.0
     connection_timeout_s: float = 3.0
@@ -53,4 +57,7 @@ class Settings:
             data_dir=Path(env.get("HEARTH_GATEWAY_DATA", "/data")),
             profile=env.get("HEARTH_PROFILE") or LEGACY_DEFAULT_PROFILE,
             service_token=env.get("OPENSPEAKERS_API_TOKEN", ""),
+            ntfy_url=env.get("HEARTH_NTFY_URL", ""),
+            ntfy_token=env.get("HEARTH_NTFY_TOKEN", ""),
+            alert_click_url=env.get("HEARTH_PUBLIC_URL", ""),
         )

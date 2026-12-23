@@ -21,7 +21,7 @@ Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `comp
 1. Copy `.env.example` to `.env` and fill in the secrets (see the table below). Never commit `.env`.
 2. Build the Open WebUI image once, and again after the branch changes: `scripts/hearth_webui_build.sh` (reads `HEARTH_WEBUI_REF` and `HEARTH_WEBUI_IMAGE`; the compose file never pulls it).
 3. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services). The first Glimmer start takes several minutes while vLLM compiles.
-4. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
+4. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `search`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
 5. Sign in with the admin account from `.env`, open the Admin Panel, approve the family accounts and move the adults to Family.
 
 ## Settings in `.env`
@@ -146,6 +146,33 @@ Connecting it:
 3. `scripts/hearth.sh configure --only tools` puts the key into the tool's settings. Run it again after the key changes.
 
 What it stores: a picture shown in a chat stays in that chat's history and backups until the chat is deleted. The ring detector also sends each event's contact sheet to Glimmer for a one-sentence description, one at a time, and waits while Glimmer is down.
+
+## Web search (SearXNG)
+
+Adults (the Family group) can ask Hearth about things on the web. It searches through SearXNG, a free search service that runs here (`hearth-searxng`, `compose/hearth.yaml`). It has no account and no key. It asks several public search engines and shows Glimmer the results.
+
+- What leaves the house: the search words, sent to the public engines from the server's address. Who asked stays here, and SearXNG keeps no history of searches.
+- SafeSearch is strict (`hearth/searxng/settings.yml`). Engines for Tor and torrents are removed. So are the Wikipedia, Wikidata and OpenStreetMap engines, because they need a contact address sent with every search.
+- Who can search: only Family has the web search right. The Hearth model has search on, so Glimmer decides when a question needs it. Kids, Hearth Kids, Hearth Code and the plain Glimmer model have no search.
+- Pages Glimmer opens from the results cannot be on the home network. Open WebUI blocks private addresses unless `ENABLE_RAG_LOCAL_WEB_FETCH` is set, and Hearth does not set it.
+- Setup: `scripts/hearth.sh up` starts it. The first `up` creates a private key file, `${HEARTH_DATA}/searxng/secret.env` (mode 600). `scripts/hearth.sh configure --only search` points Open WebUI at it: engine `searxng`, `http://searxng:8080/search`, 5 results. Changes to the SearXNG settings file take effect after `docker restart hearth-searxng`.
+
+## Memory
+
+Open WebUI's memory lets Hearth remember facts a person tells it, such as "I am allergic to cashews". It uses them in that person's later chats. It is on for Family only: `hearth_configure.py` turns the `memories` right off by default and grants it to the Family group, and the Hearth preset has the memory tools.
+
+- Each person's memory is their own. They see, edit and delete it under Settings, Personalization, Memory, and can switch it off there.
+- Hearth saves a memory when someone asks it to remember something, or when it judges a fact worth keeping. Searching memories uses the local embedding model, so nothing leaves the house.
+- Kids accounts cannot read, save or use memories. Open WebUI checks the right both when a memory is saved and when one is recalled.
+- Memories are stored in Open WebUI's database, so the backup covers them. As with chats, the server admin could read them there.
+
+## Status alerts (ntfy)
+
+The gateway checks every service and app on Hearth's connections list each minute. When one that was working stops answering on two checks in a row, it sends one phone notification through ntfy. When it answers again, it sends one more. An app that was never started sends nothing.
+
+- ntfy is the server that OpenRingDetector runs. Its overlay puts it on Hearth's network as `ntfy`. Hearth publishes to its own topic, `hearth-status`. Subscribe to that topic in the ntfy phone app, on the same server you use for the camera alerts.
+- `HEARTH_NTFY_URL` in `.env` changes the server and topic. Set it to empty to turn alerts off. Add `HEARTH_NTFY_TOKEN` (an ntfy access token, `tk_...`) once the ntfy server requires sign-in. Tapping an alert opens Hearth (`HEARTH_PUBLIC_URL`).
+- Planned: one shared ntfy for the whole house, with sign-in required and a token for each app, run by Hearth. Push to phones away from home will go through a tunnel. That is the ring detector's `docs/design/remote_push_plan.md`, which still needs the owner's Cloudflare setup.
 
 ## After a reboot
 

@@ -383,6 +383,7 @@ connections:
   - {id: glimmer, name: Glimmer chat model, kind: service, health_url: "http://vllm-glimmer-gptq:8000/health", used_by: []}
   - {id: docling, name: Document reader (Docling), kind: service, health_url: "http://docling:5001/health", used_by: []}
   - {id: tika, name: Document fallback (Tika), kind: service, health_url: "http://tika:9998/tika", used_by: []}
+  - {id: searxng, name: Web search (SearXNG), kind: service, health_url: "http://searxng:8080/healthz", used_by: []}
   - {id: model-controller, name: Model controller (llama-swap), kind: service, health_url: "http://hearth-swap:8080/health", expect_auth: true, used_by: [hearth_switchboard]}
   - {id: hearth-gateway, name: Hearth gateway, kind: service, health_url: "http://hearth-gateway:8000/health", used_by: [hearth_switchboard, hearth_conversation]}
   - {id: openspeakers, name: OpenSpeakers (voices), kind: service, health_url: "http://open_speakers-backend:8080/health", used_by: [hearth_switchboard, hearth_conversation]}

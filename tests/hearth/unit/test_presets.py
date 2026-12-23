@@ -61,6 +61,7 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
     assert preset["meta"]["defaultFeatureIds"] == [
         "image_generation",
         "video_generation",
+        "web_search",
     ]
     assert preset["meta"]["toolIds"] == [
         "hearth_switchboard",
@@ -225,3 +226,15 @@ def test_the_base_model_opened_directly_is_guarded():
     assert base["params"]["function_calling"] == "native"
     assert meta["hidden"] is True
     assert_builtins_off_except(meta, {"time", "files", "user_input"})
+
+
+def test_web_search_and_memory_are_on_in_hearth_only():
+    """Open WebUI offers search_web and the memory tools when the model has the capability and the category
+    (utils/tools.py); the right to use them is Family only (hearth_configure ADULT_PERMISSIONS)."""
+    meta = load(ROOT / "hearth/webui/models/hearth.json")["meta"]
+    for name in ("web_search", "memory"):
+        assert meta["capabilities"][name] is True
+        assert meta["builtinTools"][name] is True
+    for other in ("hearth-kids", "hearth-code", "muse-glimmer-gptq"):
+        caps = load(ROOT / f"hearth/webui/models/{other}.json")["meta"]["capabilities"]
+        assert caps["web_search"] is False, other

@@ -18,15 +18,19 @@
       "image_generation": true,
       "video_generation": true,
       "code_interpreter": false,
-      "web_search": false
+      "web_search": true,
+      "memory": true
     },
     "defaultFeatureIds": [
       "image_generation",
-      "video_generation"
+      "video_generation",
+      "web_search"
     ],
     "builtinTools": {
       "image_generation": true,
-      "video_generation": true
+      "video_generation": true,
+      "web_search": true,
+      "memory": true
     },
     "toolIds": [
       "hearth_switchboard",

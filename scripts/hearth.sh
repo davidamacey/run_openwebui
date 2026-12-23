@@ -22,7 +22,7 @@ cd "$(dirname "$0")/.."
 
 PROJECT=run_openwebui
 GENERATED=hearth/generated
-SERVICES=(vllm-glimmer-gptq open-webui docling tika hearth-swap hearth-gateway)
+SERVICES=(vllm-glimmer-gptq open-webui docling tika searxng hearth-swap hearth-gateway)
 BUILD_SERVICES=(hearth-build hearth-build-egress)
 GATEWAY_URL="http://127.0.0.1:8032"
 SWAP_URL="http://127.0.0.1:8031"
@@ -161,7 +161,11 @@ make_dirs() {
     local data="${HEARTH_DATA:-/mnt/nas/apps/hearth}" cache
     cache="${HEARTH_CACHE_ROOT:-$data/cache}"
     # Created by the invoking user, who is also the gateway's user (HEARTH_UID); Docker would make them root-owned.
-    mkdir -p "$data/gateway" "$cache"
+    mkdir -p "$data/gateway" "$data/searxng" "$cache"
+    # SearXNG signs with this key; made once, readable by the owner only.
+    if [[ ! -s "$data/searxng/secret.env" ]]; then
+        (umask 077 && printf 'SEARXNG_SECRET=%s\n' "$(openssl rand -hex 32)" > "$data/searxng/secret.env")
+    fi
 }
 
 cmd_up() {

@@ -49,6 +49,10 @@ services:
       HEARTH_API_KEY: ${HEARTH_API_KEY:?set HEARTH_API_KEY in .env}
       HEARTH_PROFILE: ${HEARTH_PROFILE:-one-card}
       OPENSPEAKERS_API_TOKEN: ${OPENSPEAKERS_API_TOKEN:-}
+      # Phone alerts when a service or app goes down or comes back (docs/HEARTH.md, Status alerts). Empty turns them off.
+      HEARTH_NTFY_URL: ${HEARTH_NTFY_URL-http://ntfy/hearth-status}
+      HEARTH_NTFY_TOKEN: ${HEARTH_NTFY_TOKEN:-}
+      HEARTH_PUBLIC_URL: ${HEARTH_PUBLIC_URL:-}
     volumes:
       - ./hearth/registry.yaml:/etc/hearth/registry.yaml:ro
       - ./hearth/registry.schema.json:/etc/hearth/registry.schema.json:ro

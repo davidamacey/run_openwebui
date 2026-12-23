@@ -137,7 +137,7 @@ def test_default_permissions_switch_off_the_ways_round_the_child_rules():
         {"chat": {"controls": True}, "features": {"web_search": True}}
     )
     assert out["chat"] == {"controls": False, "system_prompt": False, "params": False}
-    for name in ("web_search", "code_interpreter", "tether"):
+    for name in ("web_search", "code_interpreter", "tether", "memories"):
         assert out["features"][name] is False
     assert set(out["chat"]) <= clone_fields("routers/users.py", "ChatPermissions")
     assert set(out["features"]) <= clone_fields(
@@ -444,6 +444,11 @@ class FakeWebUI:
             self.models[body["id"]]["access_grants"] = body["access_grants"]
         return self.models[body["id"]]
 
+    def _retrieval(self, method, parts, query, body):
+        assert method == "POST" and parts == ["config", "update"]
+        self.web = body["web"]
+        return {"status": True}
+
     def _tools(self, method, parts, query, body):
         if parts == ["create"]:
             self.tools[body["id"]] = dict(body)
@@ -562,7 +567,7 @@ def test_family_keeps_the_rights_that_are_off_by_default(configured):
     )
     for section, names in (
         ("chat", ("controls", "system_prompt", "params")),
-        ("features", ("web_search", "code_interpreter", "tether")),
+        ("features", ("web_search", "code_interpreter", "tether", "memories")),
     ):
         for name in names:
             assert fake.permissions[section][name] is False
@@ -678,6 +683,7 @@ def test_a_login_file_for_a_deleted_account_is_an_error(tmp_path):
         ("groups.py", "@router.post('/id/{id}/users/remove'"),
         ("users.py", "@router.get('/all'"),
         ("auths.py", "@router.post('/admin/config')"),
+        ("retrieval.py", "@router.post('/config/update')"),
     ],
 )
 def test_the_routes_exist_in_open_webui(router, route):
@@ -718,3 +724,18 @@ def test_the_openspeakers_token_is_optional_and_becomes_empty():
     assert hc.substitute({"key": "${OPENSPEAKERS_API_TOKEN}"}, {}) == {"key": ""}
     with pytest.raises(hc.ConfigureError, match="HEARTH_API_KEY"):
         hc.substitute({"key": "${HEARTH_API_KEY}"}, {})
+
+
+def test_search_settings_are_open_webui_fields_and_point_at_hearths_searxng():
+    assert set(hc.SEARCH_SETTINGS) <= clone_fields("routers/retrieval.py", "WebConfig")
+    assert hc.SEARCH_SETTINGS["WEB_SEARCH_ENGINE"] == "searxng"
+    assert "  searxng:\n" in (REPO / "compose/hearth.yaml").read_text()
+    assert hc.SEARCH_SETTINGS["SEARXNG_QUERY_URL"] == "http://searxng:8080/search"
+
+
+def test_configure_turns_on_web_search_and_sends_only_the_search_fields(configured):
+    fake, argv, _ = configured
+    assert hc.main(argv) == 0
+    assert fake.web == hc.SEARCH_SETTINGS
+    (post,) = [b for path, b in fake.posts if path == "/api/v1/retrieval/config/update"]
+    assert set(post) == {"web"}

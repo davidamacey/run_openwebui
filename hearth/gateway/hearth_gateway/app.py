@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -10,6 +11,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+from .alerts import StatusAlerts
 from .connections import ConnectionService
 from .jobs import JobService
 from .registry import load_registry, load_schema
@@ -63,9 +65,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             status,
         )
         app.state.background = set[asyncio.Task[None]]()
+        alerts_client, alerts_task = None, None
+        if cfg.ntfy_url:
+            alerts_client = httpx.AsyncClient(timeout=10.0)
+            alerts = StatusAlerts(
+                connections.report,
+                alerts_client,
+                cfg.ntfy_url,
+                cfg.ntfy_token,
+                cfg.alert_click_url,
+                cfg.alert_interval_s,
+            )
+            alerts_task = asyncio.create_task(alerts.run(), name="status-alerts")
         try:
             yield
         finally:
+            if alerts_task is not None:
+                alerts_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await alerts_task
+            if alerts_client is not None:
+                await alerts_client.aclose()
             await jobs.stop()
             await upstream.aclose()
 

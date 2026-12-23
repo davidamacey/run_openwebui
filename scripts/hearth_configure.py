@@ -56,6 +56,7 @@ STEPS = (
     "images",
     "videos",
     "speech",
+    "search",
     "groups",
     "permissions",
     "tools",
@@ -75,7 +76,16 @@ GROUPS = {
 # are off in the default permissions and granted to Family.
 ADULT_PERMISSIONS = {
     "chat": ("controls", "system_prompt", "params"),
-    "features": ("web_search", "code_interpreter", "tether"),
+    "features": ("web_search", "code_interpreter", "tether", "memories"),
+}
+# Web search through the SearXNG service in compose/hearth.yaml (WebConfig in routers/retrieval.py; the update
+# route writes only the fields sent). Who may search is the web_search right above: Family only.
+SEARCH_SETTINGS = {
+    "ENABLE_WEB_SEARCH": True,
+    "WEB_SEARCH_ENGINE": "searxng",
+    "SEARXNG_QUERY_URL": "http://searxng:8080/search",
+    "WEB_SEARCH_RESULT_COUNT": 5,
+    "WEB_SEARCH_CONCURRENT_REQUESTS": 2,
 }
 # Fields of the admin config that are only written when sent (auths.py update_admin_config).
 # Changing them needs a fresh human sign-in, and this script has no business with them.
@@ -384,6 +394,11 @@ class Applier:
             "speech",
             "/api/v1/audio/config/update",
             speech_payload(current, speech, transcription),
+        )
+
+    def search(self) -> None:
+        self._write(
+            "web search", "/api/v1/retrieval/config/update", {"web": SEARCH_SETTINGS}
         )
 
     def group_ids(self) -> dict[str, str]:
