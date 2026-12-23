@@ -46,9 +46,11 @@ Profiles live in `hearth/registry.yaml`; `HEARTH_PROFILE` picks one (default `on
 
 | Profile | Chat | Images and video | Speech and transcription |
 |---|---|---|---|
-| `one-card` | Glimmer on GPU 0 (`gpu_util` 0.74, 262144 context) | pool `gpu0` of 15360 MiB, one model at a time | not placed (no GPU), shown as unavailable |
-| `two-card` | Glimmer with drafter on GPU 0 (0.86, 131072) | pool `gpu2` of 40960 MiB | not placed |
-| `home` | as `two-card` | pool `gpu2` | GPU 1 (RTX 3080 Ti), pool `gpu1` of 11264 MiB |
+| `one-card` | Glimmer on GPU 0 (`gpu_util` 0.74, 262144 context) | pool `gpu0` of 15360 MiB | `kokoro`, `f5-tts` on GPU 0; `whisper-1` on the CPU |
+| `two-card` | Glimmer with drafter on GPU 0 (`gpu_util` 0.86, 131072 context) | pool `gpu2` of 40960 MiB | not placed |
+| `home` | Glimmer on GPU 0 (`gpu_util` 0.74, 262144 context) | pool `gpu2` of 40960 MiB | `kokoro`, `vibevoice`, `f5-tts`, `qwen3-tts`, `fish-speech-s2`, `whisper-1` on GPU 1 |
+
+`one-card` runs one image or video model at a time. OpenSpeakers serves speech and transcription and loads those models itself; the registry records where they run, and a model a profile does not place is shown as unavailable.
 
 GPU 1 and GPU 2 belong to OpenTranscribe by default (decision D4, D7). The yield rule stays: `scripts/gpu_yield_watchdog.sh <container> <gpus>` stops a container when another project's process appears on its GPUs, and relay mail asking for a GPU also means stop; the wave decides how it is attached to the `hearth-m-*` containers (they are started by llama-swap, so the watchdog is started per container).
 

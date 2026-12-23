@@ -271,3 +271,7 @@ scripts/install_opencode.sh && cd <your project> && opencode                 # s
 
 Model weights are not in this repo: `scripts/archive_models.sh models/<family>.manifest` downloads pinned, checksum-verified revisions into
 a model store (default `/mnt/nas/ai/models`; set `NAS` to change it).
+
+## Licence
+
+AGPL-3.0, see [`LICENSE`](LICENSE). Open WebUI is not included in this repo: Hearth builds it from a separate fork, and it keeps its own licence. Models have their own licences too.

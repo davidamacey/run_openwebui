@@ -3,8 +3,9 @@
 #
 #   scripts/hearth_env_init.sh <lan-address> [admin-email]
 #
-# Keys that already exist are never changed. The admin password and the keys are random and stay only in .env (git-ignored);
-# read the admin password from there when you first sign in. Run it yourself: nobody else needs to see these values.
+# Keys that already have a value are never changed; a placeholder left from an older .env.example counts as empty. The admin
+# password and the keys are random and stay only in .env (git-ignored); read the admin password from there when you first
+# sign in. Keys only you know are named at the end. Run it yourself: nobody else needs to see these values.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -13,6 +14,7 @@ addr="${1:?usage: hearth_env_init.sh <lan-address> [admin-email]}"
 email="${2:-admin@hearth.local}" # public-scan: ok (a placeholder, not a real address)
 touch .env
 chmod 600 .env
+sed -i -E 's/^([A-Z][A-Z0-9_]*)=(change_me[a-z_]*|your_[a-z_]+_here)$/\1=/' .env
 
 # A key counts as set only when it has a value: `KEY=` (empty) is filled in place, a missing key is appended.
 has_value() { grep -q "^$1=." .env; }
@@ -43,3 +45,5 @@ add HEARTH_DATA "/mnt/nas/apps/hearth"
 add HEARTH_MODELS_ROOT "/mnt/nas/ai/models"
 add HEARTH_CACHE_ROOT "/mnt/nas/apps/hearth/cache"
 add DOCKER_GID "$(getent group docker | cut -d: -f3)"
+
+has_value HUGGING_TOKEN || echo "fill in yourself: HUGGING_TOKEN (Hugging Face read token, only for gated models such as Gemma)"

@@ -18,11 +18,17 @@ Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `comp
 
 ## First-time setup
 
-1. Copy `.env.example` to `.env` and fill in the secrets (see the table below). Never commit `.env`.
+1. Copy `.env.example` to `.env`, then run `scripts/hearth_env_init.sh <server-address> [admin-email]`: it generates the secrets and names the keys only you have (see the table below). Never commit `.env`.
 2. Build the Open WebUI image once, and again after the branch changes: `scripts/hearth_webui_build.sh` (reads `HEARTH_WEBUI_REF` and `HEARTH_WEBUI_IMAGE`; the compose file never pulls it).
-3. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services). The first Glimmer start takes several minutes while vLLM compiles.
-4. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `search`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
-5. Sign in with the admin account from `.env`, open the Admin Panel, approve the family accounts and move the adults to Family.
+3. Pull the image and video engine before the first start. Hearth never downloads it while running (`--pull never`); the name, tag and digest are the `vllm-omni` entry under `engines` in `hearth/registry.yaml`:
+
+   ```bash
+   docker pull vllm/vllm-omni:v0.35.0rc1@sha256:96edb2085619e274ea1453e9b6b20ddbb728cee306fe1a49e510e20ba2aa4caf
+   ```
+
+4. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services). The first Glimmer start takes several minutes while vLLM compiles.
+5. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `search`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
+6. Sign in with the admin account from `.env`, open the Admin Panel, approve the family accounts and move the adults to Family.
 
 ## Settings in `.env`
 

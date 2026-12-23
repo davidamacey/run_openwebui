@@ -16,6 +16,18 @@ The framework (theme, components, config shape) is shared with sibling projects.
 
 The facts on these pages come from the code and from `../docs/`. When a setting, command, route or tool changes, change the page in the same commit.
 
+## npm audit: what stays and why
+
+`npm audit fix` (no `--force`) is applied; it took 38 findings (13 high) to 33 (11 high) on 2026-12-22, within Docusaurus 3.10.2, the newest 3.x release then. The 33 that stay are three packages and everything that depends on them:
+
+| Package (advisories) | Fixed in | Why it stays |
+|---|---|---|
+| `css-what` (moderate) | 8.1.0 | `css-select` 4 and 5 and `svgo` 3, used by Docusaurus, require `css-what` 6 |
+| `domutils` (high) | 4.x | `cheerio`, `htmlparser2` 6 and 8 and `css-select` 4 and 5 require `domutils` 2 or 3 |
+| `parse5` 7 (high) | 8.1.1 | `cheerio` requires `parse5` 7, also in its newest release |
+
+The advisories are about denial of service or injection through crafted HTML, CSS or selectors. These packages run while the site is built, on the pages in this repository; the published site is static files. Overriding a dependency across a major version would replace an API its parent was not written for. Check again when Docusaurus releases (`npm outdated`, then `npm audit`).
+
 ## Screenshots wanted
 
 Put each file in `static/img/screenshots/` under the name below. Until it exists, the page shows a "Screenshot pending" box.
