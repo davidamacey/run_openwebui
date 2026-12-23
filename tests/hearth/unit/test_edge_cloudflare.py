@@ -259,14 +259,12 @@ def test_a_bad_token_or_zone_stops_before_any_change(tmp_path, kw, match):
     assert fake.calls == []
 
 
-def test_the_api_token_file_must_be_private(tmp_path):
-    path = tmp_path / "cloudflare_token"
-    path.write_text("x")
-    path.chmod(0o644)
-    with pytest.raises(ec.EdgeError, match="mode 600"):
-        ec.read_api_token(path)
-    path.chmod(0o600)
-    assert ec.read_api_token(path) == "x"
+def test_the_api_token_comes_from_edge_env_then_the_main_env():
+    assert ec.read_api_token({"CLOUDFLARED": "'abc'"}, {"CLOUDFLARED": "main"}) == "abc"
+    assert ec.read_api_token({}, {"CLOUDFLARED": "main"}) == "main"
+    for envs in (({}, {}), ({"CLOUDFLARED": "  "}, {})):
+        with pytest.raises(ec.EdgeError, match="CLOUDFLARED"):
+            ec.read_api_token(*envs)
 
 
 def test_the_hostname_comes_from_ntfys_base_url():

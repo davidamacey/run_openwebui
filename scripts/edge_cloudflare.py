@@ -4,7 +4,7 @@
     .venv/bin/python scripts/edge_cloudflare.py [--dry-run] [--delete-tunnel <old name>]
 
 What it does, each step skipped when already done:
-1. checks the token (edge/cloudflare_token) and finds the zone of the domain in edge/.env's NTFY_BASE_URL;
+1. checks the token (CLOUDFLARED in edge/.env or .env) and finds the zone of the domain in edge/.env's NTFY_BASE_URL;
 2. lists the account's tunnels and removes an old DNS record for ntfy.<domain> that points at another tunnel;
 3. creates the remotely managed tunnel `home` and saves its connector token to edge/tunnel_token (mode 600);
 4. sends the tunnel one route, ntfy.<domain> -> http://homelab-ntfy:80, and a catch-all 404;
@@ -34,9 +34,10 @@ from edge import ENV_FILE, EdgeError, read_env, write_private
 log = logging.getLogger("edge-cloudflare")
 
 ROOT = Path(__file__).resolve().parent.parent
-API_TOKEN_FILE = ROOT / "edge/cloudflare_token"
 TUNNEL_TOKEN_FILE = ROOT / "edge/tunnel_token"
 TUNNEL_NAME = "home"
+TOKEN_VAR = "CLOUDFLARED"
+MAIN_ENV_FILE = ROOT / ".env"
 SERVICE = "http://homelab-ntfy:80"
 CACHE_PHASE = "http_request_cache_settings"
 CACHE_RULE_REF = "hearth_edge_ntfy_no_cache"
@@ -52,12 +53,15 @@ def hostname(env: dict[str, str]) -> str:
     return host
 
 
-def read_api_token(path: Path = API_TOKEN_FILE) -> str:
-    if not path.exists() or not path.read_text(encoding="utf-8").strip():
-        raise EdgeError(f"{path.name} is missing or empty (docs/REMOTE_ACCESS.md)")
-    if path.stat().st_mode & 0o077:
-        raise EdgeError(f"{path.name} must be mode 600")
-    return path.read_text(encoding="utf-8").strip()
+def read_api_token(*envs: dict[str, str]) -> str:
+    """The API token from edge/.env, then the main .env (both mode 600 and git-ignored), as CLOUDFLARED."""
+    for env in envs:
+        token = env.get(TOKEN_VAR, "").strip().strip("'\"")
+        if token:
+            return token
+    raise EdgeError(
+        f"no {TOKEN_VAR}= line in edge/.env or .env (docs/REMOTE_ACCESS.md)"
+    )
 
 
 class Setup:
@@ -275,6 +279,7 @@ def _same(rule: dict[str, Any], ours: dict[str, Any]) -> bool:
 
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="edge-cloudflare: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -288,10 +293,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        client = Cloudflare(api_token=read_api_token(), max_retries=2, timeout=30.0)
-        Setup(client, hostname(read_env(ENV_FILE)), args.dry_run).run(
-            args.delete_tunnel
+        env = read_env(ENV_FILE)
+        main = read_env(MAIN_ENV_FILE) if MAIN_ENV_FILE.exists() else {}
+        client = Cloudflare(
+            api_token=read_api_token(env, main), max_retries=2, timeout=30.0
         )
+        Setup(client, hostname(env), args.dry_run).run(args.delete_tunnel)
     except (EdgeError, cloudflare.APIError, OSError) as err:
         # APIError text holds Cloudflare's message and code, never the token.
         log.error("%s", err)

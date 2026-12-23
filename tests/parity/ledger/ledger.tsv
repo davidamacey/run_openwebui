@@ -36,3 +36,4 @@ tests/hearth/unit/test_configure.py::test_model_form_gets_a_grant_only_when_miss
 tests/hearth/unit/test_configure.py::test_test_user_is_created_once_as_a_plain_user	tests/hearth/unit/test_configure.py::test_test_accounts_are_plain_users_with_a_private_login_file
 tests/hearth/unit/test_presets.py::test_system_prompt_under_250_words	tests/hearth/unit/test_presets.py::test_system_prompt_under_270_words
 tests/hearth/unit/test_presets.py::test_kids_and_code_presets_get_no_photo_tool	tests/hearth/unit/test_presets.py::test_kids_and_code_presets_get_no_photo_or_transcript_tool
+tests/hearth/unit/test_edge_cloudflare.py::test_the_api_token_file_must_be_private	tests/hearth/unit/test_edge_cloudflare.py::test_the_api_token_comes_from_edge_env_then_the_main_env
