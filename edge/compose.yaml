@@ -1,6 +1,6 @@
 # hearth-edge: one ntfy for every app on this server, and the Cloudflare tunnel that lets phones reach it away from
 # home. Its own compose project, so stopping Hearth or its models never stops alerts. docs/REMOTE_ACCESS.md explains it;
-# scripts/edge.sh runs it. Plan: OpenRingDetector docs/design/remote_push_plan.md (decisions D1-D7).
+# scripts/edge.sh runs it. Plan: the remote push plan in the OpenRingDetector repo (decisions D1-D7).
 #
 # Settings and secrets live in edge/.env (git-ignored, made by scripts/edge.sh init) and edge/tunnel_token
 # (git-ignored, the owner pastes it). ntfy option names checked with `ntfy serve --help` in v2.39.0, cloudflared's with

@@ -4,7 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+- Hearth allows only its own address as a browser origin (`CORS_ALLOW_ORIGIN`; Open WebUI defaults to `*`, which lets any open page read a signed-in user's chats). `HEARTH_CORS_ORIGINS` lists more than one.
+- Private addresses in committed container logs and test results under `docs/` are masked as `<private-ip>`.
+
 ### Added
+- `HEARTH_GLIMMER_GPU` and `HEARTH_GLIMMER_GPU_UTIL` move Hearth's Glimmer to another card when its profile's card is taken; render checks both, and the start guard checks that card.
+- `LICENSE` (AGPL-3.0, like the other Open* apps). `tests/hearth/unit/test_env_example.py` fails when compose reads a setting `.env.example` does not list.
 - `scripts/edge.sh cloudflare` (`scripts/edge_cloudflare.py`, Cloudflare's Python SDK 5.11.0): the tunnel, route, DNS record and bypass-cache rule by API from one narrow token (`CLOUDFLARED` in `edge/.env` or `.env`), idempotent, with `--dry-run`. `scripts/edge.sh init|rotate phone --generate-phone-password` makes an easy-to-type phone password; `scripts/edge.sh app-env` writes an app's address and token again. `docs/REMOTE_ACCESS.md` records the phone setup and the three causes of "not authorized" (topic prefix, login, Cloudflare's Browser Integrity Check).
 - `hearth-edge` (`edge/compose.yaml`, `scripts/edge.sh`, `docs/REMOTE_ACCESS.md`): one ntfy for every app on the server, deny-all with a read-only phone account and a write-only token per app, its web app off, a loopback port for scripts on the server (`scripts/edge.sh notify`), and a Cloudflare tunnel that reads its token from a file. `scripts/edge.sh init|add-app|rotate|check` manage the accounts without printing secrets; Hearth's gateway joins it through `compose/hearth-ntfy.yaml`.
 - Web search for the Family group through a local SearXNG service (`hearth-searxng`): strict SafeSearch, locked-down container on Hearth's network only, `hearth_configure.py --only search`; the Hearth model decides when to search.
