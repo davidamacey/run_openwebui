@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import logging
 import math
 import re
@@ -394,3 +395,65 @@ def test_a_rotation_that_fails_at_hashing_leaves_the_password_file_alone(
     )
     assert edge.main(["rotate", "phone", "--generate-phone-password"]) == 1
     assert path.read_text() == "working-password\n"
+
+
+# --- the tunnel and the sign-in gate -------------------------------------------------------------------------------
+
+ROUTES = [
+    {"hostname": "ntfy.example.org", "path": None, "service": "http://homelab-ntfy:80"},
+    {"hostname": "", "path": None, "service": "http_status:404"},
+]
+
+
+def tunnel(ingress=ROUTES, networks=("homelab_edge",)):
+    """`docker` as edge.tunnel_row uses it."""
+
+    def run(command):
+        if command[1] == "inspect":
+            return "" if networks is None else json.dumps({n: {} for n in networks})
+        return json.dumps({"version": 1, "config": {"ingress": ingress}})
+
+    return edge.tunnel_row({"NTFY_BASE_URL": "https://ntfy.example.org"}, run)
+
+
+def test_the_tunnel_passes_with_the_ntfy_route_and_the_catch_all_only():
+    assert tunnel()[0] == "pass"
+
+
+@pytest.mark.parametrize(
+    "ingress",
+    [
+        [
+            {"hostname": "hearth.example.org", "service": "http://hearth-webui:8080"},
+            *ROUTES,
+        ],
+        [ROUTES[0], {"hostname": "", "service": "https://hearth-gate-traefik:443"}],
+        [{**ROUTES[0], "service": "https://hearth-gate-traefik:443"}, ROUTES[1]],
+        [{**ROUTES[0], "hostname": "*.example.org"}, ROUTES[1]],
+        [],
+    ],
+)
+def test_any_other_tunnel_route_fails(ingress):
+    assert tunnel(ingress)[0] == "FAIL"
+
+
+def test_cloudflared_on_the_gates_network_fails():
+    result, text = tunnel(networks=("homelab_edge", "homelab_gate"))
+    assert result == "FAIL" and "homelab_gate" in text
+
+
+def test_a_tunnel_that_is_not_running_is_not_reported_as_passing():
+    assert tunnel(networks=None)[0] == "skip"
+
+
+def test_check_adds_the_tunnel_line_and_fails_with_it(tool, monkeypatch, capsys):
+    made, env_file = tool
+    made.init("example.org", ["ring"], {})
+    env = edge.read_env(env_file)
+    monkeypatch.setattr(
+        edge, "publish", lambda b, t, token, x, h: 403 if token is None else 200
+    )
+    monkeypatch.setattr(edge, "read_poll", lambda base, topic, token: 403)
+    assert edge.check(env, False, lambda _env: ("pass", "tunnel: ntfy only")) is True
+    assert edge.check(env, False, lambda _env: ("FAIL", "tunnel: too much")) is False
+    assert "FAIL  tunnel: too much" in capsys.readouterr().out
