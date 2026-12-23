@@ -214,10 +214,13 @@ the gate's images only. **Pending owner approval:** say yes, or the gate waits f
 
 ### Image updates and accepted findings
 
-- **Updates.** Dependabot (`.github/dependabot.yml`) proposes new tags and digests every week. Scan the images of
-  such a change before merging it.
-- **Weekly scan.** The `gate-images` workflow runs the command above every Monday, and by hand from the Actions tab.
-  It fails on a HIGH or CRITICAL finding that is not listed, and on an expired entry.
+- **Updates.** [Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)
+  (`.github/dependabot.yml`) proposes new tags and digests every week. It reads a compose file only when the file's
+  name contains `compose` ([its filename rule](https://github.com/dependabot/dependabot-core/blob/main/docker/lib/dependabot/docker_compose/file_fetcher.rb)),
+  so the pins in `compose/*.yaml` are bumped by hand. The gate's own pins are covered.
+- **Scans.** The `gate-images` workflow runs the command above every Monday, by hand from the Actions tab, and on a
+  pull request that touches the gate, a compose file with pinned images, an allowlist or the scan scripts. It scans
+  the gate's images only, and fails on a HIGH or CRITICAL finding that is not listed, and on an expired entry.
 - **Entries expire.** Every line reads `CVE-ID exp:YYYY-MM-DD # reason`. The dates proposed now are 2027-03-23,
   90 days after the scan. From that day the scan fails: if a release fixes the finding, update the pin and delete the
   line; otherwise review the reason again before setting a new date.

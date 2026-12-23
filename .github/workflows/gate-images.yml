@@ -1,13 +1,23 @@
 name: gate-images
 
 # New CVEs are published against images that have not changed, so the sign-in gate's pinned images are
-# scanned on a schedule and by hand. Red means a finding that is not in gate/trivy-allowlist.txt, or an
+# scanned on a schedule and by hand, and on a pull request that may move a pin or the gate. Red means a finding that is not in gate/trivy-allowlist.txt, or an
 # entry there that has expired. docs/GATE.md says what to do.
 
 on:
   schedule:
     - cron: '30 7 * * 1'
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'gate/**'
+      - 'docker-compose.yaml'
+      - 'edge/compose.yaml'
+      - 'compose/hearth.yaml'
+      - 'compose/hearth-build.yaml'
+      - 'scripts/release/trivy-allowlist.txt'
+      - 'scripts/release/trivy_gate.sh'
+      - 'scripts/release/trivy_images.sh'
 
 permissions:
   contents: read
