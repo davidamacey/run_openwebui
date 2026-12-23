@@ -1,4 +1,4 @@
-"""scripts/release/trivy_gate.sh, with a fake trivy that records what it was given."""
+"""scripts/release/trivy_gate.sh and trivy_images.sh, with a fake trivy that records what it was given."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 GATE = ROOT / "scripts/release/trivy_gate.sh"
+IMAGES = ROOT / "scripts/release/trivy_images.sh"
+DIGEST = "@sha256:" + "a" * 64
 TODAY = dt.datetime.now(dt.UTC).date().isoformat()
 
 
@@ -75,3 +77,43 @@ def test_a_bad_entry_stops_the_gate_and_names_the_line(scan, entry, message):
     assert done.returncode == 2, done.stderr
     assert f"{scan.allowlist}:2:" in done.stderr and message in done.stderr
     assert targets == [], "nothing is scanned with a list that cannot be trusted"
+
+
+@pytest.fixture
+def compose(tmp_path):
+    def write(*images):
+        path = tmp_path / "compose.yaml"
+        services = "".join(f"  s{n}:\n    image: {i}\n" for n, i in enumerate(images))
+        path.write_text(f"services:\n{services}")
+        return str(path)
+
+    return write
+
+
+def test_every_pinned_image_is_scanned_even_after_one_has_findings(scan, compose):
+    images = [f"one:v1{DIGEST}", f"org/two:v2{DIGEST}", f"three:v3{DIGEST}"]
+    done, targets, _ = scan([], compose(*images), script=IMAGES, findings_in="one:v1")
+    assert done.returncode == 1, done.stderr
+    assert targets == images
+
+
+@pytest.mark.parametrize(
+    "images",
+    [[], ["one:v1"], [f"one:v1{DIGEST}", "${IMAGE}"]],
+    ids=["none", "unpinned", "variable"],
+)
+def test_a_compose_file_that_cannot_be_scanned_in_full_is_refused(
+    scan, compose, images
+):
+    done, targets, _ = scan([], compose(*images), script=IMAGES)
+    assert done.returncode == 2 and "trivy_images:" in done.stderr
+    assert targets == []
+
+
+def test_an_expired_entry_fails_the_whole_image_scan(scan, compose):
+    done, targets, _ = scan(
+        ["CVE-2026-1 exp:2000-01-01 # no fix yet"],
+        compose(f"one:v1{DIGEST}"),
+        script=IMAGES,
+    )
+    assert done.returncode == 2 and targets == []
