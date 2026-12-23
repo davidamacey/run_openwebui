@@ -195,10 +195,10 @@ These settings belong to each app's own repository and arrive with its gate chan
 
 ## Images
 
-Pinned by digest in `gate/compose.yaml`. Scan again before the first start and after changing a pin:
+Pinned by digest in `gate/compose.yaml`. Scan them all again before the first start and after changing a pin:
 
 ```bash
-scripts/release/trivy_gate.sh --allowlist gate/trivy-allowlist.txt image <image>
+scripts/release/trivy_images.sh --allowlist gate/trivy-allowlist.txt gate/compose.yaml
 ```
 
 Scan of 2026-12-23 (Trivy, HIGH and CRITICAL). No CRITICAL findings, and no newer upstream release fixed any of the
@@ -211,6 +211,17 @@ the gate's images only. **Pending owner approval:** say yes, or the gate waits f
 | `authelia/authelia:4.39.28` | 11 | Go standard library and modules in the Authelia binary |
 | `traefik/whoami:v1.12.0` | 20 | Go standard library and modules; test page, runs only during a check |
 | `valkey/valkey:9.2.2-alpine` | 0 | |
+
+### Image updates and accepted findings
+
+- **Updates.** Dependabot (`.github/dependabot.yml`) proposes new tags and digests every week. Scan the images of
+  such a change before merging it.
+- **Weekly scan.** The `gate-images` workflow runs the command above every Monday, and by hand from the Actions tab.
+  It fails on a HIGH or CRITICAL finding that is not listed, and on an expired entry.
+- **Entries expire.** Every line reads `CVE-ID exp:YYYY-MM-DD # reason`. The dates proposed now are 2027-03-23,
+  90 days after the scan. From that day the scan fails: if a release fixes the finding, update the pin and delete the
+  line; otherwise review the reason again before setting a new date.
+- **Approval.** The list and its dates are still pending the owner's approval.
 
 ## Sources
 
