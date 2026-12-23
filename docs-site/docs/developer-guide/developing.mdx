@@ -25,7 +25,7 @@ python3 -m venv .venv
 .venv/bin/pytest -v tests/hearth/unit
 ```
 
-The unit tests need no GPU and no running stack. Tests marked `checkout` read our Open WebUI branch (`HEARTH_WEBUI_REPO`) or the `claude-setup` kit (`HEARTH_KIT_REPO`); without them, run with `-m "not wave and not checkout"`, as CI does. To cut a version, see [Releasing](./releasing.mdx).
+The unit tests need no GPU and no running stack. Tests marked `checkout` read our Open WebUI branch (`HEARTH_WEBUI_REPO`), the `claude-setup` kit (`HEARTH_KIT_REPO`) or the OpenSuite repo (`HEARTH_OPENSUITE_REPO`); without them, run with `-m "not wave and not checkout"`, as CI does. To cut a version, see [Releasing](./releasing.mdx).
 
 The tests in `tests/hearth/wave/` run against a running stack. `scripts/hearth_family_test.py` drives a phone-sized browser through a picture, a video and the gallery, signed in as a non-admin test account:
 
