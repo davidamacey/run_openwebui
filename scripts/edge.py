@@ -310,18 +310,29 @@ def ask_phone_password() -> str:
     return first
 
 
-def generated_phone_password(path: Path) -> str:
-    """A random password for the phone user, kept only in a mode 600 file the owner reads."""
-    if path.exists():
-        raise EdgeError(f"{path.name} exists; delete it first to make a new one")
-    password = secrets.token_urlsafe(18)
-    write_private(path, password + "\n")
-    log.info(
-        "phone password saved to %s (read it with: cat %s)",
-        path.name,
-        path.relative_to(ROOT),
+# No 0/o, 1/l/i: the password is read off a screen and typed on a phone.
+READABLE = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def readable_password(groups: int = 5) -> str:
+    """Five groups of four, about 99 bits: strong, and easy to type on a phone keyboard."""
+    return "-".join(
+        "".join(secrets.choice(READABLE) for _ in range(4)) for _ in range(groups)
     )
-    return password
+
+
+def generated_phone_password(path: Path, replace: bool = False) -> str:
+    """A new phone password; `save_phone_password` writes it only once edge/.env holds its hash."""
+    if path.exists() and not replace:
+        raise EdgeError(f"{path.name} exists; delete it first to make a new one")
+    return readable_password()
+
+
+def save_phone_password(path: Path, password: str) -> None:
+    """Kept only in a mode 600 file the owner reads; written last, so the file never names a password
+    the server does not have (2026-12-22: a rotation that failed at hashing left the file out of step)."""
+    write_private(path, password + "\n")
+    log.info("phone password saved to %s", path.name)
 
 
 def publish(
@@ -475,6 +486,11 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "rotate", help="new token for an app, or new password for the phone"
     )
     rot.add_argument("who")
+    rot.add_argument(
+        "--generate-phone-password",
+        action="store_true",
+        help="for phone: a new easy-to-type password, saved to edge/phone_password (mode 600)",
+    )
     for each in (init, add, rot, env_cmd):
         each.add_argument("--app-env", action="append", default=[], metavar="APP=PATH")
     chk = sub.add_parser("check", help="test the access rules")
@@ -500,15 +516,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "init":
             domain = args.domain or input("your domain on Cloudflare (example.org): ")
             apps = [a.strip() for a in args.apps.split(",") if a.strip()]
-            if args.generate_phone_password:
-                edge.ask = lambda: generated_phone_password(PHONE_PASSWORD_FILE)
+            new = (
+                generated_phone_password(PHONE_PASSWORD_FILE)
+                if args.generate_phone_password
+                else None
+            )
+            if new:
+                edge.ask = lambda: new
             edge.init(domain, apps, app_envs(args.app_env))
+            if new:
+                save_phone_password(PHONE_PASSWORD_FILE, new)
         elif args.command == "app-env":
             edge.write_app_envs(app_envs(args.app_env))
         elif args.command == "add-app":
             edge.add_app(args.app, app_envs(args.app_env))
         elif args.command == "rotate":
+            new = None
+            if args.who == PHONE and args.generate_phone_password:
+                new = generated_phone_password(PHONE_PASSWORD_FILE, replace=True)
+                edge.ask = lambda: new
             edge.rotate(args.who, app_envs(args.app_env))
+            if new:
+                save_phone_password(PHONE_PASSWORD_FILE, new)
         elif args.command == "check":
             return 0 if check(edge.env, args.to_phone) else 1
         else:

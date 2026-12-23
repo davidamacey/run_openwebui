@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+import math
 import re
 import shutil
 import stat
@@ -356,3 +357,40 @@ def test_the_overlay_puts_the_gateway_on_both_networks():
         "homelab_ntfy",
     ]
     assert overlay["networks"]["homelab_ntfy"] == {"external": True}
+
+
+def test_the_generated_phone_password_is_easy_to_type_and_strong(tmp_path):
+    path = tmp_path / "phone_password"
+    first = edge.generated_phone_password(path)
+    assert re.fullmatch(r"([a-z2-9]{4}-){4}[a-z2-9]{4}", first)
+    assert not set(first) & set("01ilo")
+    assert 20 * math.log2(len(edge.READABLE)) > 95
+    assert not path.exists()
+    edge.save_phone_password(path, first)
+    assert path.read_text() == first + "\n"
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    with pytest.raises(edge.EdgeError):
+        edge.generated_phone_password(path)
+    assert edge.generated_phone_password(path, replace=True) != first
+
+
+def test_a_rotation_that_fails_at_hashing_leaves_the_password_file_alone(
+    tmp_path, monkeypatch
+):
+    path = tmp_path / "phone_password"
+    path.write_text("working-password\n")
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "NTFY_AUTH_USERS=''\nNTFY_AUTH_ACCESS=''\nNTFY_AUTH_TOKENS=''\n"
+    )
+
+    def broken_hasher(_password):
+        raise subprocess.TimeoutExpired("docker", 30)
+
+    real = edge.Edge
+    monkeypatch.setattr(edge, "PHONE_PASSWORD_FILE", path)
+    monkeypatch.setattr(
+        edge, "Edge", lambda: real(env_file=env_file, hasher=broken_hasher)
+    )
+    assert edge.main(["rotate", "phone", "--generate-phone-password"]) == 1
+    assert path.read_text() == "working-password\n"
