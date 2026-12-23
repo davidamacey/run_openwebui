@@ -505,6 +505,30 @@ def test_describe_photo_returns_the_facts_and_the_picture_as_a_data_uri():
     ]
 
 
+def test_describe_photo_shows_its_cropwright_page_as_a_source():
+    """The model may drop a link from its answer; a citation event shows it under the answer anyway."""
+    op = OpenProcessor()
+    emitter = Emitter()
+    run(
+        op, lambda t: t.describe_photo(ID_A, __user__=user(), __event_emitter__=emitter)
+    )
+    (source,) = [e["data"] for e in emitter.events if e["type"] == "citation"]
+    url = f"https://photos.example.test/p/{LIB}/library/photo/{ID_A}"
+    assert source["source"]["url"] == url and source["metadata"][0]["source"] == url
+    assert "IMG_1.JPG" in source["source"]["name"]
+
+
+def test_describe_photo_without_a_cropwright_address_shows_no_source():
+    op = OpenProcessor()
+    emitter = Emitter()
+    run(
+        op,
+        lambda t: t.describe_photo(ID_A, __user__=user(), __event_emitter__=emitter),
+        lambda t: setattr(t.valves, "cropwright_url", ""),
+    )
+    assert not [e for e in emitter.events if e["type"] == "citation"]
+
+
 def test_list_people_filters_by_name_and_counts_photos():
     op = OpenProcessor()
     assert run(op, lambda t: t.list_people("an", __user__=user())) == "Ana: 9 photos"

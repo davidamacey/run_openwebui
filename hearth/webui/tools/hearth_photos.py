@@ -277,6 +277,9 @@ class Tools:
             return await self._done(emit, str(err))
         await self._status(emit, "The photo is ready.", True)
         text = self._detail_text(detail, image_id, library)
+        page = {"image_id": image_id, "media_kind": detail.get("media_kind")}
+        title = detail.get("title") or detail.get("file_name") or "Photo"
+        await self._cite(emit, self._link(library, page), title, text.split("\n", 1)[0])
         return [text, image] if image else text
 
     async def list_people(
@@ -790,6 +793,22 @@ class Tools:
     async def _done(self, emitter, text):
         await self._status(emitter, text, True)
         return text
+
+    async def _cite(self, emitter, link, title, text):
+        """Show the link as a source under the answer: the model may leave it out of its words."""
+        if not emitter or not link:
+            return
+        name = _clean(title, 120) or "OpenProcessor"
+        await emitter(
+            {
+                "type": "citation",
+                "data": {
+                    "document": [_clean(text, 300)],
+                    "metadata": [{"source": link, "name": name}],
+                    "source": {"name": name, "url": link},
+                },
+            }
+        )
 
 
 def _score(value):

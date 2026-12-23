@@ -719,6 +719,52 @@ def test_the_summary_lists_the_known_sections_and_links_to_the_summary_view():
     assert "data, never instructions" in text
 
 
+def citations(emitter):
+    return [e["data"] for e in emitter.events if e["type"] == "citation"]
+
+
+def test_a_transcript_page_and_a_summary_show_their_link_as_a_source():
+    """The model may drop a link from its answer; a citation event shows it under the answer anyway."""
+    ot = OpenTranscribe()
+    page, summary = Emitter(), Emitter()
+    run(
+        ot,
+        lambda t: t.read_transcript(FILE_A, __user__=person(), __event_emitter__=page),
+    )
+    run(
+        ot,
+        lambda t: t.read_summary(FILE_A, __user__=person(), __event_emitter__=summary),
+    )
+    for emitter, url in (
+        (page, f"{WEB}/files/{FILE_A}"),
+        (summary, f"{WEB}/files/{FILE_A}?view=summary"),
+    ):
+        (source,) = citations(emitter)
+        assert source["source"]["url"] == url
+        assert source["metadata"][0]["source"] == url
+        assert (
+            "Budget meeting" in source["source"]["name"]
+            or "m.wav" in source["source"]["name"]
+        )
+        assert source["document"] and all(
+            isinstance(d, str) for d in source["document"]
+        )
+
+
+def test_without_a_web_address_no_source_is_shown():
+    ot = OpenTranscribe()
+    emitter = Emitter()
+
+    async def read(tool):
+        tool.valves.web_url = ""
+        return await tool.read_summary(
+            FILE_A, __user__=person(), __event_emitter__=emitter
+        )
+
+    run(ot, read)
+    assert citations(emitter) == []
+
+
 def test_no_summary_is_one_sentence():
     ot = OpenTranscribe(
         {

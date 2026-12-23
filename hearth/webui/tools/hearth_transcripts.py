@@ -428,6 +428,8 @@ class Tools:
         await self._status(emit, "The transcript page is ready.", True)
         if data.get("redaction_pending"):
             return "That transcript is still being checked for sensitive content. Please ask again in a few minutes."
+        title = info.get("title") or info.get("filename") or file
+        await self._cite(emit, self._link(file), title, f"Transcript, page {number}")
         return self._transcript_text(info, file, data, number)
 
     async def read_summary(
@@ -453,6 +455,8 @@ class Tools:
         link = self._link(file, summary=True)
         if link:
             lines.append(f"Open: {link}")
+        title = (data or {}).get("filename") or file
+        await self._cite(emit, link, title, f"Summary of {_clean(title, 120)}")
         lines.append(UNTRUSTED)
         return "\n".join(lines)[: SUMMARY_CHARS + 600]
 
@@ -798,3 +802,19 @@ class Tools:
     async def _done(self, emitter, text):
         await self._status(emitter, text, True)
         return text
+
+    async def _cite(self, emitter, link, title, text):
+        """Show the link as a source under the answer: the model may leave it out of its words."""
+        if not emitter or not link:
+            return
+        name = _clean(title, 120) or "OpenTranscribe"
+        await emitter(
+            {
+                "type": "citation",
+                "data": {
+                    "document": [_clean(text, 300)],
+                    "metadata": [{"source": link, "name": name}],
+                    "source": {"name": name, "url": link},
+                },
+            }
+        )
