@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- `scripts/edge.sh cloudflare` (`scripts/edge_cloudflare.py`, Cloudflare's Python SDK 5.11.0): the tunnel, route, DNS record and bypass-cache rule by API from one narrow token (`CLOUDFLARED` in `edge/.env` or `.env`), idempotent, with `--dry-run`. `scripts/edge.sh init|rotate phone --generate-phone-password` makes an easy-to-type phone password; `scripts/edge.sh app-env` writes an app's address and token again. `docs/REMOTE_ACCESS.md` records the phone setup and the three causes of "not authorized" (topic prefix, login, Cloudflare's Browser Integrity Check).
 - `hearth-edge` (`edge/compose.yaml`, `scripts/edge.sh`, `docs/REMOTE_ACCESS.md`): one ntfy for every app on the server, deny-all with a read-only phone account and a write-only token per app, its web app off, a loopback port for scripts on the server (`scripts/edge.sh notify`), and a Cloudflare tunnel that reads its token from a file. `scripts/edge.sh init|add-app|rotate|check` manage the accounts without printing secrets; Hearth's gateway joins it through `compose/hearth-ntfy.yaml`.
 - Web search for the Family group through a local SearXNG service (`hearth-searxng`): strict SafeSearch, locked-down container on Hearth's network only, `hearth_configure.py --only search`; the Hearth model decides when to search.
 - Memory for the Family group: Hearth remembers what each adult tells it (Open WebUI memories, recalled with the local embedding model); Kids have no memory right.

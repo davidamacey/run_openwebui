@@ -2,7 +2,7 @@
 # home. Its own compose project, so stopping Hearth or its models never stops alerts. docs/REMOTE_ACCESS.md explains it;
 # scripts/edge.sh runs it. Plan: OpenRingDetector docs/design/remote_push_plan.md (decisions D1-D7).
 #
-# Settings and secrets live in edge/.env (git-ignored, made by scripts/edge_secrets_init.py) and edge/tunnel_token
+# Settings and secrets live in edge/.env (git-ignored, made by scripts/edge.sh init) and edge/tunnel_token
 # (git-ignored, the owner pastes it). ntfy option names checked with `ntfy serve --help` in v2.39.0, cloudflared's with
 # `cloudflared tunnel run --help` in 2026.12.2.
 name: hearth-edge
@@ -19,7 +19,7 @@ services:
     command: serve
     restart: unless-stopped
     environment:
-      NTFY_BASE_URL: ${NTFY_BASE_URL:?set NTFY_BASE_URL in edge/.env (scripts/edge_secrets_init.py)}
+      NTFY_BASE_URL: ${NTFY_BASE_URL:?set NTFY_BASE_URL in edge/.env (scripts/edge.sh init)}
       # iPhones are woken through ntfy.sh, which gets a message id only; the phone fetches the text from NTFY_BASE_URL.
       NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
       # ntfy.sh limits wake-ups per address per day; a token of a free ntfy.sh account raises that (optional).
@@ -30,9 +30,9 @@ services:
       NTFY_AUTH_FILE: /var/lib/ntfy/user.db
       NTFY_AUTH_DEFAULT_ACCESS: deny-all
       # Users, their topics and the apps' tokens are declared, not added by hand (single-quoted in edge/.env).
-      NTFY_AUTH_USERS: ${NTFY_AUTH_USERS:?run scripts/edge_secrets_init.py}
-      NTFY_AUTH_ACCESS: ${NTFY_AUTH_ACCESS:?run scripts/edge_secrets_init.py}
-      NTFY_AUTH_TOKENS: ${NTFY_AUTH_TOKENS:?run scripts/edge_secrets_init.py}
+      NTFY_AUTH_USERS: ${NTFY_AUTH_USERS:?run scripts/edge.sh init}
+      NTFY_AUTH_ACCESS: ${NTFY_AUTH_ACCESS:?run scripts/edge.sh init}
+      NTFY_AUTH_TOKENS: ${NTFY_AUTH_TOKENS:?run scripts/edge.sh init}
       NTFY_ENABLE_SIGNUP: "false"
       NTFY_ENABLE_LOGIN: "false"
       NTFY_WEB_ROOT: disable
