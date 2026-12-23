@@ -275,3 +275,12 @@ def test_the_owner_can_move_glimmer_to_another_card(registry, env):
 def test_a_card_or_share_that_does_not_exist_is_refused(registry, env, bad):
     with pytest.raises(ValueError):
         render_all(registry, "one-card", {**env, **bad})
+
+
+def test_the_glimmer_card_comes_from_the_environment_when_render_is_run(
+    registry, env, monkeypatch
+):
+    # scripts/hearth.sh exports .env and scripts/hearth_render.py calls render_all without an env.
+    monkeypatch.setenv("HEARTH_MODELS_ROOT", env["HEARTH_MODELS_ROOT"])
+    monkeypatch.setenv("HEARTH_GLIMMER_GPU", "2")
+    assert "GLIMMER_GPTQ_GPU=2\n" in render_all(registry, "one-card")["profile.env"]

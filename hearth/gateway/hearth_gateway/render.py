@@ -292,7 +292,7 @@ def profile_env(
 ) -> dict[str, str]:
     """Glimmer's settings for compose. HEARTH_GLIMMER_GPU and HEARTH_GLIMMER_GPU_UTIL in .env move it to another card
     when the profile's card is taken (the GPUs are shared with other projects)."""
-    env = env or {}
+    env = os.environ if env is None else env
     glimmer = data["profiles"][profile]["glimmer"]
     gpu = int(env.get("HEARTH_GLIMMER_GPU") or glimmer["gpu"])
     if str(gpu) not in {str(k) for k in data["gpus"]}:
