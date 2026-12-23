@@ -1,4 +1,4 @@
-"""Hearth behind the home sign-in gate: the database settings, the gate's headers and the e-mail report.
+"""Hearth behind the home sign-in gate: the database settings, the gate's headers and the reports.
 
 Used by scripts/hearth_configure.py. Standard library only, like that script.
 """
@@ -11,7 +11,9 @@ from pathlib import Path
 # Hearth's gate secret (compose/hearth-sso.yaml mounts the same file) and the gate's list of people, both made by the
 # gate's setup and never committed.
 SECRET_FILE = "gate/secrets/gate_secret/hearth"
-USERS_FILE = "gate/data/users_database.yml"
+USERS_FILE = "gate/data/authelia/users_database.yml"
+# The groups a person can have at the gate. Hearth keeps a person only in groups with these names.
+GATE_GROUPS = ("Family", "Kids", "Admins")
 BYPASS = "MFA_ALLOW_TRUSTED_HEADER_BYPASS"
 # The users file is YAML (JSON reads the same way here); only the e-mail values are taken from it.
 EMAIL = re.compile(
@@ -66,3 +68,10 @@ def unmatched(users: list[dict], emails: set[str]) -> list[dict]:
         if not user.get("archived_at")
         and str(user.get("email", "")).lower() not in emails
     ]
+
+
+def emptied_groups(groups: list[dict]) -> list[str]:
+    """Names of the Hearth groups no gate group matches: each sign-in takes the person out of them."""
+    return sorted(
+        str(g.get("name")) for g in groups if g.get("name") not in GATE_GROUPS
+    )

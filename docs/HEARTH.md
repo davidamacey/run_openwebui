@@ -92,7 +92,7 @@ With [one sign-in through the home gate](#one-sign-in-through-the-home-gate), pe
 
 ## One sign-in through the home gate
 
-Optional and off by default. With a sign-in gate on the server (a reverse proxy with a sign-in server, `hearth-gate`), a person signs in once on a device and Hearth opens with no form of its own. The gate comes first: it makes the Docker network `homelab_gate`, Hearth's secret file `gate/secrets/gate_secret/hearth` and the list of people `gate/data/users_database.yml` (its own page, `docs/GATE.md`).
+Optional and off by default. With a sign-in gate on the server (a reverse proxy with a sign-in server, `hearth-gate`), a person signs in once on a device and Hearth opens with no form of its own. The gate comes first: it makes the Docker network `homelab_gate`, Hearth's secret file `gate/secrets/gate_secret/hearth` and the list of people `gate/data/authelia/users_database.yml` (its own page, `docs/GATE.md`).
 
 **What `HEARTH_SSO=1` changes** (`compose/hearth-sso.yaml`, added by `scripts/hearth.sh`):
 
@@ -107,7 +107,7 @@ Optional and off by default. With a sign-in gate on the server (a reverse proxy 
 
 1. Run `configure` once without it, so the Family and Kids groups exist.
 2. Add each person at the gate, with the **same e-mail as their Hearth account**. Another e-mail gives them a new, empty account.
-3. `scripts/hearth.sh configure --only sign-in --dry-run` lists (by name) the accounts whose e-mail no gate user has, and shows the settings it would change. Fix the e-mails, then run it without `--dry-run`: sign-up is closed and a new person's role is `user`.
+3. `scripts/hearth.sh configure --only sign-in --dry-run` lists (by name) the accounts whose e-mail no gate user has and the Hearth groups the gate would empty, and shows the settings it would change. Fix the e-mails, then run it without `--dry-run`: sign-up is closed and a new person's role is `user`.
 4. In `.env`, set `HEARTH_SSO=1`, `HEARTH_PUBLIC_URL` (Hearth's `https://` address on the gate) and `HEARTH_GATE_LOGOUT_URL` (`https://auth.<your home domain>/logout`). Remove `HEARTH_CORS_ORIGINS` if it names the old address.
 5. `scripts/hearth.sh up`, then `scripts/hearth.sh configure --only sign-in` again, which saves the new address.
 
@@ -116,7 +116,7 @@ If Hearth has two-step sign-in on, changing the gate's bypass signs everyone out
 **Behind the gate**
 
 - **People.** Add them at the gate (`scripts/gate.sh add-user`); their Hearth account is made at their first visit. Sign-up and approval are not used.
-- **Groups follow the gate.** At each sign-in a person is put in the Hearth groups with the same names as their gate groups and taken out of all others, so a group you give them only inside Hearth is removed again. A child cannot be moved to Family from inside Hearth.
+- **Groups follow the gate.** At each sign-in a person is put in the Hearth groups with the same names as their gate groups and taken out of all others, so a group you give them only inside Hearth is removed again, and any Hearth group not named like a gate group (`Family`, `Kids`, `Admins`) empties as people sign in. A child cannot be moved to Family from inside Hearth.
 - **The configure script** signs in on `127.0.0.1:HEARTH_PORT` with the admin e-mail and the gate's secret, so run it on the server. The admin e-mail must stay an admin account.
 - **Links from the chat tools.** The defaults are made from Hearth's own name, which now is the gate's. Until each app is behind the gate, set `HEARTH_TRANSCRIPTS_WEB_URL` and `HEARTH_PHOTOS_WEB_URL` (and `HEARTH_PUBLIC_HOST` for the OpenSuite tool) to the old addresses; afterwards, to the apps' `https://` names.
 - `scripts/hearth.sh dev-ui` does not work against a Hearth behind the gate.

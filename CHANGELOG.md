@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - One sign-in through a home gate, off by default (`HEARTH_SSO=1`, `compose/hearth-sso.yaml`): Hearth takes the person and their Family or Kids group from the gate's headers, only with the gate's secret, and listens on `127.0.0.1` only. `scripts/hearth.sh` refuses to start it without the secret file or with an image that does not check it.
-- `hearth_configure.py --only sign-in`: sign-up closed, new people get role `user`, and a report of accounts whose e-mail no gate user has. With `HEARTH_SSO=1` the script signs in on the loopback port with the gate's secret.
+- `hearth_configure.py --only sign-in`: sign-up closed, new people get role `user`, and a report of accounts whose e-mail no gate user has and of Hearth groups the gate's group sync would empty. With `HEARTH_SSO=1` the script signs in on the loopback port with the gate's secret.
 - `scripts/hearth_family_test.py --gate` signs in at the gate.
 
 ### Changed

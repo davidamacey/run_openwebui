@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 
 import pytest
+from conftest import ROOT
 from test_configure import FakeWebUI, hc
 
-USERS_PATH = "gate/data/users_database.yml"
+USERS_PATH = "gate/data/authelia/users_database.yml"
 SECRET_PATH = "gate/secrets/gate_secret/hearth"
 ADMIN_CONFIG = "/api/v1/auths/admin/config"
 SIGN_IN = "/api/v1/auths/signin"
@@ -192,3 +193,24 @@ def test_behind_the_gate_an_unset_app_link_is_pointed_out(gated, monkeypatch, ca
     assert "HEARTH_TRANSCRIPTS_WEB_URL" in caplog.text
     assert "HEARTH_PUBLIC_HOST" in caplog.text
     assert "HEARTH_PHOTOS_WEB_URL" not in caplog.text
+
+
+def test_the_report_reads_the_users_file_the_gate_writes():
+    """The gate keeps its people in Authelia's data folder (scripts/gate.sh, USERS_FILE)."""
+    assert hc.hearth_sign_in.USERS_FILE == USERS_PATH
+    gate_script = ROOT / "scripts/gate.sh"
+    if gate_script.is_file():  # the gate's own name for it, once both are in one tree
+        assert f"\nUSERS_FILE={USERS_PATH}\n" in gate_script.read_text()
+
+
+def test_report_names_the_hearth_groups_the_gate_would_empty(gated, caplog):
+    gated.fake.groups = [
+        {"id": f"g{number}", "name": name, "permissions": {}, "user_ids": set()}
+        for number, name in enumerate(("Family", "Kids", "Admins", "Book club"))
+    ]
+    with caplog.at_level("INFO", logger="hearth_configure"):
+        assert gated("--only", "sign-in", "--dry-run") == 0
+    listed = [
+        r.getMessage() for r in caplog.records if "no gate group" in r.getMessage()
+    ]
+    assert [line.rsplit(": ", 1)[1] for line in listed] == ["Book club"]

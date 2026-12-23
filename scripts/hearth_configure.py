@@ -612,7 +612,7 @@ class Applier:
             )
 
     def sign_in(self) -> None:
-        """The database settings of Hearth behind the home gate, then the accounts the gate would not recognise."""
+        """The database settings of Hearth behind the home gate, then what the gate's sign-in would change."""
         current = self.client.call("GET", "/api/v1/auths/admin/config") or {}
         public = (
             self.env.get("HEARTH_PUBLIC_URL")
@@ -631,6 +631,16 @@ class Applier:
                     self.env["WEBUI_ADMIN_EMAIL"], self.env["WEBUI_ADMIN_PASSWORD"]
                 )
         self.report_unmatched()
+        self.report_emptied_groups()
+
+    def report_emptied_groups(self) -> None:
+        """Name the Hearth groups that lose their members to the gate's group sync; nothing is changed."""
+        groups = self.client.call("GET", "/api/v1/groups/") or []
+        for name in hearth_sign_in.emptied_groups(groups):
+            log.warning(
+                "no gate group has this name, so each sign-in takes people out of the Hearth group: %s",
+                name,
+            )
 
     def report_unmatched(self) -> None:
         """Name the accounts whose e-mail no gate user has; nothing is changed and no address is printed."""
