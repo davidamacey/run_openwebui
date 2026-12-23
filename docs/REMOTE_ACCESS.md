@@ -6,6 +6,32 @@ shows it, at home or away. A Cloudflare tunnel carries the phone's traffic in. N
 It runs as its own small compose project, `hearth-edge` (`edge/compose.yaml`), so stopping Hearth or its models never
 stops alerts. The design and its reasons are in OpenRingDetector's `docs/design/remote_push_plan.md`.
 
+## Your to-do list
+
+Nothing is live until you do these. Each step says what you should see; stop at the first one that differs and ask.
+
+| # | Do | You should see |
+|---|---|---|
+| 1 | At `dash.cloudflare.com`, find the domain you will use | its status is **Active** |
+| 2 | `scripts/edge.sh init --app-env hearth=.env --app-env ring=<OpenRingDetector .env path>` | `wrote .env (phone user and apps: ring, hearth, host)`, the three topic names (write them down), and `wrote ... to` once per app. No token or password is printed. |
+| 3 | `ls -l edge/.env` | `-rw-------` (only you can read it) |
+| 4 | `scripts/edge.sh up` | `only ntfy starts`, then `Container hearth-edge-ntfy-1 Healthy` |
+| 5 | `scripts/edge.sh check` | ten lines, every one starting with `pass`. Run it once, not in a loop. |
+| 6 | Cloudflare: create the tunnel `home`, copy its token (Setup, part 2, steps 1-2) | a page with an install command; you did not run it |
+| 7 | Save the token at the hidden prompt, then `scripts/edge.sh up` | `Container hearth-edge-cloudflared-1 Healthy` |
+| 8 | `scripts/edge.sh status` | `tunnel: connected to Cloudflare`; the dashboard shows the tunnel **Healthy** |
+| 9 | Add the route `ntfy.<your domain>` → `http://homelab-ntfy:80`, Access off (part 2, step 5) | the route is listed on the tunnel's **Routes** tab |
+| 10 | Add the cache rule and turn Bot Fight Mode off (part 2, steps 6-7) | the rule "ntfy no cache" is listed as active |
+| 11 | On the phone, Wi-Fi off, open `https://ntfy.<your domain>/v1/health` | `{"healthy":true}` |
+| 12 | On the phone, Wi-Fi off, open `https://ntfy.<your domain>/` | an error or empty page (the web app is off, as intended) |
+| 13 | ntfy app: server, `phone` user, the three topics (part 3) | the three topics are listed, with no error |
+| 14 | `scripts/edge.sh check --to-phone`, phone on mobile data | three notifications, one per topic |
+| 15 | `scripts/edge.sh notify "Hello" "From the server"` | one notification on the host topic |
+| 16 | `scripts/hearth.sh up`, then `docker stop hearth-searxng`; wait 3 minutes; `docker start hearth-searxng` | "Web search (SearXNG) is down", then "... is back", on the hearth topic |
+| 17 | Tell the ring agent the stack is live | it switches OpenRingDetector over; a camera alert arrives on the ring topic |
+
+If step 5 or 14 fails, `scripts/edge.sh logs ntfy` shows why. If step 8 fails, `scripts/edge.sh logs cloudflared`.
+
 ## What runs
 
 | Part | What it does |
