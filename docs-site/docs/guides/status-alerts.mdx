@@ -11,7 +11,16 @@ The Hearth gateway checks every service and app on its connections list once a m
 
 ## Get the alerts
 
-Hearth publishes to the ntfy server that [OpenRingDetector](https://github.com/davidamacey/OpenRingDetector) runs, reached on Hearth's network as `ntfy`, on the topic `hearth-status`. Subscribe to that topic in the ntfy phone app, on the same server you use for camera alerts.
+Hearth sends its alerts through the house's shared ntfy server, `hearth-edge`. It is one ntfy for every app on the server. Nobody can read or send without a sign-in, and phones reach it away from home through a Cloudflare tunnel. Each app has its own token, which can send only to that app's topic. The phone has one account that reads every topic.
+
+- `scripts/edge.sh init --app-env hearth=.env` makes the accounts and writes Hearth's address and token into `.env`.
+- `scripts/hearth.sh up` then puts the gateway on the ntfy network (`compose/hearth-ntfy.yaml`).
+- Subscribe to the topic `<prefix>-hearth` in the ntfy phone app. `init` prints the exact name.
+- Scripts on the server can send too: `scripts/edge.sh notify "Backup done" "All disks copied."`.
+
+The setup, the Cloudflare steps and who can see what are in [docs/REMOTE_ACCESS.md](https://github.com/davidamacey/run_openwebui/blob/main/docs/REMOTE_ACCESS.md).
+
+Until the shared server is set up, alerts go to the ntfy server that [OpenRingDetector](https://github.com/davidamacey/OpenRingDetector) runs, on Hearth's network as `ntfy`, topic `hearth-status`. That works on home Wi-Fi only.
 
 <Screenshot name="ntfy-alert.png" alt="A phone notification that says a service is down" caption="An alert on a phone" />
 
@@ -19,7 +28,7 @@ Hearth publishes to the ntfy server that [OpenRingDetector](https://github.com/d
 
 | Setting | Meaning |
 |---|---|
-| `HEARTH_NTFY_URL` | Server and topic. Not set: `http://ntfy/hearth-status`. Set to empty: no alerts |
-| `HEARTH_NTFY_TOKEN` | An ntfy access token (`tk_...`), needed only when the server asks for sign-in |
+| `HEARTH_NTFY_URL` | Server and topic, written by `scripts/edge.sh init`: `http://homelab-ntfy/<prefix>-hearth`. Not set: `http://ntfy/hearth-status`. Set to empty: no alerts |
+| `HEARTH_NTFY_TOKEN` | Hearth's ntfy token (`tk_...`), written by `scripts/edge.sh init` |
 
 The list of what is checked is the `connections` section of `hearth/registry.yaml`. See [the connections route](../api-reference/gateway.mdx#connection-health).
