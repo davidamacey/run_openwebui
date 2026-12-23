@@ -7,7 +7,7 @@
 #   scripts/gate.sh add-app <app> [--redirect /callback/path] | rotate <app>
 #   scripts/gate.sh render               write the Traefik and Authelia configuration
 #   scripts/gate.sh up [service...] | down | status | logs <service>   (`up whoami` shows the test page)
-#   scripts/gate.sh check [--no-disruptive]     the live checks G-1 to G-11
+#   scripts/gate.sh check [--no-disruptive]     the live checks G-1 to G-12
 #
 # Secrets stay in gate/.env, gate/secrets/ and gate/.rendered/ (git-ignored, mode 600); nothing here prints them.
 set -euo pipefail

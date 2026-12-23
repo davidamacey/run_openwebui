@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -36,10 +37,54 @@ SETTINGS = render.Settings.from_env(
         "GATE_ACME_EMAIL": "owner@example.org",
     }
 )
+APPS = render.parse_apps(yaml.safe_load((ROOT / "gate/apps.example.yaml").read_text()))
+TRAEFIK_NETWORKS = sorted(
+    [a.network for a in APPS] + ["hearth-gate_front", "hearth-gate_internal"]
+)
+AUTHELIA_IP = str(SETTINGS.authelia_address)
 ACCOUNTS = {
     name: {"password": f"pw-{name}", "email": f"{name}@example.org"}
     for name in ("t-admin", "t-kid")
 }
+
+
+def host_of(app) -> str:
+    return app.upstream.removeprefix("http://").rpartition(":")[0]
+
+
+def inspected(name: str, **networks: tuple) -> dict:
+    """One container of `docker inspect`: each network with (address, aliases, DNS names)."""
+    return {
+        "Name": f"/{name}",
+        "NetworkSettings": {
+            "Networks": {
+                network: {
+                    "IPAddress": address,
+                    "Aliases": aliases or None,
+                    "DNSNames": [name, *aliases, *dns],
+                }
+                for network, (address, aliases, dns) in networks.items()
+            }
+        },
+    }
+
+
+def running() -> tuple[list[dict], dict[str, set[str]]]:
+    """Every app and the gate itself, as `docker inspect` shows them, and what Traefik's lookups answer."""
+    containers = [
+        inspected(
+            "hearth-gate-authelia",
+            **{"hearth-gate_internal": (AUTHELIA_IP, ["authelia"], ["0123456789ab"])},
+        )
+    ]
+    answers = {}
+    for n, app in enumerate(APPS):
+        address = f"203.0.113.{n + 2}"
+        containers.append(
+            inspected(host_of(app), **{app.network: (address, ["web"], [])})
+        )
+        answers[host_of(app)] = {address}
+    return containers, answers
 
 
 class FakeGate:
@@ -50,6 +95,19 @@ class FakeGate:
         self.up = True
         self.sessions_kept = True
         self.calls: list[str] = []
+        self.containers, self.answers = running()
+        self.traefik: list[str] | None = list(TRAEFIK_NETWORKS)
+
+    # names
+    def networks(self, container):
+        return self.traefik
+
+    def endpoints(self):
+        return gate_check.parse_endpoints(self.containers)
+
+    def resolve(self, container, name):
+        assert container == "hearth-gate-traefik"
+        return self.answers.get(name, set())
 
     # web
     def certificate_names(self, host):
@@ -105,7 +163,9 @@ class FakeGate:
 def results(
     fake: FakeGate, accounts=ACCOUNTS, disruptive=True, tunnel=()
 ) -> dict[str, str]:
-    checks = gate_check.Checks(SETTINGS, fake, fake, accounts, lambda: list(tunnel))
+    checks = gate_check.Checks(
+        SETTINGS, APPS, fake, fake, accounts, lambda: list(tunnel)
+    )
     rows = checks.run(disruptive)
     out: dict[str, str] = {}
     for row in rows:
@@ -116,7 +176,7 @@ def results(
 
 def test_a_gate_that_behaves_passes_every_check():
     got = results(FakeGate())
-    assert got == {f"G-{n}": "pass" for n in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11)} | {
+    assert got == {f"G-{n}": "pass" for n in (1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12)} | {
         "G-9": "unit"
     }
 
@@ -162,3 +222,159 @@ def test_without_restarts_authelia_is_left_alone():
     fake = FakeGate()
     got = results(fake, disruptive=False)
     assert got["G-7"] == got["G-10"] == "skip" and fake.up
+
+
+# --- G-12: the names Traefik looks up ----------------------------------------------------------------------------
+
+
+def names(fake: FakeGate):
+    checks = gate_check.Checks(SETTINGS, APPS, fake, fake, {}, list)
+    checks.names()
+    (row,) = checks.rows
+    assert row.check == "G-12"
+    return row
+
+
+def test_an_app_that_takes_another_apps_name_is_caught_even_while_dns_is_right():
+    fake = FakeGate()
+    # On another app's network, under the name Traefik looks up for Hearth. Docker answers from one network only,
+    # so the lookup can still look right today.
+    fake.containers.append(
+        inspected("intruder", gate_ring=("203.0.113.200", ["Hearth-WebUI"], []))
+    )
+    row = names(fake)
+    assert row.result == "FAIL"
+    assert "hearth-webui" in row.text and "intruder on gate_ring" in row.text
+
+
+def test_a_name_known_to_dns_only_is_caught_too():
+    fake = FakeGate()
+    fake.containers.append(
+        inspected("intruder", gate_ring=("203.0.113.200", [], ["hearth-webui"]))
+    )
+    assert names(fake).result == "FAIL"
+
+
+def test_a_lookup_that_answers_another_address_fails():
+    fake = FakeGate()
+    fake.answers["hearth-webui"] = {"203.0.113.200"}
+    row = names(fake)
+    assert row.result == "FAIL" and "203.0.113.200" in row.text
+
+
+def test_a_name_on_a_network_traefik_is_not_on_is_nobodys_business():
+    fake = FakeGate()
+    fake.containers.append(
+        inspected("intruder", other_default=("203.0.113.200", ["hearth-webui"], []))
+    )
+    assert names(fake).result == "pass"
+
+
+def without(fake: FakeGate, host: str) -> FakeGate:
+    fake.containers = [c for c in fake.containers if c["Name"] != f"/{host}"]
+    fake.answers.pop(host, None)
+    return fake
+
+
+def test_an_app_that_is_not_running_passes_and_is_listed():
+    row = names(without(FakeGate(), "hearth-webui"))
+    assert row.result == "pass" and "not running: hearth-webui" in row.text
+
+
+def test_a_stopped_apps_name_that_still_answers_fails():
+    # For example from the network's own DNS, by way of a search domain.
+    fake = without(FakeGate(), "hearth-webui")
+    fake.answers["hearth-webui"] = {"192.0.2.77"}
+    assert names(fake).result == "FAIL"
+
+
+def test_the_right_container_on_the_wrong_network_fails():
+    fake = without(FakeGate(), "hearth-webui")
+    fake.containers.append(
+        inspected("hearth-webui", gate_ring=("203.0.113.200", [], []))
+    )
+    fake.answers["hearth-webui"] = {"203.0.113.200"}
+    assert names(fake).result == "FAIL"
+
+
+def test_traefik_off_an_apps_network_fails():
+    fake = FakeGate()
+    fake.traefik.remove("gate_hearth")
+    row = names(fake)
+    assert row.result == "FAIL" and "not on gate_hearth" in row.text
+
+
+@pytest.mark.parametrize("holder", [None, "intruder"])
+def test_authelia_must_hold_the_address_traefik_asks(holder):
+    fake = without(FakeGate(), "hearth-gate-authelia")
+    if holder:
+        fake.containers.append(
+            inspected(holder, **{"hearth-gate_internal": (AUTHELIA_IP, [], [])})
+        )
+    row = names(fake)
+    assert row.result == "FAIL" and AUTHELIA_IP in row.text
+
+
+def test_no_answer_from_docker_is_not_a_pass():
+    fake = FakeGate()
+    fake.containers, fake.answers = [], {}
+    assert names(fake).result == "FAIL"
+
+
+def test_without_traefik_the_names_are_not_checked():
+    fake = FakeGate()
+    fake.traefik = None
+    assert names(fake).result == "skip"
+
+
+NSLOOKUP = """Server:\t\t127.0.0.11
+Address:\t127.0.0.11:53
+
+Non-authoritative answer:
+Name:\thearth-webui
+Address: 203.0.113.2
+Name:\thearth-webui
+Address: 203.0.113.3
+
+"""
+NOT_FOUND = """Server:\t\t127.0.0.11
+Address:\t127.0.0.11:53
+
+** server can't find no-such-name: NXDOMAIN
+
+"""
+
+
+@pytest.mark.parametrize(
+    ("output", "found"),
+    [(NSLOOKUP, {"203.0.113.2", "203.0.113.3"}), (NOT_FOUND, set()), ("", set())],
+)
+def test_the_lookup_is_made_inside_traefik_and_read(monkeypatch, output, found):
+    calls = []
+
+    def run(command, both=False):
+        calls.append(command)
+        return output
+
+    monkeypatch.setattr(gate_check.Docker, "_run", staticmethod(run))
+    docker = gate_check.Docker("198.51.100.10")
+    assert docker.resolve("hearth-gate-traefik", "hearth-webui") == found
+    assert calls == [
+        ["docker", "exec", "hearth-gate-traefik", "nslookup", "-type=a", "hearth-webui"]
+    ]
+
+
+def test_every_running_container_is_inspected(monkeypatch):
+    containers = [inspected("a", gate_hearth=("203.0.113.2", ["web"], []))]
+
+    def run(command, both=False):
+        if command[:2] == ["docker", "ps"]:
+            return "abc\ndef\n"
+        assert command == ["docker", "inspect", "abc", "def"]
+        return json.dumps(containers)
+
+    monkeypatch.setattr(gate_check.Docker, "_run", staticmethod(run))
+    (endpoint,) = gate_check.Docker("198.51.100.10").endpoints()
+    assert (endpoint.container, endpoint.network) == ("a", "gate_hearth")
+    assert endpoint.address == "203.0.113.2"
+    assert endpoint.names == {"a", "web"}

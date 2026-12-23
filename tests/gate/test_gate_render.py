@@ -42,6 +42,9 @@ def nets(**ranges: str) -> dict:
 
 
 DOCKER = nets(gate_hearth="203.0.113.0/24", oi_net="192.0.2.0/24")
+# The gate's internal network, and Authelia's fixed place on it.
+INTERNAL = "10.213.77.0/28"  # public-scan: ok
+AUTHELIA_IP = "10.213.77.14"  # public-scan: ok
 # A private range far wider than a home network.
 WIDE_LAN = "10.0.0.0/8"  # public-scan: ok
 WIDE_HOST = "10.0.0.5"  # public-scan: ok
@@ -110,9 +113,11 @@ def test_every_app_router_asks_authelia_first_and_uses_the_wildcard_certificate(
         "secure-headers",
     ]
     forward = http["middlewares"]["authelia"]["forwardAuth"]
-    assert (
-        forward["address"] == "http://hearth-gate-authelia:9091/api/authz/forward-auth"
-    )
+    # By address: a name could be answered by any container on any network Traefik is on.
+    assert forward["address"] == f"http://{AUTHELIA_IP}:9091/api/authz/forward-auth"
+    assert http["services"]["auth"]["loadBalancer"]["servers"] == [
+        {"url": f"http://{AUTHELIA_IP}:9091"}
+    ]
     assert forward["authResponseHeaders"] == [
         "Remote-User",
         "Remote-Groups",
@@ -203,10 +208,67 @@ def test_traefik_joins_one_network_per_app_under_the_gates_names(tmp_path):
         network: {"aliases": ["auth.home.example.org", f"{name}.home.example.org"]}
         for network, name in hosts.items()
     }
-    assert override["networks"] == {
+    external = {k: v for k, v in override["networks"].items() if k != "internal"}
+    assert external == {
         network: {"name": network, "external": True} for network in hosts
     }
     assert set(override) == {"services", "networks"}
+
+
+@pytest.mark.parametrize(
+    ("env", "subnet", "pool", "address"),
+    [
+        ({}, INTERNAL, "10.213.77.0/29", AUTHELIA_IP),  # public-scan: ok
+        (
+            {"GATE_INTERNAL_SUBNET": "10.99.0.0/24"},  # public-scan: ok
+            "10.99.0.0/24",  # public-scan: ok
+            "10.99.0.0/25",  # public-scan: ok
+            "10.99.0.254",  # public-scan: ok
+        ),
+    ],
+)
+def test_authelia_has_a_fixed_address_no_other_container_is_handed(
+    tmp_path, env, subnet, pool, address
+):
+    gate = make_gate(tmp_path, env)
+    render.render(gate, DOCKER)
+    override = yaml.safe_load((gate / ".rendered/compose.networks.yaml").read_text())
+    assert override["services"]["authelia"] == {
+        "networks": {"internal": {"ipv4_address": address}}
+    }
+    assert override["networks"]["internal"] == {
+        "ipam": {"config": [{"subnet": subnet, "ip_range": pool}]}
+    }
+    assert ipaddress.ip_address(address) not in ipaddress.ip_network(pool)
+    forward = rendered(gate)[0]["middlewares"]["authelia"]["forwardAuth"]
+    assert forward["address"].startswith(f"http://{address}:9091/")
+
+
+def test_the_gates_own_internal_network_does_not_count_as_a_clash(tmp_path):
+    docker = DOCKER | nets(**{"hearth-gate_internal": INTERNAL})
+    assert render.render(make_gate(tmp_path), docker)
+
+
+@pytest.mark.parametrize(
+    ("staging", "oidc", "warned"),
+    [("true", True, True), ("false", True, False), ("true", False, False)],
+)
+def test_staging_certificates_with_an_openid_connect_app_are_warned_about(
+    tmp_path, caplog, staging, oidc, warned
+):
+    gate = make_gate(tmp_path, {"GATE_ACME_STAGING": staging})
+
+    def drop_oidc(by_name, data):
+        data["apps"] = [a for a in data["apps"] if a["method"] != "oidc"]
+
+    if not oidc:
+        edit_apps(gate, drop_oidc)
+    render.render(gate, DOCKER)
+    found = [r for r in caplog.records if "production certificate" in r.getMessage()]
+    assert bool(found) is warned
+    if warned:
+        assert "transcribe" in found[0].getMessage()
+        assert found[0].levelno == logging.WARNING
 
 
 def test_a_remembered_device_is_not_signed_out_for_being_idle(tmp_path):
@@ -393,6 +455,16 @@ def test_a_lan_range_that_overlaps_a_docker_network_is_refused(tmp_path, docker,
     assert refused(make_gate(tmp_path), match, docker)
 
 
+def test_an_internal_range_another_docker_network_uses_is_refused(tmp_path):
+    docker = DOCKER | nets(vpn_net=INTERNAL)
+    assert refused(make_gate(tmp_path), "GATE_INTERNAL_SUBNET.*vpn_net", docker)
+
+
+def test_an_internal_range_inside_the_home_network_is_refused(tmp_path):
+    env = {"GATE_INTERNAL_SUBNET": "198.51.100.64/28"}
+    assert refused(make_gate(tmp_path, env), "GATE_INTERNAL_SUBNET.*GATE_LAN_SUBNET")
+
+
 @pytest.mark.parametrize(
     ("env", "match"),
     [
@@ -404,6 +476,11 @@ def test_a_lan_range_that_overlaps_a_docker_network_is_refused(tmp_path, docker,
         ({"GATE_REMEMBER_ME": "forever"}, "GATE_REMEMBER_ME"),
         ({"GATE_ACME_STAGING": "False"}, "GATE_ACME_STAGING"),
         ({"GATE_ACME_EMAIL": "nobody"}, "GATE_ACME_EMAIL"),
+        ({"GATE_INTERNAL_SUBNET": "here"}, "not valid"),
+        ({"GATE_INTERNAL_SUBNET": "8.8.8.0/28"}, "GATE_INTERNAL_SUBNET"),
+        ({"GATE_INTERNAL_SUBNET": "10.99.0.0/29"}, "/28"),  # public-scan: ok
+        ({"GATE_INTERNAL_SUBNET": "10.99.0.0/12"}, "not valid"),  # public-scan: ok
+        ({"GATE_INTERNAL_SUBNET": WIDE_LAN}, "/16"),
     ],
 )
 def test_unsafe_or_malformed_settings_are_refused(tmp_path, env, match):

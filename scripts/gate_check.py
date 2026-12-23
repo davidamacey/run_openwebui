@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live checks of the running sign-in gate, G-1 to G-11, one line each (docs/GATE.md, "Check it").
+"""Live checks of the running sign-in gate, G-1 to G-12, one line each (docs/GATE.md, "Check it").
 
     python3 -I scripts/gate_check.py [--no-disruptive]
 
@@ -36,6 +36,7 @@ import gate as gate_admin  # as above
 log = logging.getLogger("gate")
 
 AUTHELIA = "hearth-gate-authelia"
+TRAEFIK = "hearth-gate-traefik"
 TIMEOUT_S = 15
 HEALTH_WAIT_S = 90
 SESSION_COOKIE = "authelia_session"
@@ -53,6 +54,64 @@ class Row:
     check: str
     result: str  # pass, FAIL, skip, or a note that does not count: unit, manual
     text: str
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    """A container's place on one Docker network."""
+
+    container: str
+    network: str
+    names: frozenset[str]  # everything Docker's DNS answers with it, in lower case
+    address: str
+
+
+def parse_endpoints(inspected: Sequence[Mapping]) -> list[Endpoint]:
+    """Every network place in the output of `docker inspect <containers>`."""
+    found = []
+    for container in inspected:
+        name = container["Name"].lstrip("/")
+        for network, at in (container["NetworkSettings"]["Networks"] or {}).items():
+            names = [name, *(at.get("Aliases") or []), *(at.get("DNSNames") or [])]
+            found.append(
+                Endpoint(
+                    name,
+                    network,
+                    frozenset(n.lower() for n in names),
+                    at.get("IPAddress", ""),
+                )
+            )
+    return found
+
+
+def lookup_problems(
+    host: str,
+    network: str,
+    endpoints: Sequence[Endpoint],
+    joined: Sequence[str],
+    answered: set[str],
+) -> list[str]:
+    """What is wrong with the name `host`, which Traefik looks up to reach the app on `network`.
+
+    `joined` are Traefik's networks and `answered` what its lookup gives. Docker's DNS answers from one of those
+    networks only, so a second holder of the name is refused even while the answer is right.
+    """
+    if network not in joined:
+        return [f"Traefik is not on {network}"]
+    problems, wanted = [], set()
+    for e in endpoints:
+        if e.network not in joined or host.lower() not in e.names:
+            continue
+        if (e.container, e.network) == (host, network):
+            wanted.add(e.address)
+        else:
+            problems.append(f"{host} is also {e.container} on {e.network}")
+    if answered != wanted:
+        problems.append(
+            f"{host} answers {', '.join(sorted(answered)) or 'nothing'}, "
+            f"want {', '.join(sorted(wanted)) or 'nothing'}"
+        )
+    return problems
 
 
 class _Connection(http.client.HTTPSConnection):
@@ -157,6 +216,22 @@ class Docker:
         )
         return sorted(json.loads(out)) if out.strip() else None
 
+    def endpoints(self) -> list[Endpoint]:
+        """The network places of every running container."""
+        ids = self._run(["docker", "ps", "-q"]).split()
+        if not ids:
+            return []
+        return parse_endpoints(
+            json.loads(self._run(["docker", "inspect", *ids]) or "[]")
+        )
+
+    def resolve(self, container: str, name: str) -> set[str]:
+        """The IPv4 addresses `name` has inside a container, by that container's own DNS."""
+        out = self._run(["docker", "exec", container, "nslookup", "-type=a", name])
+        # The server's own "Address:" line comes before the first answer.
+        _, _, answers = out.partition("Name:")
+        return set(re.findall(r"^Address: ([\d.]+)$", answers, re.MULTILINE))
+
     def stop(self) -> None:
         self._run(["docker", "stop", AUTHELIA])
 
@@ -207,12 +282,14 @@ class Checks:
     def __init__(
         self,
         settings: render_.Settings,
+        apps: Sequence[render_.App],
         web,
         docker,
         accounts: Mapping[str, Mapping[str, str]],
         tunnel: Callable[[], Sequence[str]],
     ):
         self.settings = settings
+        self.apps = apps
         self.web = web
         self.docker = docker
         self.accounts = accounts
@@ -343,6 +420,38 @@ class Checks:
             "G-8", not problems, "; ".join(problems) or "the tunnel reaches ntfy only"
         )
 
+    def names(self) -> None:
+        """G-12: each name Traefik looks up reaches that app's container and no other."""
+        joined = self.docker.networks(TRAEFIK)
+        if joined is None:
+            self.note("G-12", "skip", f"{TRAEFIK} is not running")
+            return
+        endpoints = self.docker.endpoints()
+        problems, absent = [], []
+        # The forward-auth address: also proves that Docker listed the containers at all.
+        address = str(self.settings.authelia_address)
+        holders = [
+            e.container
+            for e in endpoints
+            if (e.network, e.address) == (render_.INTERNAL_NETWORK, address)
+        ]
+        if holders != [AUTHELIA]:
+            problems.append(
+                f"{address}, which Traefik asks to sign people in, is "
+                f"{', '.join(holders) or 'nobody'}, want {AUTHELIA}"
+            )
+        for app in self.apps:
+            host = app.upstream.removeprefix("http://").rpartition(":")[0]
+            answered = self.docker.resolve(TRAEFIK, host)
+            found = lookup_problems(host, app.network, endpoints, joined, answered)
+            problems += found
+            if not found and not answered:
+                absent.append(host)
+        reached = f"{len(self.apps) - len(absent)} app names reach their own container"
+        if absent:
+            reached += f"; not running: {', '.join(absent)}"
+        self.add("G-12", not problems, "; ".join(problems) or reached)
+
     def kid(self) -> None:
         cookie = self.session("t-kid")
         if not cookie:
@@ -380,6 +489,7 @@ class Checks:
             "G-9", "unit", "refusals are tested by tests/gate/test_gate_render.py"
         )
         self.kid()
+        self.names()
         return self.rows
 
 
@@ -412,6 +522,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         checks = Checks(
             settings,
+            render_.load_apps(render_.GATE_DIR),
             Http(str(settings.bind), settings.staging),
             Docker(str(settings.bind)),
             accounts,

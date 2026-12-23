@@ -39,7 +39,16 @@ log = logging.getLogger("gate")
 
 ROOT = Path(__file__).resolve().parent.parent
 GATE_DIR = ROOT / "gate"
-AUTH_URL = "http://hearth-gate-authelia:9091"
+# Traefik asks Authelia by a fixed address, never by name: it is on every app's network, and Docker answers a name with
+# whichever of those networks has it first, container names and aliases alike
+# (https://docs.docker.com/reference/compose-file/services/#aliases).
+AUTHELIA_PORT = 9091
+# `internal` as compose names it, and its range unless gate/.env sets GATE_INTERNAL_SUBNET.
+INTERNAL_NETWORK = "hearth-gate_internal"
+INTERNAL_SUBNET = (
+    "10.213.77.0/28"  # public-scan: ok (a Docker network no one else reaches)
+)
+INTERNAL_PREFIXES = range(16, 29)
 ACME_STAGING = "https://acme-staging-v02.api.letsencrypt.org/directory"
 ACME_PRODUCTION = "https://acme-v02.api.letsencrypt.org/directory"
 IDENTITY_HEADERS = ["Remote-User", "Remote-Groups", "Remote-Email", "Remote-Name"]
@@ -94,6 +103,20 @@ class Settings:
     remember_me: str
     staging: bool
     email: str
+    internal: Network
+
+    @property
+    def authelia_address(self) -> ipaddress.IPv4Address:
+        """The last host of `internal`, outside the half Docker hands addresses out of (internal_pool)."""
+        return self.internal.broadcast_address - 1
+
+    @property
+    def internal_pool(self) -> Network:
+        return next(self.internal.subnets())
+
+    @property
+    def authelia_url(self) -> str:
+        return f"http://{self.authelia_address}:{AUTHELIA_PORT}"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Settings:
@@ -106,6 +129,9 @@ class Settings:
         try:
             bind = ipaddress.IPv4Address(need("GATE_BIND_ADDR"))
             lan = ipaddress.IPv4Network(need("GATE_LAN_SUBNET"))
+            internal = ipaddress.IPv4Network(
+                env.get("GATE_INTERNAL_SUBNET", "").strip() or INTERNAL_SUBNET
+            )
         except ValueError as err:
             raise RenderError(f"an address in gate/.env is not valid: {err}") from err
         domain = need("GATE_DOMAIN").lower()
@@ -127,6 +153,7 @@ class Settings:
             remember_me=remember_me,
             staging=staging == "true",
             email=email,
+            internal=internal,
         )
 
     def host(self, name: str) -> str:
@@ -276,6 +303,26 @@ def check_networks(settings: Settings, docker: Mapping[str, Sequence[Network]]) 
         raise RenderError(
             f"GATE_BIND_ADDR {settings.bind} must be the server's own address in GATE_LAN_SUBNET"
         )
+    _check_internal(settings, docker)
+
+
+def _check_internal(
+    settings: Settings, docker: Mapping[str, Sequence[Network]]
+) -> None:
+    internal = settings.internal
+    if not internal.is_private or internal.prefixlen not in INTERNAL_PREFIXES:
+        raise RenderError(
+            f"GATE_INTERNAL_SUBNET {internal} must be a private range, /16 to /28"
+        )
+    if internal.overlaps(settings.lan):
+        raise RenderError(
+            f"GATE_INTERNAL_SUBNET {internal} overlaps GATE_LAN_SUBNET; set another one in gate/.env"
+        )
+    for name, ranges in docker.items():
+        if name != INTERNAL_NETWORK and any(r.overlaps(internal) for r in ranges):
+            raise RenderError(
+                f"GATE_INTERNAL_SUBNET {internal} overlaps the Docker network {name}; set another one in gate/.env"
+            )
 
 
 def read_secret(path: Path, what: str, fix: str) -> str:
@@ -388,7 +435,7 @@ def traefik_routes(
     middlewares: dict = {
         "authelia": {
             "forwardAuth": {
-                "address": f"{AUTH_URL}/api/authz/forward-auth",
+                "address": f"{settings.authelia_url}/api/authz/forward-auth",
                 "trustForwardHeader": True,
                 "maxResponseBodySize": 8192,
                 "authResponseHeaders": IDENTITY_HEADERS,
@@ -430,7 +477,7 @@ def traefik_routes(
             ["strip-client-headers", "secure-headers"],
         )
     }
-    services = {"auth": service(AUTH_URL)}
+    services = {"auth": service(settings.authelia_url)}
     for app in apps:
         # authelia before the secret: a request that fails sign-in never reaches it. The strip comes before authelia,
         # so Authelia's own identity headers stay.
@@ -453,16 +500,29 @@ def traefik_routes(
 
 
 def compose_networks(settings: Settings, apps: Sequence[App]) -> dict:
-    """The compose file that puts Traefik on each app's network (https://docs.docker.com/reference/compose-file/networks/).
+    """The compose file that puts Traefik on each app's network and fixes Authelia's address on `internal`
+    (https://docs.docker.com/reference/compose-file/services/#ipv4_address-ipv6_address,
+    https://docs.docker.com/reference/compose-file/networks/#ipam).
 
-    There it answers to the sign-in page's name and the app's own, so a call an app makes from its container to the
-    gate (OpenID Connect discovery, token, keys) reaches Traefik with a matching certificate.
+    On an app's network Traefik answers to the sign-in page's name and the app's own, so a call an app makes from its
+    container to the gate (OpenID Connect discovery, token, keys) reaches Traefik with a matching certificate.
     """
     auth = settings.host("auth")
     joined = {app.network: {"aliases": [auth, settings.host(app.name)]} for app in apps}
+    address = {"ipv4_address": str(settings.authelia_address)}
+    ipam = {
+        "subnet": str(settings.internal),
+        "ip_range": str(settings.internal_pool),
+    }
     return {
-        "services": {"traefik": {"networks": joined}},
-        "networks": {name: {"name": name, "external": True} for name in joined},
+        "services": {
+            "authelia": {"networks": {"internal": address}},
+            "traefik": {"networks": joined},
+        },
+        "networks": {
+            "internal": {"ipam": {"config": [ipam]}},
+            **{name: {"name": name, "external": True} for name in joined},
+        },
     }
 
 
@@ -586,6 +646,13 @@ def render(gate: Path, docker: Mapping[str, Sequence[Network]]) -> list[Path]:
             template("authelia/oidc.yml.tmpl"),
         ),
     }
+    oidc = [app.name for app in apps if app.method == "oidc"]
+    if settings.staging and oidc:
+        log.warning(
+            "GATE_ACME_STAGING is true: sign-in by OpenID Connect (%s) fails until the gate has a production "
+            "certificate; set it to false in gate/.env and run scripts/gate.sh up (docs/GATE.md)",
+            ", ".join(oidc),
+        )
     written = []
     for name, text in files.items():
         path = gate / ".rendered" / name
