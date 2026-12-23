@@ -23,14 +23,14 @@ scripts/hearth_env_init.sh <server-ip> [admin-email]
 
 Copying the example first (`cp .env.example .env`) also works: the script fills the empty lines and replaces the placeholders of older copies. It ends by naming the keys only you know, such as `HUGGING_TOKEN`.
 
-Then check the values in [Basic settings](../configuration/basic.mdx).
+Save your [Anthropic API key](../guides/chat-and-models.mdx#add-the-key) for the assistants, then check the values in [Basic settings](../configuration/basic.mdx).
 
 ## 2. Download the models
 
 `scripts/archive_models.sh` downloads pinned model versions into your model store and checks every file against the published checksum. It needs the `hf` command line tool, `curl`, `jq` and `sha256sum`. It writes to `/mnt/nas/ai/models` unless you set `NAS`.
 
 ```bash
-# Chat model. This manifest lists every build of the model.
+# Local chat model, only with HEARTH_LOCAL_CHAT=1. This manifest lists every build of the model.
 # Copy it and keep only the gptq-community line if you want just the one Hearth uses.
 scripts/archive_models.sh models/muse-glimmer-1.5.manifest
 
@@ -76,7 +76,7 @@ This builds the gateway image, the model swap image and then the Open WebUI imag
 scripts/hearth.sh up
 ```
 
-The first start of the chat model takes several minutes while vLLM compiles. `up` waits until the services are healthy. Go on to [First run](./first-run.mdx).
+`up` waits until the services are healthy. With `HEARTH_LOCAL_CHAT=1` it also starts the local chat model, whose first start takes several minutes while vLLM compiles. Go on to [First run](./first-run.mdx).
 
 ## Separate apps
 

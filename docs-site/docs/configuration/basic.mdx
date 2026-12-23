@@ -8,7 +8,7 @@ A value already set in your shell wins over `.env`.
 
 ## Accounts and keys
 
-`scripts/hearth_env_init.sh` makes these for you.
+`scripts/hearth_env_init.sh` makes these for you, except the Anthropic key.
 
 | Setting | What it is |
 |---|---|
@@ -17,6 +17,7 @@ A value already set in your shell wins over `.env`.
 | `WEBUI_ADMIN_PASSWORD` | Password of the admin account |
 | `WEBUI_ADMIN_NAME` | Name of the admin account |
 | `HEARTH_API_KEY` | One key for the model swap server, the gateway, the Open WebUI connections and the chat tools |
+| `ANTHROPIC_API_KEY` | Your own Anthropic key for the [chat model](../guides/chat-and-models.mdx#add-the-key). Usually left empty: `configure` reads OpenSuite's `secrets/llm_api_key` |
 
 The admin account is made on the first boot.
 
@@ -37,6 +38,7 @@ Open WebUI is the one service that listens on your network. It is meant for a ho
 | Setting | What it is | Default |
 |---|---|---|
 | `HEARTH_PROFILE` | `one-card`, `two-card` or `home`. See [profiles](./model-registry.mdx#profiles) | `one-card` |
+| `HEARTH_LOCAL_CHAT` | `1` also starts the local chat model on a GPU | not set |
 | `HEARTH_DATA` | Open WebUI data and made media | `/mnt/nas/apps/hearth` |
 | `HEARTH_MODELS_ROOT` | Image and video weights | `/mnt/nas/ai/models` |
 | `HEARTH_CACHE_ROOT` | Compile caches of image and video models | `${HEARTH_DATA}/cache` |
@@ -52,6 +54,6 @@ Open WebUI is the one service that listens on your network. It is meant for a ho
 
 ## When a change takes effect
 
-Open WebUI reads many of its environment settings on the **first boot only** and keeps them in its database. After that, change them in the Admin Panel, or run `scripts/hearth.sh configure` for images, video, speech, search, permissions, tools and assistants.
+Open WebUI reads many of its environment settings on the **first boot only** and keeps them in its database. After that, change them in the Admin Panel, or run `scripts/hearth.sh configure` for images, video, speech, the Claude connection, search, permissions, tools and assistants.
 
 For other settings, run `scripts/hearth.sh up` again.

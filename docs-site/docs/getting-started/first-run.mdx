@@ -12,9 +12,9 @@ scripts/hearth.sh configure --dry-run   # show what would change, secrets as ***
 scripts/hearth.sh configure             # apply
 ```
 
-`configure` signs in as the admin at `HEARTH_PUBLIC_URL`. It sets the image, video, speech and web search connections, creates the Family and Kids groups, sets the default permissions, installs the chat tools and the assistants, and registers the Hearth Build machine. It is safe to run again.
+`configure` signs in as the admin at `HEARTH_PUBLIC_URL`. It sets the image, video, speech, Claude and web search connections, creates the Family and Kids groups, sets the default permissions, installs the chat tools and the assistants, and registers the Hearth Build machine. It is safe to run again.
 
-Run one step only with `--only`, which you can repeat. The steps are `images`, `videos`, `speech`, `search`, `groups`, `permissions`, `tools`, `models` and `machine`.
+Run one step only with `--only`, which you can repeat. The steps are `images`, `videos`, `speech`, `claude`, `search`, `groups`, `permissions`, `tools`, `models` and `machine`.
 
 ```bash
 scripts/hearth.sh configure --only tools --only models
@@ -54,6 +54,6 @@ The first picture or video after a quiet time is slow, because the model has to 
 | `scripts/hearth.sh transcripts up\|down` | Connects [OpenTranscribe](../guides/transcripts.mdx) |
 | `scripts/hearth.sh photos up\|down` | Connects [OpenProcessor](../guides/photos.mdx) |
 
-`render` and `models` do not read `.env`. Set the profile on the command line when you use them, for example `HEARTH_PROFILE=home scripts/hearth.sh models`.
+A value set on the command line wins over `.env`, for example `HEARTH_PROFILE=home scripts/hearth.sh models`.
 
-`up` refuses to start when another program is using GPU 0. Stop that program, or use `--force`.
+With `HEARTH_LOCAL_CHAT=1`, `up` refuses to start when another program is using the chat model's GPU. Stop that program, or use `--force`.

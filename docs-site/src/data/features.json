@@ -1,5 +1,5 @@
 [
-  {"title": "Chat on a local model", "icon": "chat", "desc": "Muse Glimmer 1.5 answers on your own GPU. It reads photos and attached documents."},
+  {"title": "Chat with Claude or a local model", "icon": "chat", "desc": "Claude Haiku 5.5 answers through the Anthropic API and reads photos and attached documents. A local model is optional."},
   {"title": "Pictures and short videos", "icon": "image", "desc": "Ask in plain words. Image and video models start on demand and unload after a quiet time."},
   {"title": "Voices and read aloud", "icon": "voice", "desc": "Read a reply or a text aloud, in a saved voice, or turn a two-person script into one audio file."},
   {"title": "Recordings", "icon": "wave", "desc": "Clean up noise, pull out one sound, find who spoke when and get a transcript."},

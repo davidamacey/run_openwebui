@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- **Hearth's chat runs on Claude Haiku 5.5 through the Anthropic API.** The Hearth, Hearth Code and Hearth Kids presets sit on `claude-haiku-5-5`, and `hearth_configure.py --only claude` adds the Anthropic connection (key from `ANTHROPIC_API_KEY`, or OpenSuite's `secrets/llm_api_key`). Chats with the assistants are now sent to Anthropic.
+- **The local chat model is off by default.** `scripts/hearth.sh up` starts Glimmer, and checks its GPU, only with `HEARTH_LOCAL_CHAT=1`; `build-sandbox up` needs it. While it is off the model is shown as unavailable and its connection row is left out. Rebuild the gateway image (`scripts/hearth.sh build`). A Glimmer already running is not stopped by `up`.
+- `scripts/hearth.sh render` and `models` read `.env`.
+
+### Security
+- `hearth_configure.py --dry-run` masks connection key lists.
+
 ## [0.1.0] - 2026-12-23
 
 The first release of Hearth, with the model layers, model archive and coding-agent work beside it. No container images are published. Hearth's Open WebUI image is built from our branch `feat/media-gallery`, which is not published yet, so the full Hearth setup cannot be built from this repository alone.

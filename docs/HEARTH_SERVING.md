@@ -42,7 +42,7 @@ Paths are inside `/usr/local/lib/python3.12/dist-packages/vllm_omni/`.
 
 ## Profiles and memory
 
-Profiles live in `hearth/registry.yaml`; `HEARTH_PROFILE` picks one (default `one-card`).
+Profiles live in `hearth/registry.yaml`; `HEARTH_PROFILE` picks one (default `one-card`). The chat column applies only with `HEARTH_LOCAL_CHAT=1`: without it Glimmer is not started, `scripts/hearth.sh up` does not check its card, and the chat runs on Claude (`HEARTH.md`, "The chat model"). A model with `enabled_by` in the registry is shown as unavailable while that setting is not 1.
 
 | Profile | Chat | Images and video | Speech and transcription |
 |---|---|---|---|
@@ -102,7 +102,7 @@ One-card queueing: llama-swap queues a request when serving it would stop a busy
 
 ### Connection health
 
-`GET /v1/hearth/connections` (same bearer key as the status feed) lists the services and apps the chat tools depend on, from the `connections:` section of `hearth/registry.yaml` (`id`, `name`, `kind` service or app, `health_url`, optional `expect_auth`, `used_by` tool ids):
+`GET /v1/hearth/connections` (same bearer key as the status feed) lists the services and apps the chat tools depend on, from the `connections:` section of `hearth/registry.yaml` (`id`, `name`, `kind` service or app, `health_url`, optional `expect_auth` and `model`, `used_by` tool ids). A connection with `model` is listed only while that model is available, so Glimmer's row is absent while it is off:
 
 ```json
 {"checked_at": "2026-12-21T10:00:00Z",

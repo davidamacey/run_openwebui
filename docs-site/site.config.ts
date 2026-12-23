@@ -65,7 +65,7 @@ export const siteConfig = {
   quickStart: {
     intro:
       'On a Linux server with Docker and an NVIDIA GPU, with the model weights and our Open WebUI ' +
-      'branch in place:',
+      'branch in place, and an Anthropic API key for the chat model:',
     command:
       `git clone ${githubRepo}.git && cd run_openwebui\n` +
       'scripts/hearth_env_init.sh <server-ip>   # writes .env with random secrets\n' +

@@ -8,11 +8,13 @@ title: Model registry
 
 A profile says which model may use which GPU. Pick one with `HEARTH_PROFILE`.
 
-| Profile | Chat | Images and video | Speech |
+| Profile | Local chat model | Images and video | Speech |
 |---|---|---|---|
 | `one-card` (default) | GPU 0, context 262144, 8 request slots | GPU 0, one model at a time | GPU 0: Kokoro, F5-TTS; Whisper |
 | `two-card` | GPU 0 with a drafter for speed, context 131072, 16 slots | GPU 2 | none |
 | `home` | GPU 0, context 262144, 8 slots | GPU 2 | GPU 1: all speech models |
+
+The local chat model column applies only with `HEARTH_LOCAL_CHAT=1`; the assistants run on [Claude](../guides/chat-and-models.mdx#the-chat-model), which is not in the registry.
 
 Change profile by setting `HEARTH_PROFILE` and running `scripts/hearth.sh up`.
 
@@ -40,7 +42,7 @@ Memory per profile is in [docs/hearth_models.md](https://github.com/davidamacey/
 
 ## When a model is unavailable
 
-A model cannot start when the profile gives it no place, when it needs more memory than its GPU pool, or when its weights are missing or not fully downloaded. `scripts/hearth.sh models` says which and why.
+A model cannot start when its switch is off (`enabled_by`, as for the local chat model), when the profile gives it no place, when it needs more memory than its GPU pool, or when its weights are missing or not fully downloaded. `scripts/hearth.sh models` says which and why.
 
 ## Add or change a model
 

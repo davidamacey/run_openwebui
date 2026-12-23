@@ -7,8 +7,10 @@ title: Troubleshooting
 | The Open WebUI container is not there after a boot | The image was never built. Compose does not download it. Run `scripts/hearth.sh build` |
 | Open WebUI is up but not healthy | Docling is still loading. Run `scripts/hearth.sh logs docling` |
 | A phone cannot reach the address | `HEARTH_BIND_ADDR` is still `127.0.0.1`. Set the server's network address and `HEARTH_PUBLIC_URL`, then run `scripts/hearth.sh up` |
-| `up` says a process is using GPU 0 | Another program holds the card. Stop it, or use `scripts/hearth.sh up --force` |
+| `up` says a process is using GPU 0 | Only with `HEARTH_LOCAL_CHAT=1`: another program holds the card. Stop it, unset the setting, or use `scripts/hearth.sh up --force` |
 | A family member sees no assistant | The account is in neither group. Add it to Family or Kids |
+| Nobody sees an assistant | There is no Anthropic key. [Add one](../guides/chat-and-models.mdx#add-the-key) and run `scripts/hearth.sh configure --only claude` |
+| A reply fails with a sign-in, credit or rate error | Check the Anthropic key and the credit of its Console organization |
 | An adult sees only Hearth Kids | The account is still only in Kids. Add it to Family |
 | No picture or video tool in the chat | Run `scripts/hearth.sh configure`. Check the default permissions in the Admin Panel |
 | A picture waits a long time | On one card it waits for the running video to finish |
@@ -18,5 +20,5 @@ title: Troubleshooting
 | Every image and video model shows an error | The gateway cannot reach llama-swap. Run `scripts/hearth.sh logs hearth-swap` |
 | A model container name is already in use | `scripts/hearth.sh up` removes stale model containers, or run `docker rm -f hearth-m-<id>` |
 | `configure` says a placeholder has no value | The named setting is missing from `.env` |
-| Docling runs out of memory | It shares GPU 0 with the chat model. Lower the profile's `gpu_util` or the image pool in `hearth/registry.yaml` |
+| Docling runs out of memory | It shares GPU 0 with the local chat model when that is on. Lower the profile's `gpu_util` or the image pool in `hearth/registry.yaml` |
 | A cold model load is slow | Large models take minutes. The status shows `loading` |
