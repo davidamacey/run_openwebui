@@ -76,7 +76,7 @@ Additional model services are available as commented-out blocks (see [Optional S
    cp .env.example .env
    # Edit .env and fill in your values
    ```
-   - `HUGGING_TOKEN2`: Read token from [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
+   - `HUGGING_TOKEN`: Read token from [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
    - `WEBUI_SECRET_KEY`: Any random string — used to sign Open WebUI sessions
    - Accept model terms at [huggingface.co/google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it) before first start
 
@@ -241,7 +241,7 @@ Gemma4 E4B supports audio input natively. To send audio:
 ## Troubleshooting
 
 - **OOM on startup**: Reduce `--max-model-len` or `--gpu-memory-utilization`. The E4B model at 128K context uses ~33 GB of KV cache headroom on a 48 GB GPU — reduce `--max-model-len` to 65536 to free ~16 GB.
-- **Model stuck downloading**: First start downloads ~8 GB (E4B) from HuggingFace. Check `docker compose logs -f vllm-gemma4-e4b`. Ensure `HUGGING_TOKEN2` is set and model terms are accepted.
+- **Model stuck downloading**: First start downloads ~8 GB (E4B) from HuggingFace. Check `docker compose logs -f vllm-gemma4-e4b`. Ensure `HUGGING_TOKEN` is set and model terms are accepted.
 - **Connection refused on 8012**: vLLM takes 3–10 minutes on first start (compile cache is cold). Wait for `Application startup complete` in the logs.
 - **Docling slow on first PDF**: The ONNX vision models warm up on first use — subsequent requests are faster.
 - **Open WebUI not using Docling**: Go to Admin → Settings → Documents and verify the engine is set to Docling.

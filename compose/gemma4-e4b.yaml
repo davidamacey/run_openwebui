@@ -30,7 +30,7 @@ services:
       TORCH_CUDA_ARCH_LIST: "8.6"
       CUDA_CACHE_MAXSIZE: "2147483648"   # 2 GiB (bump if you want)
       CUDA_VISIBLE_DEVICES: "${GEMMA4_E4B_GPU:-2}"
-      HUGGING_FACE_HUB_TOKEN: "${HUGGING_TOKEN2}"
+      HUGGING_FACE_HUB_TOKEN: "${HUGGING_TOKEN}"
       TORCHINDUCTOR_CACHE_DIR: "/root/.cache/torchinductor/gemma4-e4b"
       TORCH_EXTENSIONS_DIR: "/root/.cache/torch_extensions/gemma4-e4b"
       TRITON_CACHE_DIR: "/root/.triton/gemma4-e4b"

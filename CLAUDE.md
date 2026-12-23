@@ -108,7 +108,7 @@ curl http://localhost:8009        # Tika
 
 ### Key Environment Variables (in `.env`)
 
-- `HUGGING_TOKEN2` — HuggingFace read token; required for gated models (Gemma4)
+- `HUGGING_TOKEN` — HuggingFace read token; required for gated models (Gemma4)
 - `WEBUI_SECRET_KEY` — Open WebUI session key
 
 ## Known Issues

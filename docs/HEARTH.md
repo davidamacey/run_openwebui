@@ -36,7 +36,7 @@ Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `comp
 | `HEARTH_DATA`, `HEARTH_MODELS_ROOT`, `HEARTH_CACHE_ROOT` | where Open WebUI data, model weights and the vLLM caches live |
 | `HEARTH_PROFILE` | `one-card` (default) or a larger profile from the registry |
 | `DOCKER_GID` | the host's `docker` group id for `hearth-swap` |
-| `GEMMA4_E4B_GPU`, `HUGGING_TOKEN2` | only for the optional Gemma overlay (a Hugging Face read token; Gemma is a gated model) |
+| `GEMMA4_E4B_GPU`, `HUGGING_TOKEN` | only for the optional Gemma overlay (a Hugging Face read token; Gemma is a gated model) |
 
 Open WebUI reads the env settings of `compose/hearth.yaml` on the first boot only and keeps them in its database afterwards. Change an existing setting in the Admin Panel (or re-run `hearth_configure.py` for images, videos, speech, permissions, tools and presets).
 

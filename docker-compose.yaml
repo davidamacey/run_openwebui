@@ -81,7 +81,7 @@ services:
   #   environment:
   #     <<: *common_env
   #     CUDA_VISIBLE_DEVICES: "2"
-  #     HUGGING_FACE_HUB_TOKEN: "${HUGGING_TOKEN2}"
+  #     HUGGING_FACE_HUB_TOKEN: "${HUGGING_TOKEN}"
   #     TORCHINDUCTOR_CACHE_DIR: "/root/.cache/torchinductor/gemma4-31b"
   #     TORCH_EXTENSIONS_DIR: "/root/.cache/torch_extensions/gemma4-31b"
   #     TRITON_CACHE_DIR: "/root/.triton/gemma4-31b"
@@ -149,7 +149,7 @@ services:
   #     - /mnt/nas/hf_comfyui_models/:/app
   #   environment:
   #     - CLI_ARGS=
-  #     - HF_TOKEN=${HUGGING_TOKEN2}
+  #     - HF_TOKEN=${HUGGING_TOKEN}
   #     - LOW_VRAM=${LOW_VRAM:-false}
   #     - CUDA_VISIBLE_DEVICES=0
   #     - MODELS_DOWNLOAD="dev"
