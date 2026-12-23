@@ -389,3 +389,4 @@ connections:
   - {id: openaudio, name: OpenAudio (recordings), kind: service, health_url: "http://openaudio-api:8080/health", used_by: [hearth_recordings]}
   - {id: opentranscribe, name: OpenTranscribe, kind: app, health_url: "http://opentranscribe-api:8080/health/live", used_by: [hearth_transcripts]}
   - {id: openprocessor, name: OpenProcessor (photos), kind: app, health_url: "http://openprocessor-api:4603/live", used_by: [hearth_photos]}
+  - {id: ringdetector, name: Home camera (Ring Detector), kind: app, health_url: "http://ring-detector-api:8000/api/health", used_by: [hearth_camera]}

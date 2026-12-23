@@ -33,7 +33,8 @@
       "hearth_conversation",
       "hearth_recordings",
       "hearth_photos",
-      "hearth_transcripts"
+      "hearth_transcripts",
+      "hearth_camera"
     ],
     "suggestion_prompts": [
       {

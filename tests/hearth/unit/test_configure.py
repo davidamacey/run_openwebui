@@ -518,6 +518,7 @@ def test_configure_grants_models_and_tools_to_the_groups(configured):
         "hearth_recordings",
         "hearth_switchboard",
         "hearth_transcripts",
+        "hearth_camera",
     }
     for tool in fake.tools.values():
         assert fake.readers(tool) == ["Family"]
@@ -681,6 +682,36 @@ def test_a_login_file_for_a_deleted_account_is_an_error(tmp_path):
 )
 def test_the_routes_exist_in_open_webui(router, route):
     assert route in (CLONE / "backend/open_webui/routers" / router).read_text()
+
+
+def test_app_links_use_hearths_own_host_with_each_apps_port():
+    env = hc.with_app_links({"HEARTH_PUBLIC_URL": "http://hearth.example.test:8010"})
+    assert env["HEARTH_TRANSCRIPTS_WEB_URL"] == "http://hearth.example.test:5173"
+    assert env["HEARTH_PHOTOS_WEB_URL"] == "http://hearth.example.test:5184"
+
+
+def test_an_app_link_set_in_the_environment_wins():
+    env = hc.with_app_links(
+        {
+            "HEARTH_PUBLIC_URL": "http://hearth.example.test:8010",
+            "HEARTH_TRANSCRIPTS_WEB_URL": "https://apps.example.test/transcribe",
+        }
+    )
+    assert env["HEARTH_TRANSCRIPTS_WEB_URL"] == "https://apps.example.test/transcribe"
+    assert env["HEARTH_PHOTOS_WEB_URL"] == "http://hearth.example.test:5184"
+
+
+def test_the_link_tools_get_the_app_links_from_their_valves():
+    tools = REPO / "hearth/webui/tools"
+    env = hc.with_app_links({"HEARTH_PUBLIC_URL": "http://hearth.example.test:8010"})
+    transcripts = hc.substitute(
+        json.loads((tools / "hearth_transcripts.valves.json").read_text()), env
+    )
+    photos = hc.substitute(
+        json.loads((tools / "hearth_photos.valves.json").read_text()), env
+    )
+    assert transcripts["web_url"] == "http://hearth.example.test:5173"
+    assert photos["cropwright_url"] == "http://hearth.example.test:5184"
 
 
 def test_the_openspeakers_token_is_optional_and_becomes_empty():

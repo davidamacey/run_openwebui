@@ -68,6 +68,7 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
         "hearth_recordings",
         "hearth_photos",
         "hearth_transcripts",
+        "hearth_camera",
     ]
     assert "photo tools" in system and "answer only from them" in system
     assert "transcript tools" in system and "share links" in system
@@ -95,6 +96,7 @@ def test_kids_and_code_presets_get_no_photo_or_transcript_tool():
         text = path.read_text()
         assert "hearth_photos" not in text and "find_photos" not in text
         assert "hearth_transcripts" not in text and "find_transcripts" not in text
+        assert "hearth_camera" not in text and "house_status" not in text
 
 
 def test_hearth_kids_is_readable_by_family_and_kids():

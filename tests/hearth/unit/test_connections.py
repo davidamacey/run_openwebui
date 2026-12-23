@@ -23,6 +23,7 @@ TOOLS = {
     "hearth_recordings",
     "hearth_photos",
     "hearth_transcripts",
+    "hearth_camera",
 }
 
 

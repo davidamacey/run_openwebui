@@ -94,10 +94,33 @@ TEST_ACCOUNTS = {
     KIDS: ("Kid test", KID_TEST_EMAIL),
 }
 PLACEHOLDER = re.compile(r"\$\{([A-Z0-9_]+)\}")
-SECRET_ENV = ("HEARTH_API_KEY", "WEBUI_ADMIN_PASSWORD", "HEARTH_BUILD_KEY")
-OPTIONAL_ENV = (
-    "OPENSPEAKERS_API_TOKEN",
-)  # OpenSpeakers needs no token on the Hearth network
+SECRET_ENV = (
+    "HEARTH_API_KEY",
+    "WEBUI_ADMIN_PASSWORD",
+    "HEARTH_BUILD_KEY",
+    "RING_DETECTOR_READ_TOKEN",
+)
+# OpenSpeakers needs no token on the Hearth network; the ring detector may not be set up.
+OPTIONAL_ENV = ("OPENSPEAKERS_API_TOKEN", "RING_DETECTOR_READ_TOKEN")
+# Web pages the chat tools link to: by default each app's published port on Hearth's own host, so a link opened on a
+# phone reaches the app. Set the variable in .env to override one (for example once a gateway serves the apps).
+APP_LINK_PORTS = {
+    "HEARTH_TRANSCRIPTS_WEB_URL": 5173,  # OpenTranscribe frontend
+    "HEARTH_PHOTOS_WEB_URL": 5184,  # OpenProcessor's Cropwright (OP_CROPWRIGHT_PORT)
+}
+
+
+def with_app_links(env: dict[str, str]) -> dict[str, str]:
+    """Return env with a link address for every app in APP_LINK_PORTS that env does not set already."""
+    public = urllib.parse.urlsplit(env.get("HEARTH_PUBLIC_URL", ""))
+    if not public.scheme or not public.hostname:
+        return dict(env)
+    host = f"[{public.hostname}]" if ":" in public.hostname else public.hostname
+    defaults = {
+        name: f"{public.scheme}://{host}:{port}"
+        for name, port in APP_LINK_PORTS.items()
+    }
+    return {**defaults, **{key: value for key, value in env.items() if value}}
 
 
 class ConfigureError(RuntimeError):
@@ -622,7 +645,7 @@ def apply(applier: Applier, args: argparse.Namespace) -> None:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     args = parse_args(argv)
-    env = dict(os.environ)
+    env = with_app_links(dict(os.environ))
     needed = ("HEARTH_PUBLIC_URL", "WEBUI_ADMIN_EMAIL", "WEBUI_ADMIN_PASSWORD")
     missing = [name for name in needed if not env.get(name)]
     if missing:

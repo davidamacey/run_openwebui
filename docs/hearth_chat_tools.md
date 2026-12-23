@@ -117,6 +117,13 @@ last search in the same chat (kept in memory per user and chat: 256 chats, 4 hou
 `default_library`, `timeout_s`, `max_results` (24 at most), `thumb_px`; per person: `openprocessor_key`, `library`. Details and the routes used are in
 `docs/HEARTH.md`, "Photos and projects (OpenProcessor)". Tests: `tests/hearth/unit/test_photos_tool.py` (fake OpenProcessor) and `test_photos_overlay.py`.
 
+## The camera tool (`hearth/webui/tools/hearth_camera.py`, id `hearth_camera`)
+
+Read-only, Family only (never on Hearth Kids). A copy of OpenRingDetector's `integrations/openwebui/ring_detector_tools.py` (formatted by our hooks, code
+unchanged): `house_status()`, `find_events(query, category, days, limit)`, `show_event(event_id)`, `list_visits(who, days, unpaid_only)` and
+`show_camera(camera)`. Admin settings: `base_url` (`http://ring-detector-api:8000`), `api_key` (`${RING_DETECTOR_READ_TOKEN}`, the app's GET-only key),
+`timeout_s`. Links come from the app's own `PUBLIC_URL`. Setup: `docs/HEARTH.md`, "Home camera (OpenRingDetector)". Its tests live in the OpenRingDetector repo.
+
 ## The transcripts tool (`hearth/webui/tools/hearth_transcripts.py`, id `hearth_transcripts`)
 
 Read-only, Family only (never on Hearth Kids). `find_transcripts(query, speaker, date_from, date_to, limit)`, `read_transcript(recording, page)`, `read_summary(recording)`
