@@ -762,3 +762,31 @@ def test_the_opensuite_tool_settings_fill_in_without_a_public_url():
     )
     env = hc.with_app_links({name: "" for name in hc.OPTIONAL_ENV})
     assert hc.substitute(valves, env)["public_host"] == ""
+
+
+def test_a_secret_comes_from_its_file_when_the_value_is_not_set(tmp_path):
+    token = tmp_path / "tool_token"
+    token.write_text("from-the-file\n")
+    env = hc.with_secret_files({"OPENSUITE_TOOL_TOKEN_FILE": str(token)})
+    assert env["OPENSUITE_TOOL_TOKEN"] == "from-the-file"
+
+
+def test_a_set_value_wins_over_its_file(tmp_path):
+    token = tmp_path / "tool_token"
+    token.write_text("from-the-file")
+    env = hc.with_secret_files(
+        {"OPENSUITE_TOOL_TOKEN": "set", "OPENSUITE_TOOL_TOKEN_FILE": str(token)}
+    )
+    assert env["OPENSUITE_TOOL_TOKEN"] == "set"
+
+
+def test_the_opensuite_token_is_read_from_the_sibling_checkout_by_default(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(hc, "ROOT", tmp_path / "run_openwebui")
+    token = tmp_path / "OpenSuite" / "secrets-hearth" / "tool_token"
+    token.parent.mkdir(parents=True)
+    token.write_text("made-by-make_secrets")
+    assert hc.with_secret_files({})["OPENSUITE_TOOL_TOKEN"] == "made-by-make_secrets"
+    token.unlink()
+    assert "OPENSUITE_TOOL_TOKEN" not in hc.with_secret_files({})

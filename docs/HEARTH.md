@@ -162,8 +162,7 @@ The tool's source is `integrations/openwebui/opensuite_tools.py` in the OpenSuit
 Connecting it:
 
 1. OpenSuite runs with its compose file, which puts its API on Hearth's network as `opensuite-api:8000` (health check `/healthz`, shown on Hearth's connections).
-2. Put OpenSuite's tool token into Hearth's `.env` as `OPENSUITE_TOOL_TOKEN` (one line, from OpenSuite's `secrets/tool_token`; never print it):
-   `printf 'OPENSUITE_TOOL_TOKEN=%s\n' "$(cat <OpenSuite>/secrets/tool_token)" >> .env`
+2. Nothing to copy when OpenSuite is checked out beside this repo: configure reads the token OpenSuite's `scripts/make_secrets.sh` wrote to `../OpenSuite/secrets-hearth/tool_token`. Elsewhere, set `OPENSUITE_TOOL_TOKEN_FILE` to that file's path, or `OPENSUITE_TOOL_TOKEN` to its value.
 3. `scripts/hearth.sh configure --only tools` puts the token and Hearth's host name (`HEARTH_PUBLIC_HOST`, from `HEARTH_PUBLIC_URL`, used for the links) into the tool's settings.
 
 Without the token the tool answers that it has no access, and the rest of Hearth is unchanged.

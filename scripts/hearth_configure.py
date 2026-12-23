@@ -127,6 +127,28 @@ APP_LINK_PORTS = {
 }
 
 
+# An unset secret may come from a file named in NAME_FILE (the Docker `_FILE` convention), else from a
+# default file: OpenSuite's scripts/make_secrets.sh writes the chat tool's token inside its own
+# checkout, so a sibling OpenSuite checkout needs no copy of it in .env.
+SECRET_FILE_DEFAULTS = {
+    "OPENSUITE_TOOL_TOKEN": "../OpenSuite/secrets-hearth/tool_token"
+}
+
+
+def with_secret_files(env: dict[str, str]) -> dict[str, str]:
+    """Return env with each unset secret read from NAME_FILE, or from its default file when present."""
+    env = dict(env)
+    for name in SECRET_ENV:
+        if env.get(name):
+            continue
+        given = env.get(f"{name}_FILE")
+        default = SECRET_FILE_DEFAULTS.get(name)
+        path = Path(given) if given else (ROOT / default).resolve() if default else None
+        if path is not None and path.is_file():
+            env[name] = path.read_text().strip()
+    return env
+
+
 def with_app_links(env: dict[str, str]) -> dict[str, str]:
     """Return env with a link address for every app in APP_LINK_PORTS that env does not set already."""
     public = urllib.parse.urlsplit(env.get("HEARTH_PUBLIC_URL", ""))
@@ -669,7 +691,7 @@ def apply(applier: Applier, args: argparse.Namespace) -> None:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     args = parse_args(argv)
-    env = with_app_links(dict(os.environ))
+    env = with_app_links(with_secret_files(dict(os.environ)))
     needed = ("HEARTH_PUBLIC_URL", "WEBUI_ADMIN_EMAIL", "WEBUI_ADMIN_PASSWORD")
     missing = [name for name in needed if not env.get(name)]
     if missing:
