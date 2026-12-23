@@ -56,6 +56,11 @@ GENERIC_VARS = ("NTFY_PUBLISH_URL", "NTFY_TOKEN")
 # Apps whose own settings also carry the phone-facing address (OpenRingDetector links pictures from it).
 NEEDS_BASE_URL = {"ring"}
 INTERNAL_URL = "http://homelab-ntfy"
+TUNNEL_CONTAINER = (
+    "hearth-edge-cloudflared-1"  # project hearth-edge, service cloudflared
+)
+# The network of the sign-in gate (gate/compose.yaml): the tunnel must never be on it.
+GATE_NETWORK = "homelab_gate"
 TIMEOUT_S = 10
 
 
@@ -367,7 +372,62 @@ def local_base(env: dict[str, str]) -> str:
     return f"http://127.0.0.1:{env.get('EDGE_NTFY_PORT') or '9570'}"
 
 
-def check(env: dict[str, str], to_phone: bool) -> bool:
+def run_docker(command: Sequence[str]) -> str:
+    """Standard output of a docker command, empty when it fails."""
+    done = subprocess.run(
+        list(command), capture_output=True, text=True, check=False, timeout=60
+    )
+    return done.stdout if done.returncode == 0 else ""
+
+
+def tunnel_row(
+    env: dict[str, str], run: Callable[[Sequence[str]], str] = run_docker
+) -> tuple[str, str]:
+    """The tunnel reaches ntfy and nothing else: ("pass" | "FAIL" | "skip", why).
+
+    The routes are kept at Cloudflare; the running cloudflared serves what it received on its metrics port
+    (/config), read from a throwaway container that shares its network namespace.
+    """
+    found = run(
+        [
+            "docker",
+            "inspect",
+            "-f",
+            "{{json .NetworkSettings.Networks}}",
+            TUNNEL_CONTAINER,
+        ]
+    )
+    if not found.strip():
+        return (
+            "skip",
+            "tunnel: cloudflared is not running, so its routes were not checked",
+        )
+    if GATE_NETWORK in json.loads(found):
+        return "FAIL", f"tunnel: cloudflared is on {GATE_NETWORK}"
+    served = run(
+        ["docker", "run", "--rm", "--network", f"container:{TUNNEL_CONTAINER}"]
+        + ["--entrypoint", "wget", ntfy_image(), "-q", "-O", "-", "-T", "10"]
+        + ["http://127.0.0.1:2000/config"]
+    )
+    try:
+        ingress = json.loads(served)["config"]["ingress"]
+        routes = [(r.get("hostname") or "", r.get("service")) for r in ingress]
+    except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
+        return "FAIL", "tunnel: its routes could not be read"
+    host = env.get("NTFY_BASE_URL", "").removeprefix("https://")
+    if routes != [(host, "http://homelab-ntfy:80"), ("", "http_status:404")]:
+        return (
+            "FAIL",
+            "tunnel: routes are not exactly the ntfy host and the 404 catch-all",
+        )
+    return "pass", "tunnel: routes ntfy only and is off the gate's network"
+
+
+def check(
+    env: dict[str, str],
+    to_phone: bool,
+    tunnel: Callable[[dict[str, str]], tuple[str, str]] | None = None,
+) -> bool:
     """The access rules, from this machine through ntfy's loopback port. Prints pass or fail per line, no secrets."""
     base, prefix = local_base(env), env.get("EDGE_TOPIC_PREFIX", "")
     if not prefix:
@@ -406,6 +466,10 @@ def check(env: dict[str, str], to_phone: bool) -> bool:
     for label, got, want in rows:
         ok &= got == want
         print(f"{'pass' if got == want else 'FAIL'}  {label}: {got} (want {want})")
+    if tunnel:
+        result, text = tunnel(env)
+        ok &= result != "FAIL"
+        print(f"{result}  {text}")
     if to_phone:
         for app in apps:
             status = publish(
@@ -539,7 +603,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if new:
                 save_phone_password(PHONE_PASSWORD_FILE, new)
         elif args.command == "check":
-            return 0 if check(edge.env, args.to_phone) else 1
+            return 0 if check(edge.env, args.to_phone, tunnel_row) else 1
         else:
             notify(
                 edge.env, args.title, args.message, args.priority, args.tags, args.click

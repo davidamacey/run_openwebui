@@ -1,0 +1,62 @@
+# Authelia configuration (https://www.authelia.com/configuration/). scripts/gate_render.py fills in the dollar names and
+# writes gate/.rendered/authelia/configuration.yml; edit this file, not that one. Secrets come from *_FILE variables.
+server:
+  address: 'tcp://:9091/'
+  # The image's healthcheck writes a file under /app at start, which is fatal on a read-only root. gate/compose.yaml
+  # has its own healthcheck.
+  disable_healthcheck: true
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: 'ForwardAuth'
+log:
+  level: info
+# The container has no route out; it uses the host's clock.
+ntp:
+  disable_startup_check: true
+authentication_backend:
+  password_reset:
+    disable: false
+  file:
+    path: /data/users_database.yml
+    watch: true
+# Reset links and one-time codes land in a file the owner reads; the household has no mail server.
+notifier:
+  filesystem:
+    filename: /data/notifications.txt
+storage:
+  local:
+    path: /data/db.sqlite3
+session:
+  redis:
+    host: hearth-gate-valkey
+    port: 6379
+  cookies:
+    - domain: $domain
+      authelia_url: $authelia_url
+      default_redirection_url: $default_url
+      expiration: '1d'
+      # Authelia 4.39 does not apply inactivity to a "remember me" session (handleAuthnCookieValidateInactivity
+      # returns early on KeepMeLoggedIn, internal/handlers/handler_authz_authn.go). Set to the same span anyway, so
+      # the year does not hang on that; a session that is not remembered still ends with `expiration`.
+      inactivity: $remember_me
+      # Passkey sign-in needs "remember me" on to be kept for this long.
+      remember_me: $remember_me
+regulation:
+  max_retries: 5
+  find_time: '10m'
+  ban_time: '30m'
+webauthn:
+  enable_passkey_login: true
+  display_name: 'Home'
+totp:
+  disable: true
+definitions:
+  network:
+    home: [$lan_subnet]
+access_control:
+  # Anything not listed, and anything not from home, is refused.
+  default_policy: deny
+  rules:
+$access_rules
+$identity_providers

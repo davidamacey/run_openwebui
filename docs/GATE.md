@@ -1,0 +1,230 @@
+# One sign-in for the apps at home (the gate)
+
+Sign in once on a phone or laptop, and every app opens already signed in. It works on the home network only. It runs as
+its own small compose project, `hearth-gate` (`gate/compose.yaml`), run by `scripts/gate.sh`.
+
+`<domain>` is your domain and `home.<domain>` the household sub-domain. `SERVER_ADDRESS` is the server's address on the
+home network and `LAN_SUBNET` the router's address range. The real values go only into git-ignored files.
+
+**State:** built and unit tested. The stack has not been started yet, and no app has been moved behind it. The image
+scan exceptions in [Images](#images) are **pending owner approval**.
+
+## Your part
+
+1. **Give the server a fixed address** in the router (DHCP reservation). Note it (`SERVER_ADDRESS`) and the router's
+   range (`LAN_SUBNET`); `scripts/gate.sh init` asks for both.
+2. **Tell the Pi-hole** where `*.home.<domain>` is ([below](#the-pi-hole)).
+3. **A Cloudflare token** for the certificate: Cloudflare dashboard, My Profile, API Tokens, Create Token, custom token
+   with **Zone / Zone / Read** and **Zone / DNS / Edit**, Zone Resources: only your `<domain>`. After `init`, put it on
+   one line into `gate/secrets/cf_dns_token` with an editor, then `chmod 600 gate/secrets/cf_dns_token`. It stays there:
+   the certificate renews with it every two or three months.
+4. **The household list:** each person's name, group (Family, Kids, Admins; you are Family and Admins) and e-mail. The
+   e-mail must be **the same as their Hearth account's**, or Hearth makes a second, empty account.
+5. **Each person, each device, once** ([below](#first-sign-in-on-a-device)).
+6. **Say when each app's old network port may close**, one app at a time.
+
+## The Pi-hole
+
+The Pi-hole must answer every name under `home.<domain>` with `SERVER_ADDRESS`. Nothing is added to public DNS.
+
+**A. One line for every app, now and later (recommended).** On the Pi-hole machine:
+
+```bash
+# Shows what is there now: the second command replaces the whole list, so keep any existing lines in it.
+pihole-FTL --config misc.dnsmasq_lines
+sudo pihole-FTL --config misc.dnsmasq_lines '["address=/home.<domain>/SERVER_ADDRESS"]'
+```
+
+With Pi-hole in Docker, set the environment variable
+`FTLCONF_misc_dnsmasq_lines: "address=/home.<domain>/SERVER_ADDRESS"` instead. A wrong line can stop Pi-hole's DNS, so
+check it right away.
+
+**B. One record per name.** Pi-hole web page, Settings, Local DNS Records: add `SERVER_ADDRESS` for each of `auth`,
+`hearth`, `suite`, `transcribe`, `photos`, `audio`, `speakers`, `cutroom`, `ring` and `whoami` under `home.<domain>`.
+Every new app needs a new record.
+
+**Check it:**
+
+1. A laptop on the Wi-Fi: `nslookup whoami.home.<domain>` answers `SERVER_ADDRESS`.
+2. A phone on the Wi-Fi: open `https://whoami.home.<domain>`. Before the gate runs you get "cannot connect" (the name
+   was found); once it runs, the sign-in page. "Server not found" means the phone did not ask the Pi-hole: on Android set Private DNS to Off or
+   Automatic; on iPhone turn iCloud Private Relay off for the home network; turn off "secure DNS" with a named provider
+   in the browser.
+3. A phone on mobile data: the name does not resolve.
+
+## Set it up on the server
+
+In the repository folder:
+
+```bash
+scripts/gate.sh init --domain home.<domain> --lan-subnet LAN_SUBNET --bind SERVER_ADDRESS --email <your e-mail>
+# save the Cloudflare token (step 3 above)
+scripts/gate.sh add-user <you> --group Family --group Admins --email <your Hearth e-mail>
+scripts/gate.sh add-user <name> --group Kids --email <their Hearth e-mail>
+scripts/gate.sh up        # with a staging certificate (browsers warn)
+```
+
+`up` renders the configuration and has Authelia check it, offline, before anything starts or restarts.
+
+`init` writes `gate/.env`, makes every secret, copies the app list to `gate/apps.yaml` and creates the Docker network
+`homelab_gate`. It can be run again: it only makes what is missing.
+
+`add-user` generates a first password into `gate/secrets/passwords/<name>` (open it in an editor, hand it over, delete
+it). Add `--ask` to type one instead.
+
+When `up` works, switch to the real certificate: set `GATE_ACME_STAGING=false` in `gate/.env`, then:
+
+```bash
+scripts/gate.sh up
+scripts/gate.sh add-user --test     # four test accounts, passwords in .claude/work/
+scripts/gate.sh check
+```
+
+Remove the test accounts when the tests are done: `scripts/gate.sh remove-user t-family` (and `t-family2`, `t-kid`,
+`t-admin`).
+
+## First sign-in on a device
+
+1. Open `https://suite.home.<domain>` (before OpenSuite is moved, `https://hearth.home.<domain>`).
+2. Sign in and tick **Remember me**. The device stays signed in for a year, however long it
+   is idle.
+3. Optional, so that next time is one tap: open `https://auth.home.<domain>/settings` and add a passkey. The gate asks
+   for a one-time code. There is no mail server, so the code is written to `gate/data/authelia/notifications.txt` on the
+   server; you read it there.
+
+Changing a password works the same way (same page, same file). "Reset password?" on the sign-in page also puts its link
+into that file. **Sign out** at `https://auth.home.<domain>/logout` signs out of every app at once. A shared tablet or TV
+uses a child's account.
+
+## Who may open what
+
+| Name | App | Family | Kids |
+|---|---|---|---|
+| `auth` | the sign-in page | yes | yes |
+| `hearth` | Hearth | yes | yes, with Hearth's Kids rules |
+| `suite`, `transcribe`, `photos`, `audio`, `speakers`, `cutroom`, `ring` | the other apps | yes | no |
+| `whoami` | the test page | Admins only | no |
+
+The test page runs only while `scripts/gate.sh check` does. To look at it from a phone, start it with
+`scripts/gate.sh up whoami`; the next `check` or `down` removes it.
+
+Anything else, and any request that does not come from `LAN_SUBNET`, is refused.
+
+## People and apps
+
+| To | Do |
+|---|---|
+| Add a person | `scripts/gate.sh add-user <name> --group Family --email <address>` (no restart) |
+| Remove a person | `scripts/gate.sh remove-user <name>` |
+| Move a person between groups | edit `groups` in `gate/data/authelia/users_database.yml` |
+| Add an app | add it to `gate/apps.yaml`, then `scripts/gate.sh add-app <id>` and `scripts/gate.sh up` |
+| Set up the Photos sign-in | `scripts/gate.sh add-app openprocessor --redirect <callback path>`, then `scripts/gate.sh up` |
+| Replace a leaked app secret | `scripts/gate.sh rotate <id>`, then recreate that app's container |
+
+An app joins the gate by attaching its web container to the external network `homelab_gate` under the container name in
+`gate/apps.yaml`, publishing its own port on `127.0.0.1` or not at all, and mounting its secret file read-only:
+
+| Secret file (mode 600) | Mounted by |
+|---|---|
+| `gate/secrets/gate_secret/hearth` | Hearth |
+| `gate/secrets/gate_secret/opensuite` | OpenSuite web (`OPENSUITE_GATE_SECRET_FILE`) |
+| `gate/secrets/gate_secret/opentranscribe` | OpenTranscribe backend |
+| `gate/secrets/gate_secret/opencutroom` | OpenCutRoom |
+| `gate/secrets/gate_secret/ring` | ring detector API |
+| `gate/secrets/oidc/openprocessor.secret` | OpenProcessor API (made by `add-app`) |
+
+A container that runs as another user than you cannot read a mode-600 file; that app's overlay has to handle it.
+Apps that call each other (chat tools, service tokens) do not pass through the gate and do not change.
+
+## Why a header can be trusted
+
+Hearth, OpenTranscribe, OpenCutRoom and the ring detector believe the `Remote-User` and `Remote-Email` headers, and
+OpenSuite answers only requests that carry its secret. Three things make that safe:
+
+1. The gate replaces those headers with Authelia's answer, whatever the browser sent, and drops look-alikes such as
+   `Remote_User`. On routes that carry no secret it first removes any identity or secret header the browser sent.
+2. The gate adds a secret header for that one app, and the app ignores the identity headers without it.
+3. The app's own port is not reachable from the network.
+
+No app takes a role from a header. The test page never gets a secret, because it shows every header it receives. The
+Cloudflare tunnel stays off the gate's network and keeps routing ntfy only (`scripts/edge.sh check` tests both). Authelia
+is not published and believes forwarded addresses only because nothing but Traefik can reach it. Valkey, which holds
+the sessions, asks for a password that `init` makes.
+
+## Check it
+
+`scripts/gate.sh check` runs the live checks from the server. G-7 and G-10 restart Authelia for a few seconds
+(`--no-disruptive` leaves them out). It exits 0 only when nothing failed and nothing was skipped.
+
+| # | Expected |
+|---|---|
+| G-1 | a valid certificate for `*.home.<domain>` (fails while staging) |
+| G-2 | without a session, a redirect to the sign-in page |
+| G-3 | the address Authelia sees: a container's is not a home address; read a home device's off the test page |
+| G-4 | a container with a valid session gets 403 |
+| G-5 | a forged `X-Forwarded-For` changes nothing |
+| G-6 | forged identity headers are replaced (`Remote-Groups` is comma-separated) |
+| G-7 | with Authelia stopped, an error, never the app |
+| G-8 | the tunnel reaches ntfy only |
+| G-9 | unsafe settings are refused (unit tests, `tests/gate/`) |
+| G-10 | a session survives an Authelia restart |
+| G-11 | a child account gets 403 on the test page and the suite |
+
+From a phone on mobile data, once: `https://hearth.home.<domain>` does not resolve, and `https://ntfy.<domain>` still
+works.
+
+## Way back in
+
+If the gate is down, the apps behind it cannot be reached through it: it fails closed. Each app keeps its own sign-in.
+
+| App | To use it without the gate |
+|---|---|
+| Hearth | `HEARTH_SSO=0 scripts/hearth.sh up`; local passwords work at once, on the server's loopback port or `HEARTH_BIND_ADDR` |
+| OpenSuite | remove `docker-compose.gate.yaml` from its `COMPOSE_FILE`, recreate |
+| OpenTranscribe | leave out its gate overlay and recreate; the password form is on the login page (`?local=1` behind the gate) |
+| Photos (Cropwright) | set `OP_UI_BIND_ADDRESS` back, recreate; password sign-in stays on (`?password=1`) |
+| OpenAudio | set `API_BIND_ADDRESS` back, recreate (it has no sign-in of its own) |
+| OpenSpeakers | set `FRONTEND_BIND_ADDRESS` back, recreate (it has no sign-in of its own) |
+| OpenCutRoom | set `CUTROOM_BIND_ADDR` back, recreate; its password still works |
+| Ring detector | set `BIND_ADDR` back, recreate; its token still works |
+
+These settings belong to each app's own repository and arrive with its gate change. To stop the gate:
+`scripts/gate.sh down`. Sessions, users and certificates stay in `gate/data/`.
+
+**Back up** `gate/data/` and `gate/secrets/` together. Without `storage_key`, passkeys have to be added again.
+
+## Images
+
+Pinned by digest in `gate/compose.yaml`. Scan again before the first start and after changing a pin:
+
+```bash
+scripts/release/trivy_gate.sh --allowlist gate/trivy-allowlist.txt image <image>
+```
+
+Scan of 2026-12-23 (Trivy, HIGH and CRITICAL). No CRITICAL findings, and no newer upstream release fixed any of the
+HIGH ones. They are listed with a reason each in [`gate/trivy-allowlist.txt`](../gate/trivy-allowlist.txt), which covers
+the gate's images only. **Pending owner approval:** say yes, or the gate waits for fixed releases.
+
+| Image | HIGH (CVEs) | Where |
+|---|---|---|
+| `traefik:v3.7.23` | 1 (in 3 packages) | busybox in the Alpine base (v3.8.3 has the same) |
+| `authelia/authelia:4.39.28` | 11 | Go standard library and modules in the Authelia binary |
+| `traefik/whoami:v1.12.0` | 20 | Go standard library and modules; test page, runs only during a check |
+| `valkey/valkey:9.2.2-alpine` | 0 | |
+
+## Sources
+
+- Authelia with Traefik (forward-auth, `Remote-*` headers): https://www.authelia.com/integration/proxies/traefik/
+- Authelia access control: https://www.authelia.com/configuration/security/access-control/
+- Authelia session and "remember me": https://www.authelia.com/configuration/session/introduction/
+- Authelia passkeys and one-time codes: https://www.authelia.com/configuration/second-factor/webauthn/,
+  https://www.authelia.com/configuration/identity-validation/elevated-session/
+- Authelia OpenID Connect: https://www.authelia.com/configuration/identity-providers/openid-connect/provider/
+- Authelia secrets and file filters: https://www.authelia.com/configuration/methods/secrets/,
+  https://www.authelia.com/configuration/methods/files/
+- Traefik ForwardAuth, headers, entry points, ACME: https://doc.traefik.io/traefik/middlewares/http/forwardauth/,
+  https://doc.traefik.io/traefik/middlewares/http/headers/,
+  https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/,
+  https://doc.traefik.io/traefik/reference/install-configuration/tls/certificate-resolvers/acme/
+- lego, Cloudflare DNS token permissions: https://go-acme.github.io/lego/dns/cloudflare/
+- Pi-hole v6 settings: https://docs.pi-hole.net/ftldns/configfile/

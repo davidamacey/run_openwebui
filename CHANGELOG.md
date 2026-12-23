@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - One sign-in through a home gate, off by default (`HEARTH_SSO=1`, `compose/hearth-sso.yaml`): Hearth takes the person and their Family or Kids group from the gate's headers, only with the gate's secret, and listens on `127.0.0.1` only. `scripts/hearth.sh` refuses to start it without the secret file or with an image that does not check it.
 - `hearth_configure.py --only sign-in`: sign-up closed, new people get role `user`, and a report of accounts whose e-mail no gate user has and of Hearth groups the gate's group sync would empty. With `HEARTH_SSO=1` the script signs in on the loopback port with the gate's secret.
 - `scripts/hearth_family_test.py --gate` signs in at the gate.
+- One sign-in for the household's apps on the home network (`gate/`, `scripts/gate.sh`, `docs/GATE.md`): Traefik with a wildcard certificate by DNS-01, Authelia and Valkey, in their own compose project `hearth-gate`. It starts only when you run it; no app is behind it yet.
+- `scripts/edge.sh check` also tests that the Cloudflare tunnel routes ntfy only and is off the gate's network.
 
 ### Changed
 - **Hearth's chat runs on Claude Haiku 5.5 through the Anthropic API.** The Hearth, Hearth Code and Hearth Kids presets sit on `claude-haiku-5-5`, and `hearth_configure.py --only claude` adds the Anthropic connection (key from `ANTHROPIC_API_KEY`, or OpenSuite's `secrets/llm_api_key`). Chats with the assistants are now sent to Anthropic.
