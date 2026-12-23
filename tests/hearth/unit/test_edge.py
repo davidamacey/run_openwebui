@@ -437,9 +437,12 @@ def test_any_other_tunnel_route_fails(ingress):
     assert tunnel(ingress)[0] == "FAIL"
 
 
-def test_cloudflared_on_the_gates_network_fails():
-    result, text = tunnel(networks=("homelab_edge", "homelab_gate"))
-    assert result == "FAIL" and "homelab_gate" in text
+@pytest.mark.parametrize(
+    "network", ["gate_hearth", "gate_opensuite", "hearth-gate_front"]
+)
+def test_cloudflared_on_any_network_of_the_gate_fails(network):
+    result, text = tunnel(networks=("homelab_edge", network))
+    assert result == "FAIL" and network in text
 
 
 def test_a_tunnel_that_is_not_running_is_not_reported_as_passing():

@@ -92,7 +92,7 @@ With [one sign-in through the home gate](#one-sign-in-through-the-home-gate), pe
 
 ## One sign-in through the home gate
 
-Optional and off by default. With a sign-in gate on the server (a reverse proxy with a sign-in server, `hearth-gate`), a person signs in once on a device and Hearth opens with no form of its own. The gate comes first: it makes the Docker network `homelab_gate`, Hearth's secret file `gate/secrets/gate_secret/hearth` and the list of people `gate/data/authelia/users_database.yml` (its own page, `docs/GATE.md`).
+Optional and off by default. With a sign-in gate on the server (a reverse proxy with a sign-in server, `hearth-gate`), a person signs in once on a device and Hearth opens with no form of its own. The gate comes first: it makes the Docker network `gate_hearth`, which only its proxy and Hearth join, Hearth's secret file `gate/secrets/gate_secret/hearth` and the list of people `gate/data/authelia/users_database.yml` (its own page, `docs/GATE.md`).
 
 **What `HEARTH_SSO=1` changes** (`compose/hearth-sso.yaml`, added by `scripts/hearth.sh`):
 

@@ -4,7 +4,8 @@
     python3 -I scripts/gate_render.py [--gate-dir gate]
 
 Reads gate/.env, gate/apps.yaml and the gate secrets and writes gate/.rendered/ (git-ignored, mode 600: the routes hold
-the per-app secrets). It refuses, and writes nothing, when an input would weaken the gate. Nothing secret is printed.
+the per-app secrets): the Traefik, Authelia and Valkey configuration, and the compose file that puts Traefik on each
+app's network. It refuses, and writes nothing, when an input would weaken the gate. Nothing secret is printed.
 """
 
 from __future__ import annotations
@@ -27,21 +28,41 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves it out
 
-from edge import DOMAIN, read_env, write_private  # needs the line above
+from edge import (  # needs the line above
+    APP_NETWORK_PREFIX,
+    DOMAIN,
+    read_env,
+    write_private,
+)
 
 log = logging.getLogger("gate")
 
 ROOT = Path(__file__).resolve().parent.parent
 GATE_DIR = ROOT / "gate"
-NETWORK = "homelab_gate"
 AUTH_URL = "http://hearth-gate-authelia:9091"
 ACME_STAGING = "https://acme-staging-v02.api.letsencrypt.org/directory"
 ACME_PRODUCTION = "https://acme-v02.api.letsencrypt.org/directory"
 IDENTITY_HEADERS = ["Remote-User", "Remote-Groups", "Remote-Email", "Remote-Name"]
 METHODS = ("headers", "oidc", "gate")
+# How an OIDC app sends its client secret to the token endpoint (RFC 6749 §2.3.1); Authelia expects the first unless told.
+TOKEN_AUTH_METHODS = ("client_secret_basic", "client_secret_post")
 # Stripped from requests to apps without a gate secret, whether or not an app list still names them.
 KNOWN_SECRET_HEADERS = ("X-Gate-Secret", "X-OpenTranscribe-Proxy-Secret")
 GROUPS = ("Family", "Kids", "Admins")
+APP_KEYS = frozenset(
+    [
+        "name",
+        "id",
+        "upstream",
+        "method",
+        "groups",
+        "secret_header",
+        "client_id",
+        "client_name",
+        "redirect_path",
+        "token_auth_method",
+    ]
+)
 LABEL = re.compile(r"[a-z][a-z0-9-]{0,30}")
 UPSTREAM = re.compile(r"http://[A-Za-z0-9_.-]+:\d{1,5}")
 URL_PATH = re.compile(r"/[A-Za-z0-9._~/-]*")
@@ -70,8 +91,6 @@ class Settings:
     domain: str
     bind: ipaddress.IPv4Address
     lan: Network
-    subnet: Network
-    traefik: ipaddress.IPv4Address
     remember_me: str
     staging: bool
     email: str
@@ -87,8 +106,6 @@ class Settings:
         try:
             bind = ipaddress.IPv4Address(need("GATE_BIND_ADDR"))
             lan = ipaddress.IPv4Network(need("GATE_LAN_SUBNET"))
-            subnet = ipaddress.IPv4Network(need("GATE_SUBNET"))
-            traefik = ipaddress.IPv4Address(need("GATE_TRAEFIK_ADDR"))
         except ValueError as err:
             raise RenderError(f"an address in gate/.env is not valid: {err}") from err
         domain = need("GATE_DOMAIN").lower()
@@ -107,8 +124,6 @@ class Settings:
             domain=domain,
             bind=bind,
             lan=lan,
-            subnet=subnet,
-            traefik=traefik,
             remember_me=remember_me,
             staging=staging == "true",
             email=email,
@@ -119,27 +134,24 @@ class Settings:
 
 
 @dataclass(frozen=True)
-class Route:
-    """One path of an app: the whole host when `prefix` is empty."""
-
-    prefix: str
-    upstream: str
-    secret: bool
-
-
-@dataclass(frozen=True)
 class App:
     """One entry of gate/apps.yaml."""
 
     name: str
     id: str
     method: str
+    upstream: str
     groups: tuple[str, ...]
-    routes: tuple[Route, ...]
     secret_header: str = ""
     client_id: str = ""
     client_name: str = ""
     redirect_path: str = ""
+    token_auth_method: str = ""
+
+    @property
+    def network(self) -> str:
+        """The app's own network: only Traefik and this app are on it."""
+        return APP_NETWORK_PREFIX + self.id
 
 
 def _need(ok: object, app: str, what: str) -> None:
@@ -148,12 +160,15 @@ def _need(ok: object, app: str, what: str) -> None:
 
 
 def parse_app(raw: object) -> App:
-    _need(isinstance(raw, dict), "an entry", "is not a mapping")
+    if not isinstance(raw, dict):
+        raise RenderError("gate/apps.yaml: an entry is not a mapping")
     name = str(raw.get("name", ""))
     _need(LABEL.fullmatch(name), name or "an entry", "name must be a host label")
     _need(name != "auth", name, "auth is the sign-in page's own name")
     app_id = str(raw.get("id", ""))
     _need(LABEL.fullmatch(app_id), name, "id must be a short lower-case word")
+    unknown = sorted(map(str, set(raw) - APP_KEYS))
+    _need(not unknown, name, f"unknown key(s): {', '.join(unknown)}")
     method = raw.get("method")
     _need(method in METHODS, name, f"method must be one of {', '.join(METHODS)}")
     groups = raw.get("groups")
@@ -174,36 +189,15 @@ def parse_app(raw: object) -> App:
         "secret_header must be an X- header",
     )
 
-    paths = raw.get("paths", [])
-    routes = [
-        Route("", str(raw.get("upstream", "")), bool(raw.get("secret_on_main", header)))
-    ]
-    for path in paths:
-        prefix = str(path.get("prefix", ""))
-        _need(URL_PATH.fullmatch(prefix), name, "a path prefix must be a plain /path")
-        routes.append(
-            Route(
-                prefix, str(path.get("upstream", "")), bool(path.get("secret", False))
-            )
-        )
-    for route in routes:
-        _need(
-            UPSTREAM.fullmatch(route.upstream),
-            name,
-            "upstream must be http://container:port",
-        )
-    secret = any(route.secret for route in routes)
-    _need(
-        secret == (method == "headers"),
-        name,
-        "a header app needs a route that carries its secret, and no other app may have one",
-    )
-    canary = name == CANARY[0] or any(f"//{CANARY[1]}:" in r.upstream for r in routes)
-    _need(not (canary and secret), name, "whoami echoes headers and gets no secret")
+    upstream = str(raw.get("upstream", ""))
+    _need(UPSTREAM.fullmatch(upstream), name, "upstream must be http://container:port")
+    canary = name == CANARY[0] or f"//{CANARY[1]}:" in upstream
+    _need(not (canary and header), name, "whoami echoes headers and gets no secret")
 
     client_id = str(raw.get("client_id", ""))
     client_name = str(raw.get("client_name", ""))
     redirect = str(raw.get("redirect_path", ""))
+    token_auth = str(raw.get("token_auth_method", ""))
     if method == "oidc":
         _need(
             LABEL.fullmatch(client_id),
@@ -218,16 +212,22 @@ def parse_app(raw: object) -> App:
             name,
             "redirect_path must be a plain /path",
         )
+        _need(
+            not token_auth or token_auth in TOKEN_AUTH_METHODS,
+            name,
+            f"token_auth_method must be one of {', '.join(TOKEN_AUTH_METHODS)}",
+        )
     return App(
         name=name,
         id=app_id,
         method=method,
+        upstream=upstream,
         groups=tuple(groups),
-        routes=tuple(routes),
         secret_header=header,
         client_id=client_id,
         client_name=client_name,
         redirect_path=redirect,
+        token_auth_method=token_auth,
     )
 
 
@@ -265,31 +265,13 @@ def check_networks(settings: Settings, docker: Mapping[str, Sequence[Network]]) 
         raise RenderError(
             f"GATE_LAN_SUBNET {lan} is wider than a home network (/16 at most)"
         )
-    if lan.overlaps(settings.subnet):
-        raise RenderError(
-            f"GATE_SUBNET {settings.subnet} overlaps GATE_LAN_SUBNET {lan}"
-        )
     for name, ranges in docker.items():
-        if name == NETWORK and settings.subnet not in ranges:
-            raise RenderError(
-                f"the network {NETWORK} does not use GATE_SUBNET {settings.subnet}"
-            )
         clash = [r for r in ranges if r.overlaps(lan)]
         if clash:
             raise RenderError(
                 f"GATE_LAN_SUBNET {lan} overlaps the Docker network {name} ({clash[0]}); "
                 "its containers would count as at home"
             )
-    # The first host address is the network's gateway.
-    reserved = (
-        settings.subnet.network_address,
-        settings.subnet.network_address + 1,
-        settings.subnet.broadcast_address,
-    )
-    if settings.traefik not in settings.subnet or settings.traefik in reserved:
-        raise RenderError(
-            f"GATE_TRAEFIK_ADDR {settings.traefik} is not a free host in GATE_SUBNET"
-        )
     if settings.bind.is_unspecified or settings.bind not in lan:
         raise RenderError(
             f"GATE_BIND_ADDR {settings.bind} must be the server's own address in GATE_LAN_SUBNET"
@@ -345,21 +327,22 @@ def oidc_clients(gate: Path, settings: Settings, apps: Sequence[App]) -> list[di
                 app.client_id,
             )
             continue
-        clients.append(
-            {
-                "client_id": app.client_id,
-                "client_name": app.client_name or app.name,
-                "client_secret": digest.read_text(encoding="utf-8").strip(),
-                "redirect_uris": [f"https://{settings.host(app.name)}{redirect}"],
-                "scopes": ["openid", "email", "profile", "groups"],
-                "authorization_policy": policy_name(app),
-                # Owner decision D4: no consent page for the household's own confidential app.
-                "consent_mode": "implicit",
-                "claims_policy": "household",
-                "require_pkce": True,
-                "pkce_challenge_method": "S256",
-            }
-        )
+        client = {
+            "client_id": app.client_id,
+            "client_name": app.client_name or app.name,
+            "client_secret": digest.read_text(encoding="utf-8").strip(),
+            "redirect_uris": [f"https://{settings.host(app.name)}{redirect}"],
+            "scopes": ["openid", "email", "profile", "groups"],
+            "authorization_policy": policy_name(app),
+            # Owner decision D4: no consent page for the household's own confidential app.
+            "consent_mode": "implicit",
+            "claims_policy": "household",
+            "require_pkce": True,
+            "pkce_challenge_method": "S256",
+        }
+        if app.token_auth_method:
+            client["token_endpoint_auth_method"] = app.token_auth_method
+        clients.append(client)
     return clients
 
 
@@ -449,6 +432,9 @@ def traefik_routes(
     }
     services = {"auth": service(AUTH_URL)}
     for app in apps:
+        # authelia before the secret: a request that fails sign-in never reaches it. The strip comes before authelia,
+        # so Authelia's own identity headers stay.
+        chain = ["strip-client-headers", "authelia", "secure-headers"]
         if app.secret_header:
             # Its own secret replaces whatever the client sent; the other apps' secret headers are removed.
             headers = dict.fromkeys(secret_headers, "") | {
@@ -457,22 +443,26 @@ def traefik_routes(
             middlewares[f"gate-secret-{app.id}"] = {
                 "headers": {"customRequestHeaders": headers}
             }
-        for index, route in enumerate(app.routes):
-            key = f"{app.name}-path{index}" if route.prefix else app.name
-            rule = f"Host(`{settings.host(app.name)}`)"
-            # authelia before the secret: a request that fails sign-in never reaches it. The strip comes before
-            # authelia, so Authelia's own identity headers stay.
-            if route.secret:
-                chain = ["authelia", f"gate-secret-{app.id}", "secure-headers"]
-            else:
-                chain = ["strip-client-headers", "authelia", "secure-headers"]
-            routers[key] = router(rule, key, chain)
-            if route.prefix:
-                routers[key]["rule"] += f" && PathPrefix(`{route.prefix}`)"
-                routers[key]["priority"] = 10000 + len(route.prefix)
-            services[key] = service(route.upstream)
+            chain = ["authelia", f"gate-secret-{app.id}", "secure-headers"]
+        rule = f"Host(`{settings.host(app.name)}`)"
+        routers[app.name] = router(rule, app.name, chain)
+        services[app.name] = service(app.upstream)
     return {
         "http": {"middlewares": middlewares, "routers": routers, "services": services}
+    }
+
+
+def compose_networks(settings: Settings, apps: Sequence[App]) -> dict:
+    """The compose file that puts Traefik on each app's network (https://docs.docker.com/reference/compose-file/networks/).
+
+    There it answers to the sign-in page's name and the app's own, so a call an app makes from its container to the
+    gate (OpenID Connect discovery, token, keys) reaches Traefik with a matching certificate.
+    """
+    auth = settings.host("auth")
+    joined = {app.network: {"aliases": [auth, settings.host(app.name)]} for app in apps}
+    return {
+        "services": {"traefik": {"networks": joined}},
+        "networks": {name: {"name": name, "external": True} for name in joined},
     }
 
 
@@ -579,7 +569,9 @@ def render(gate: Path, docker: Mapping[str, Sequence[Network]]) -> list[Path]:
         return (gate / name).read_text(encoding="utf-8")
 
     routes = yaml.safe_dump(traefik_routes(settings, apps, secrets), sort_keys=False)
+    networks = yaml.safe_dump(compose_networks(settings, apps), sort_keys=False)
     files = {
+        "compose.networks.yaml": "# Written by scripts/gate_render.py.\n" + networks,
         "traefik/traefik.yaml": traefik_static(
             settings, template("traefik/traefik.yaml.tmpl")
         ),

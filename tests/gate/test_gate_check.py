@@ -31,8 +31,6 @@ SETTINGS = render.Settings.from_env(
         "GATE_DOMAIN": "home.example.org",
         "GATE_BIND_ADDR": "198.51.100.10",
         "GATE_LAN_SUBNET": "198.51.100.0/24",
-        "GATE_SUBNET": "203.0.113.0/24",
-        "GATE_TRAEFIK_ADDR": "203.0.113.10",
         "GATE_REMEMBER_ME": "1y",
         "GATE_ACME_STAGING": "false",
         "GATE_ACME_EMAIL": "owner@example.org",
@@ -144,7 +142,7 @@ def test_each_flaw_fails_its_check(flaw, check):
 
 def test_a_tunnel_problem_fails_g8():
     assert (
-        results(FakeGate(), tunnel=["cloudflared is on homelab_gate"])["G-8"] == "FAIL"
+        results(FakeGate(), tunnel=["cloudflared is on gate_hearth"])["G-8"] == "FAIL"
     )
 
 

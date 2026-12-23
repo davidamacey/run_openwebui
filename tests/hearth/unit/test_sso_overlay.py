@@ -57,8 +57,8 @@ def test_overlay_leaves_only_the_gate_network_and_a_loopback_port():
     # Without !override compose appends, and the home-network port would stay published.
     assert "ports: !override" in OVERLAY.read_text()
     assert service["ports"] == ["127.0.0.1:${HEARTH_PORT:-8010}:8080"]
-    assert service["networks"] == ["oi_net", "homelab_gate"]
-    assert spec["networks"] == {"homelab_gate": {"external": True}}
+    assert service["networks"] == ["oi_net", "gate_hearth"]
+    assert spec["networks"] == {"gate_hearth": {"external": True}}
 
 
 def write_secret(tmp_path, text: str = "s" * 64) -> None:

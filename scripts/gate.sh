@@ -18,6 +18,8 @@ ENV_FILE=gate/.env
 TOKEN_FILE=gate/secrets/cf_dns_token
 USERS_FILE=gate/data/authelia/users_database.yml
 PROJECT=hearth-gate
+# Rendered: Traefik's place on each app's network.
+NETWORKS_FILE=gate/.rendered/compose.networks.yaml
 
 die() {
     echo "gate: $*" >&2
@@ -39,11 +41,13 @@ config_sha() {
 
 compose() {
     [[ -f "$ENV_FILE" ]] || die "$ENV_FILE is missing; run: scripts/gate.sh init"
+    local files=(-f gate/compose.yaml)
+    [[ ! -f "$NETWORKS_FILE" ]] || files+=(-f "$NETWORKS_FILE")
     GATE_UID="$(id -u)" GATE_GID="$(id -g)" \
         GATE_TRAEFIK_SHA="$(config_sha gate/.rendered/traefik/traefik.yaml)" \
         GATE_AUTHELIA_SHA="$(config_sha gate/.rendered/authelia/configuration.yml)" \
         GATE_VALKEY_SHA="$(config_sha gate/.rendered/valkey/valkey.conf)" \
-        docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f gate/compose.yaml "$@"
+        docker compose -p "$PROJECT" --env-file "$ENV_FILE" "${files[@]}" "$@"
 }
 
 cmd_up() {
@@ -52,6 +56,8 @@ cmd_up() {
     [[ -s "$TOKEN_FILE" ]] || die "$TOKEN_FILE is missing or empty (docs/GATE.md, the Cloudflare token)"
     private "$TOKEN_FILE"
     [[ -s "$USERS_FILE" ]] || die "nobody can sign in yet; run: scripts/gate.sh add-user"
+    # An app added to gate/apps.yaml since `init` gets its network here.
+    python3 -I scripts/gate.py networks
     python3 -I scripts/gate_render.py
     # Authelia's own check, offline, before anything is started or restarted.
     python3 -I scripts/gate.py validate

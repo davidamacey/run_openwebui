@@ -113,7 +113,7 @@ class Http:
 
 
 class Docker:
-    """The few things the checks ask of Docker. `inside` sends from a container that is not on the gate's network."""
+    """The few things the checks ask of Docker. `inside` sends from a container that is on none of the gate's networks."""
 
     def __init__(self, address: str):
         self.address = address
@@ -389,7 +389,7 @@ def exit_status(rows: Sequence[Row]) -> int:
 
 
 def tunnel_problems() -> list[str]:
-    """G-8: cloudflared stays off the gate's network and routes ntfy only (see scripts/edge.py)."""
+    """G-8: cloudflared stays off the gate's networks and routes ntfy only (see scripts/edge.py)."""
     env = edge.read_env(edge.ENV_FILE)
     row = edge.tunnel_row(env) if env else None
     return [] if row is None or row[0] != "FAIL" else [row[1]]

@@ -25,18 +25,15 @@ sys.modules["gate_render"] = render
 _spec.loader.exec_module(render)
 
 LAN = "198.51.100.0/24"
-SUBNET = "203.0.113.0/24"
 ENV = {
     "GATE_DOMAIN": "home.example.org",
     "GATE_BIND_ADDR": "198.51.100.10",
     "GATE_LAN_SUBNET": LAN,
-    "GATE_SUBNET": SUBNET,
-    "GATE_TRAEFIK_ADDR": "203.0.113.10",
     "GATE_REMEMBER_ME": "1y",
     "GATE_ACME_STAGING": "true",
     "GATE_ACME_EMAIL": "owner@example.org",
 }
-HEADER_IDS = ("hearth", "opensuite", "opentranscribe", "opencutroom", "ring")
+HEADER_IDS = ("hearth", "opensuite", "opencutroom", "ring")
 PASSWORD = "valkey-".ljust(48, "p")
 
 
@@ -44,7 +41,7 @@ def nets(**ranges: str) -> dict:
     return {k: [ipaddress.ip_network(v)] for k, v in ranges.items()}
 
 
-DOCKER = nets(homelab_gate=SUBNET, oi_net="192.0.2.0/24")
+DOCKER = nets(gate_hearth="203.0.113.0/24", oi_net="192.0.2.0/24")
 # A private range far wider than a home network.
 WIDE_LAN = "10.0.0.0/8"  # public-scan: ok
 WIDE_HOST = "10.0.0.5"  # public-scan: ok
@@ -131,25 +128,14 @@ def test_each_header_app_gets_its_own_secret_and_no_other_route_gets_one(tmp_pat
     chains = {name: r["middlewares"] for name, r in http["routers"].items()}
     assert chains["hearth"] == ["authelia", "gate-secret-hearth", "secure-headers"]
     assert chains["ring"] == ["authelia", "gate-secret-ring", "secure-headers"]
-    for name in ("photos", "audio", "speakers", "whoami", "transcribe"):
+    for name in ("transcribe", "photos", "audio", "speakers", "whoami"):
         assert chains[name] == ["strip-client-headers", "authelia", "secure-headers"], (
             name
         )
-    assert chains["transcribe-path1"] == [
-        "authelia",
-        "gate-secret-opentranscribe",
-        "secure-headers",
-    ]
-    proxy = http["routers"]["transcribe-path1"]
-    assert proxy["rule"].endswith("&& PathPrefix(`/api/auth/proxy/`)")
-    assert proxy["priority"] > 1000
-    assert http["services"]["transcribe-path1"]["loadBalancer"]["servers"] == [
-        {"url": "http://opentranscribe-backend:8080"}
-    ]
-    headers = http["middlewares"]["gate-secret-opentranscribe"]["headers"]
+    headers = http["middlewares"]["gate-secret-ring"]["headers"]
     assert headers["customRequestHeaders"] == {
-        "X-OpenTranscribe-Proxy-Secret": "opentranscribe-".ljust(48, "x"),
-        "X-Gate-Secret": "",
+        "X-Gate-Secret": "ring-".ljust(48, "x"),
+        "X-OpenTranscribe-Proxy-Secret": "",
     }
 
 
@@ -202,6 +188,25 @@ def test_a_route_without_a_secret_drops_identity_and_secret_headers_a_client_sen
         if not carries:
             # Before authelia, so Authelia's own answer is not removed.
             assert chain[0] == "strip-client-headers", name
+
+
+def test_traefik_joins_one_network_per_app_under_the_gates_names(tmp_path):
+    gate = make_gate(tmp_path)
+    render.render(gate, DOCKER)
+    override = yaml.safe_load((gate / ".rendered/compose.networks.yaml").read_text())
+    apps = yaml.safe_load((gate / "apps.yaml").read_text())["apps"]
+    hosts = {f"gate_{a['id']}": a["name"] for a in apps}
+    assert len(hosts) == len(apps) > 1
+    # An app's calls to the gate from its own container reach Traefik under the certificate's names, and Traefik
+    # carries no other app's name on that network.
+    assert override["services"]["traefik"]["networks"] == {
+        network: {"aliases": ["auth.home.example.org", f"{name}.home.example.org"]}
+        for network, name in hosts.items()
+    }
+    assert override["networks"] == {
+        network: {"name": network, "external": True} for network in hosts
+    }
+    assert set(override) == {"services", "networks"}
 
 
 def test_a_remembered_device_is_not_signed_out_for_being_idle(tmp_path):
@@ -298,6 +303,41 @@ def test_the_oidc_client_appears_once_its_secret_and_callback_path_exist(tmp_pat
     assert policy["rules"][0]["networks"] == ["home"]
 
 
+def oidc_provider(gate: Path) -> dict:
+    """The rendered OIDC provider, without the lines Authelia's own template filter fills in."""
+    lines = rendered(gate)[2].splitlines(keepends=True)
+    return yaml.safe_load("".join(x for x in lines if "{{" not in x))[
+        "identity_providers"
+    ]["oidc"]
+
+
+def test_opentranscribe_signs_in_against_the_gate_as_a_family_client(tmp_path):
+    gate = make_gate(tmp_path)
+    oidc = gate / "secrets/oidc"
+    oidc.mkdir(parents=True)
+    (oidc / "opentranscribe.digest").write_text("$pbkdf2-sha512$310000$abc$def\n")
+    render.render(gate, DOCKER)
+    provider = oidc_provider(gate)
+    (client,) = provider["clients"]
+    assert client == {
+        "client_id": "opentranscribe",
+        "client_name": "OpenTranscribe",
+        "client_secret": "$pbkdf2-sha512$310000$abc$def",
+        # OpenTranscribe's redirect URI is its sign-in page, not an API route.
+        "redirect_uris": ["https://transcribe.home.example.org/login"],
+        "scopes": ["openid", "email", "profile", "groups"],
+        "authorization_policy": "family_lan",
+        "consent_mode": "implicit",
+        "claims_policy": "household",
+        "require_pkce": True,
+        "pkce_challenge_method": "S256",
+        # It sends its secret in the token request's body; Authelia's default is the Authorization header.
+        "token_endpoint_auth_method": "client_secret_post",
+    }
+    (rule,) = provider["authorization_policies"]["family_lan"]["rules"]
+    assert rule["subject"] == [["group:Family"]] and rule["networks"] == ["home"]
+
+
 def test_staging_and_production_certificates_are_kept_apart(tmp_path):
     gate = make_gate(tmp_path)
     render.render(gate, DOCKER)
@@ -345,8 +385,8 @@ def refused(gate: Path, match: str, docker: dict | None = None) -> bool:
 @pytest.mark.parametrize(
     ("docker", "match"),
     [
-        (nets(homelab_gate=SUBNET, other="198.51.100.128/25"), "other"),
-        (nets(homelab_gate="192.0.2.0/24"), "homelab_gate"),
+        (nets(oi_net="192.0.2.0/24", other="198.51.100.128/25"), "other"),
+        (nets(gate_hearth="198.51.100.0/28"), "gate_hearth"),
     ],
 )
 def test_a_lan_range_that_overlaps_a_docker_network_is_refused(tmp_path, docker, match):
@@ -356,16 +396,10 @@ def test_a_lan_range_that_overlaps_a_docker_network_is_refused(tmp_path, docker,
 @pytest.mark.parametrize(
     ("env", "match"),
     [
-        (
-            {"GATE_SUBNET": "198.51.100.0/25", "GATE_TRAEFIK_ADDR": "198.51.100.5"},
-            "GATE_SUBNET",
-        ),
         ({"GATE_LAN_SUBNET": WIDE_LAN, "GATE_BIND_ADDR": WIDE_HOST}, "wider"),
         ({"GATE_LAN_SUBNET": "0.0.0.0/0"}, "private"),
         ({"GATE_BIND_ADDR": "0.0.0.0"}, "GATE_BIND_ADDR"),
         ({"GATE_BIND_ADDR": "192.0.2.7"}, "GATE_BIND_ADDR"),
-        ({"GATE_TRAEFIK_ADDR": "192.0.2.7"}, "GATE_TRAEFIK_ADDR"),
-        ({"GATE_TRAEFIK_ADDR": "203.0.113.1"}, "GATE_TRAEFIK_ADDR"),
         ({"GATE_DOMAIN": "home.example.org`) || Host(`x"}, "GATE_DOMAIN"),
         ({"GATE_REMEMBER_ME": "forever"}, "GATE_REMEMBER_ME"),
         ({"GATE_ACME_STAGING": "False"}, "GATE_ACME_STAGING"),
@@ -420,28 +454,28 @@ def test_a_weak_or_shared_secret_is_refused(tmp_path, value, mode, match):
             lambda a, _: a["audio"].update(secret_header="X-Gate-Secret"),
             "secret_header",
         ),
-        (lambda a, _: a["hearth"].update(secret_on_main=False), "secret"),
+        # An app list from before this key was dropped is refused, not half read.
+        (lambda a, _: a["hearth"].update(secret_on_main=False), "secret_on_main"),
         (
             lambda a, _: a["audio"].update(
                 paths=[{"prefix": "/x", "upstream": "http://a:1", "secret": True}]
             ),
-            "secret",
+            "paths",
         ),
+        (lambda a, _: a["audio"].update(group=["Family"]), "unknown key"),
         (lambda a, _: a["hearth"].update(secret_header="Remote-User"), "secret_header"),
         (lambda a, _: a["audio"].update(groups=[]), "groups"),
         (lambda a, _: a["audio"].update(groups=["Everyone"]), "groups"),
         (lambda a, _: a["audio"].update(method="bypass"), "method"),
+        (
+            lambda a, _: a["transcribe"].update(token_auth_method="none"),
+            "token_auth_method",
+        ),
         (lambda a, _: a["audio"].update(name="auth"), "auth"),
         (lambda a, _: a["audio"].update(name="suite"), "twice"),
         (lambda a, _: a["ring"].update(id="hearth"), "twice"),
         (lambda a, _: a["audio"].update(id="../x"), "id"),
         (lambda a, _: a["audio"].update(upstream="http://a:1/`)"), "upstream"),
-        (
-            lambda a, _: a["transcribe"]["paths"][0].update(
-                prefix="/a`) || PathPrefix(`/"
-            ),
-            "prefix",
-        ),
         (
             lambda a, _: a["photos"].update(redirect_path="https://evil.example.org/"),
             "redirect_path",

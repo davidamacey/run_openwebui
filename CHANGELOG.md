@@ -9,7 +9,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `hearth_configure.py --only sign-in`: sign-up closed, new people get role `user`, and a report of accounts whose e-mail no gate user has and of Hearth groups the gate's group sync would empty. With `HEARTH_SSO=1` the script signs in on the loopback port with the gate's secret.
 - `scripts/hearth_family_test.py --gate` signs in at the gate.
 - One sign-in for the household's apps on the home network (`gate/`, `scripts/gate.sh`, `docs/GATE.md`): Traefik with a wildcard certificate by DNS-01, Authelia and Valkey, in their own compose project `hearth-gate`. It starts only when you run it; no app is behind it yet.
-- `scripts/edge.sh check` also tests that the Cloudflare tunnel routes ntfy only and is off the gate's network.
+- `scripts/edge.sh check` also tests that the Cloudflare tunnel routes ntfy only and is off the gate's networks.
+- The gate has one internal network per app (`gate_<id>`) instead of a shared one, so no app's service names reach another; Hearth joins `gate_hearth`. OpenTranscribe signs in against the gate by OpenID Connect, not by headers (`docs/GATE.md`).
 - A weekly scan of the sign-in gate's images (`gate-images` workflow, `scripts/release/trivy_images.sh`) and weekly Dependabot updates.
 
 ### Changed

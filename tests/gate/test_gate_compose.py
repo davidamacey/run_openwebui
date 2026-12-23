@@ -56,10 +56,21 @@ def test_authelia_and_valkey_are_reachable_from_traefik_only():
     assert SERVICES["authelia"]["networks"] == ["internal"]
     assert SERVICES["valkey"]["networks"] == ["internal"]
     assert COMPOSE["networks"]["internal"] == {"internal": True}
-    assert COMPOSE["networks"]["gate"] == {"name": "homelab_gate", "external": True}
     on_internal = {n for n, s in SERVICES.items() if "internal" in s["networks"]}
     assert on_internal == {"traefik", "authelia", "valkey"}
-    assert SERVICES["whoami"]["networks"] == ["gate"]
+
+
+def test_no_network_is_shared_between_apps():
+    # The app networks are internal, so Traefik's ports and its way out go over a network of its own. Its place on
+    # each app's network comes from the rendered override.
+    assert set(SERVICES["traefik"]["networks"]) == {"front", "internal"}
+    assert not (COMPOSE["networks"]["front"] or {}).get("internal")
+    assert SERVICES["whoami"]["networks"] == ["gate_whoami"]
+    assert COMPOSE["networks"]["gate_whoami"] == {
+        "name": "gate_whoami",
+        "external": True,
+    }
+    assert set(COMPOSE["networks"]) == {"front", "internal", "gate_whoami"}
 
 
 def test_the_test_page_runs_only_for_a_check():
@@ -168,6 +179,7 @@ def gate_sh(tmp_path):
     (gate / "data/authelia/users_database.yml").write_text("users: {}\n")
     (gate / ".rendered/authelia/configuration.yml").write_text("a: 1\n")
     (gate / ".rendered/traefik/traefik.yaml").write_text("b: 2\n")
+    (gate / ".rendered/compose.networks.yaml").write_text("c: 3\n")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     log = tmp_path / "calls.log"
@@ -202,23 +214,32 @@ def gate_sh(tmp_path):
     return run
 
 
+def test_without_a_rendered_network_list_compose_reads_the_tracked_file_only(gate_sh):
+    (gate_sh.gate / ".rendered/compose.networks.yaml").unlink()
+    done, calls = gate_sh("down")
+    assert done.returncode == 0 and "compose.networks" not in calls[0]
+    assert "-f gate/compose.yaml --profile check down" in calls[0]
+
+
 def test_up_renders_first_and_marks_the_containers_with_their_configuration(gate_sh):
     done, calls = gate_sh("up")
     assert done.returncode == 0, done.stderr
-    assert calls[:2] == [
+    assert calls[:3] == [
+        "python3 -I scripts/gate.py networks",
         "python3 -I scripts/gate_render.py",
         "python3 -I scripts/gate.py validate",
     ]
-    assert calls[2].startswith(
-        "docker compose -p hearth-gate --env-file gate/.env -f gate/compose.yaml up -d --wait"
+    assert calls[3].startswith(
+        "docker compose -p hearth-gate --env-file gate/.env -f gate/compose.yaml "
+        "-f gate/.rendered/compose.networks.yaml up -d --wait"
     )
-    first = re.search(r"sha=(\w+)", calls[2]).group(1)
+    first = re.search(r"sha=(\w+)", calls[3]).group(1)
     (gate_sh.gate / ".rendered/authelia/configuration.yml").write_text("a: 2\n")
-    changed = re.search(r"sha=(\w+)", gate_sh("up")[1][2]).group(1)
+    changed = re.search(r"sha=(\w+)", gate_sh("up")[1][3]).group(1)
     assert changed != first, "a changed configuration recreates Authelia"
 
 
-@pytest.mark.parametrize("step", ["gate_render.py", "validate"])
+@pytest.mark.parametrize("step", ["networks", "gate_render.py", "validate"])
 def test_up_starts_nothing_when_the_configuration_is_refused(gate_sh, step):
     done, calls = gate_sh("up", fail_on=step)
     assert done.returncode != 0

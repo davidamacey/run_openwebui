@@ -41,12 +41,9 @@ services:
     ports:
       - "${GATE_BIND_ADDR:?set GATE_BIND_ADDR in gate/.env (scripts/gate.sh init)}:443:443"
       - "${GATE_BIND_ADDR:?set GATE_BIND_ADDR in gate/.env (scripts/gate.sh init)}:80:80"
-    networks:
-      gate:
-        ipv4_address: ${GATE_TRAEFIK_ADDR:?set GATE_TRAEFIK_ADDR in gate/.env (scripts/gate.sh init)}
-        # Apps that call the sign-in server from their own container reach it under its public name.
-        aliases: ["auth.${GATE_DOMAIN:?set GATE_DOMAIN in gate/.env (scripts/gate.sh init)}"]
-      internal:
+    # `front` carries the published ports and the way out (the certificate). Traefik joins each app's own network
+    # through gate/.rendered/compose.networks.yaml, which scripts/gate.sh adds.
+    networks: [front, internal]
     labels:
       hearth.gate.config: "${GATE_TRAEFIK_SHA:-none}"
     depends_on:
@@ -128,7 +125,7 @@ services:
     image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
     container_name: hearth-gate-whoami
     command: ["--port=8080"]
-    networks: [gate]
+    networks: [gate_whoami]
     mem_limit: 64m
     pids_limit: 64
 
@@ -149,9 +146,11 @@ secrets:
     file: ./secrets/valkey_password
 
 networks:
-  # Made by `scripts/gate.sh init` with a fixed range; each app's web container joins it.
-  gate:
-    name: homelab_gate
+  # One network per app, `gate_<id>` (gate/apps.yaml), made by scripts/gate.sh and shared with Traefik only. A shared
+  # network would give every app's service names (`backend`, `web`, `api`) to all the others.
+  gate_whoami:
+    name: gate_whoami
     external: true
+  front:
   internal:
     internal: true

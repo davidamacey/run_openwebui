@@ -59,8 +59,9 @@ INTERNAL_URL = "http://homelab-ntfy"
 TUNNEL_CONTAINER = (
     "hearth-edge-cloudflared-1"  # project hearth-edge, service cloudflared
 )
-# The network of the sign-in gate (gate/compose.yaml): the tunnel must never be on it.
-GATE_NETWORK = "homelab_gate"
+# The sign-in gate's networks, one per app and its own (gate/compose.yaml): the tunnel must never be on one.
+APP_NETWORK_PREFIX = "gate_"
+GATE_NETWORK_PREFIXES = (APP_NETWORK_PREFIX, "hearth-gate_")
 TIMEOUT_S = 10
 
 
@@ -402,8 +403,9 @@ def tunnel_row(
             "skip",
             "tunnel: cloudflared is not running, so its routes were not checked",
         )
-    if GATE_NETWORK in json.loads(found):
-        return "FAIL", f"tunnel: cloudflared is on {GATE_NETWORK}"
+    gate = [n for n in json.loads(found) if n.startswith(GATE_NETWORK_PREFIXES)]
+    if gate:
+        return "FAIL", f"tunnel: cloudflared is on {', '.join(gate)}"
     served = run(
         ["docker", "run", "--rm", "--network", f"container:{TUNNEL_CONTAINER}"]
         + ["--entrypoint", "wget", ntfy_image(), "-q", "-O", "-", "-T", "10"]
@@ -420,7 +422,7 @@ def tunnel_row(
             "FAIL",
             "tunnel: routes are not exactly the ntfy host and the 404 catch-all",
         )
-    return "pass", "tunnel: routes ntfy only and is off the gate's network"
+    return "pass", "tunnel: routes ntfy only and is off the gate's networks"
 
 
 def check(

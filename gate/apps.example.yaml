@@ -2,9 +2,11 @@
 # then `scripts/gate.sh render`. Each app is served at https://<name>.<GATE_DOMAIN>.
 #
 #   id        the name of its secret (gate/secrets/gate_secret/<id>, or gate/secrets/oidc/<client_id>.*)
-#   upstream  container and port on the network homelab_gate
+#   upstream  container name and port. The app's web container joins the network gate_<id>, which only Traefik shares.
+#             Name the container, not the compose service: Traefik is on every app's network.
 #   method    headers: the app trusts Remote-User/Email/Name/Groups when the request also carries its gate secret
-#             oidc:    the app signs in against the gate itself (OpenID Connect)
+#             oidc:    the app signs in against the gate itself (OpenID Connect); `token_auth_method` if it does not send
+#                      its client secret in the Authorization header (Authelia's default, client_secret_basic)
 #             gate:    the app has no sign-in of its own
 #   groups    who may open it: Family, Kids, Admins. Kids get Hearth only.
 apps:
@@ -25,14 +27,13 @@ apps:
   - name: transcribe
     id: opentranscribe
     upstream: http://opentranscribe-frontend:8080
-    method: headers
-    secret_header: X-OpenTranscribe-Proxy-Secret
-    # Only the sign-in call carries the secret, and it goes straight to the backend (its peer must be Traefik).
-    secret_on_main: false
-    paths:
-      - prefix: /api/auth/proxy/
-        upstream: http://opentranscribe-backend:8080
-        secret: true
+    method: oidc
+    client_id: opentranscribe
+    client_name: OpenTranscribe
+    # Its redirect URI is the sign-in page itself (OIDC_CALLBACK_URL=https://transcribe.<GATE_DOMAIN>/login).
+    redirect_path: /login
+    # It sends the client secret in the token request's body.
+    token_auth_method: client_secret_post
     groups: [Family]
 
   - name: photos
