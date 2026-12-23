@@ -43,6 +43,8 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "gate/compose.yaml"
 USER_NAME = re.compile(r"[a-z][a-z0-9._-]{1,31}")
 MIN_PASSWORD = 12
+# On each app's network, naming the app: how the gate knows a network is one it made.
+NETWORK_LABEL = "hearth.gate.app"
 RANDOM_SECRETS = (
     "session_secret",
     "storage_key",
@@ -152,6 +154,7 @@ class Admin:
 
     def make_networks(self) -> None:
         """Make each app's network where it is missing; the gate's compose file and the app's overlay call it external.
+        One that exists must be as this makes it.
 
         Internal (https://docs.docker.com/reference/cli/docker/network/create/#network-internal-mode): only Traefik
         and the app meet on it, and no traffic leaves or enters the server by it.
@@ -159,13 +162,31 @@ class Admin:
         existing = self.subnets()
         for app in self.apps():
             if app.network in existing:
+                self._check_network(app)
                 continue
-            label = f"hearth.gate.app={app.id}"
+            label = f"{NETWORK_LABEL}={app.id}"
             self.run(
                 ["docker", "network", "create", "--internal", "--label", label]
                 + [app.network]
             )
             log.info("made the network %s", app.network)
+
+    def _check_network(self, app: render_.App) -> None:
+        """A network of that name from elsewhere may have a way out, or members the gate knows nothing of."""
+        out = self.run(["docker", "network", "inspect", app.network])
+        found = json.loads(out)[0]
+        wrong = []
+        if found.get("Driver") != "bridge":
+            wrong.append(f"its driver is {found.get('Driver')}, not bridge")
+        if found.get("Internal") is not True:
+            wrong.append("it is not internal")
+        if (found.get("Labels") or {}).get(NETWORK_LABEL) != app.id:
+            wrong.append(f"it lacks the label {NETWORK_LABEL}={app.id}")
+        if wrong:
+            raise GateError(
+                f"the network {app.network} exists and is not as the gate makes it: {'; '.join(wrong)}. "
+                f"Disconnect its containers, run `docker network rm {app.network}` and try again"
+            )
 
     def _make_folders(self) -> None:
         for name in (

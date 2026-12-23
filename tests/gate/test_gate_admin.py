@@ -36,6 +36,8 @@ class Docker:
 
     def __init__(self):
         self.networks = {"bridge": "192.0.2.0/24"}
+        # What `docker network inspect` says beyond the range.
+        self.details: dict[str, dict] = {}
         self.calls: list[list[str]] = []
         self.hashed: list[str] = []
         self.random = 0
@@ -55,7 +57,16 @@ class Docker:
         if command[:3] == ["docker", "network", "create"]:
             assert command[-1] not in self.networks, "Docker refuses a second one"
             self.networks[command[-1]] = f"203.0.113.{16 * len(self.networks)}/28"
+            label = command[command.index("--label") + 1].split("=", 1)
+            self.details[command[-1]] = {
+                "Driver": "bridge",
+                "Internal": "--internal" in command,
+                "Labels": dict([label]),
+            }
             return ""
+        if command[:3] == ["docker", "network", "inspect"]:
+            name = command[-1]
+            return json.dumps([{"Name": name, **self.details[name]}])
         if "argon2" in text:
             self.hashed.append(stdin.rstrip("\n"))
             return f"Digest: $argon2id$v=19$fake{len(self.hashed)}\n"
@@ -174,6 +185,27 @@ def test_networks_makes_only_what_is_missing(tool):
     (tool.gate / "apps.yaml").write_text(yaml.safe_dump(data))
     tool.make_networks()
     assert [c[-1] for c in created(tool)[before:]] == ["gate_notes"]
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        ({"Internal": False}, "not internal"),
+        ({"Driver": "macvlan"}, "driver is macvlan"),
+        ({"Labels": {}}, "hearth.gate.app=hearth"),
+        ({"Labels": None}, "hearth.gate.app=hearth"),
+        ({"Labels": {"hearth.gate.app": "ring"}}, "hearth.gate.app=hearth"),
+    ],
+)
+def test_a_network_somebody_else_made_is_refused(tool, change, why):
+    init(tool)
+    tool.docker.details["gate_hearth"].update(change)
+    tool.docker.calls.clear()
+    with pytest.raises(gate_admin.GateError, match=why) as refusal:
+        tool.make_networks()
+    assert "gate_hearth" in str(refusal.value)
+    assert "docker network rm gate_hearth" in str(refusal.value)
+    assert not created(tool)
 
 
 def test_init_again_keeps_every_secret_and_repairs_the_networks(tool):
