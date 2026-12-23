@@ -12,7 +12,7 @@ python3 -m venv .venv
 .venv/bin/pre-commit install --hook-type pre-commit --hook-type pre-merge-commit --hook-type commit-msg --hook-type pre-push
 .venv/bin/pre-commit run --all-files
 .venv/bin/pre-commit run --all-files --hook-stage pre-push
-.venv/bin/pytest tests/hearth/unit -m "not wave and not checkout"
+.venv/bin/pytest tests/hearth/unit tests/gate -m "not wave and not checkout"
 ```
 
 The tests need no GPU and no running stack. Tests marked `checkout` read our Open WebUI branch or the `claude-setup` kit, which are not public; leave them out as above. The [developer guide](https://davidamacey.github.io/run_openwebui/docs/developer-guide/developing) says where each part of Hearth lives.

@@ -21,3 +21,10 @@ edge/.env.pre-edge
 *.pre-edge
 edge/cloudflare_token
 edge/phone_password
+
+# The sign-in gate (docs/GATE.md): settings, secrets, state and rendered configuration
+gate/.env
+gate/secrets/
+gate/data/
+gate/.rendered/
+gate/apps.yaml
