@@ -10,7 +10,7 @@ Docker Compose stack for running Open WebUI with local AI models on a home serve
 - **Docling** — GPU-accelerated document/PDF extraction (port 5001, GPU 0, shares the card with Glimmer)
 - **Apache Tika** — document extraction fallback (port 8009)
 
-The household setup (Hearth) is described in [`docs/HEARTH.md`](docs/HEARTH.md). Gemma4 E4B (port 8012) is the optional overlay `compose/gemma4-e4b.yaml`. Additional services are preserved as commented-out YAML blocks.
+The household setup (Hearth) is described in [`docs/HEARTH.md`](docs/HEARTH.md). Open work after the 0.1.0 release (the sign-in gate, the other apps, the owner's steps) is in [`docs/design/handoff_2026-12-23.md`](docs/design/handoff_2026-12-23.md); read it first. Gemma4 E4B (port 8012) is the optional overlay `compose/gemma4-e4b.yaml`. Additional services are preserved as commented-out YAML blocks.
 
 ### Model layers (separate compose files, loaded with `scripts/stack.sh`)
 
