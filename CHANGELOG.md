@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
+The first release of Hearth, with the model layers, model archive and coding-agent work beside it. Hearth's chat runs on Claude Haiku 5.5 through the Anthropic API (the local model is optional), and the home sign-in gate ships off by default. No container images are published. Hearth's Open WebUI image is built from our branch `feat/media-gallery`, which is not published yet, so the full Hearth setup cannot be built from this repository alone.
+
+### Security
+- `hearth_configure.py --dry-run` masks connection key lists.
+- The sign-in gate's Traefik asks Authelia by a fixed address instead of a name, which another app's container could have taken; `scripts/gate.sh check` (G-12) tests that each app name reaches only that app's container. An existing `gate_<id>` network that is not as the gate makes it is refused, and `up` warns that OpenID Connect sign-in needs the production certificate.
+- Every Trivy allowlist entry needs an expiry date (`exp:YYYY-MM-DD`); an expired or missing one fails the gate.
+- Hearth allows only its own address as a browser origin (`CORS_ALLOW_ORIGIN`; Open WebUI defaults to `*`, which lets any open page read a signed-in user's chats). `HEARTH_CORS_ORIGINS` lists more than one.
+- Private addresses in committed container logs and test results under `docs/` are masked as `<private-ip>`.
+
 ### Added
 - One sign-in through a home gate, off by default (`HEARTH_SSO=1`, `compose/hearth-sso.yaml`): Hearth takes the person and their Family or Kids group from the gate's headers, only with the gate's secret, and listens on `127.0.0.1` only. `scripts/hearth.sh` refuses to start it without the secret file or with an image that does not check it.
 - `hearth_configure.py --only sign-in`: sign-up closed, new people get role `user`, and a report of accounts whose e-mail no gate user has and of Hearth groups the gate's group sync would empty. With `HEARTH_SSO=1` the script signs in on the loopback port with the gate's secret.
@@ -12,27 +23,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `scripts/edge.sh check` also tests that the Cloudflare tunnel routes ntfy only and is off the gate's networks.
 - The gate has one internal network per app (`gate_<id>`) instead of a shared one, so no app's service names reach another; Hearth joins `gate_hearth`. OpenTranscribe signs in against the gate by OpenID Connect, not by headers (`docs/GATE.md`).
 - A weekly scan of the sign-in gate's images (`gate-images` workflow, `scripts/release/trivy_images.sh`) and weekly Dependabot updates.
-
-### Changed
-- **Hearth's chat runs on Claude Haiku 5.5 through the Anthropic API.** The Hearth, Hearth Code and Hearth Kids presets sit on `claude-haiku-5-5`, and `hearth_configure.py --only claude` adds the Anthropic connection (key from `ANTHROPIC_API_KEY`, or OpenSuite's `secrets/llm_api_key`). Chats with the assistants are now sent to Anthropic.
-- **The local chat model is off by default.** `scripts/hearth.sh up` starts Glimmer, and checks its GPU, only with `HEARTH_LOCAL_CHAT=1`; `build-sandbox up` needs it. While it is off the model is shown as unavailable and its connection row is left out. Rebuild the gateway image (`scripts/hearth.sh build`). A Glimmer already running is not stopped by `up`.
-- `scripts/hearth.sh render` and `models` read `.env`.
-- `hearth_opensuite` 1.1.0 matches OpenSuite's tool again: it knows the Ring Detector app and sends its token for the app list too, which the home gate needs; a `checkout` test fails when the two drift.
-
-### Security
-- `hearth_configure.py --dry-run` masks connection key lists.
-- The sign-in gate's Traefik asks Authelia by a fixed address instead of a name, which another app's container could have taken; `scripts/gate.sh check` (G-12) tests that each app name reaches only that app's container. An existing `gate_<id>` network that is not as the gate makes it is refused, and `up` warns that OpenID Connect sign-in needs the production certificate.
-- Every Trivy allowlist entry needs an expiry date (`exp:YYYY-MM-DD`); an expired or missing one fails the gate.
-
-## [0.1.0] - 2026-12-23
-
-The first release of Hearth, with the model layers, model archive and coding-agent work beside it. No container images are published. Hearth's Open WebUI image is built from our branch `feat/media-gallery`, which is not published yet, so the full Hearth setup cannot be built from this repository alone.
-
-### Security
-- Hearth allows only its own address as a browser origin (`CORS_ALLOW_ORIGIN`; Open WebUI defaults to `*`, which lets any open page read a signed-in user's chats). `HEARTH_CORS_ORIGINS` lists more than one.
-- Private addresses in committed container logs and test results under `docs/` are masked as `<private-ip>`.
-
-### Added
 - Documentation site (`docs-site/`, Docusaurus), published to GitHub Pages from `main`, with a releasing page.
 - `VERSION`, `SECURITY.md`, `CONTRIBUTING.md`, issue and pull request templates and `CODEOWNERS`. CI runs the hooks and the offline unit tests (tests that need a sibling checkout are marked `checkout` and run on the development machine) and checks external links weekly.
 - `hearth_opensuite` (Family only): search across recordings, photos and videos through OpenSuite, and which of the house's apps are up. Optional: without `OPENSUITE_TOOL_TOKEN` it answers that it has no access. The Hearth prompt names it and stays under its 270-word budget.
@@ -67,9 +57,13 @@ The first release of Hearth, with the model layers, model archive and coding-age
 - Documentation: model guide, bake-off guide, serving guide, documentation index.
 
 ### Changed
+- **Hearth's chat runs on Claude Haiku 5.5 through the Anthropic API.** The Hearth, Hearth Code and Hearth Kids presets sit on `claude-haiku-5-5`, and `hearth_configure.py --only claude` adds the Anthropic connection (key from `ANTHROPIC_API_KEY`, or OpenSuite's `secrets/llm_api_key`). Chats with the assistants are now sent to Anthropic.
+- **The local chat model is off by default.** `scripts/hearth.sh up` starts Glimmer, and checks its GPU, only with `HEARTH_LOCAL_CHAT=1`; `build-sandbox up` needs it. While it is off the model is shown as unavailable and its connection row is left out. Rebuild the gateway image (`scripts/hearth.sh build`). A Glimmer already running is not stopped by `up`.
+- `scripts/hearth.sh render` and `models` read `.env`.
+- `hearth_opensuite` 1.1.0 matches OpenSuite's tool again: it knows the Ring Detector app and sends its token for the app list too, which the home gate needs; a `checkout` test fails when the two drift.
 - Gemma 4 E4B moved from `docker-compose.yaml` to the optional overlay `compose/gemma4-e4b.yaml` (GPU from `GEMMA4_E4B_GPU`, no restart policy); the base file points Open WebUI at Glimmer. Docling no longer uses GPU 1 and no service publishes a port on all interfaces except Open WebUI and the Gemma overlay.
 - README restructured around the two purposes: the Open WebUI chatbot and local coding agents.
 - Gemma 4 31B layer defaults reflect what one 48 GB card can hold for a single request (47,104 tokens); fp8 KV cache is refused on Ampere GPUs.
-
 [Unreleased]: https://github.com/davidamacey/run_openwebui/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/davidamacey/run_openwebui/releases/tag/v0.1.0
+
