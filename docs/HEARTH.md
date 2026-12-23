@@ -39,7 +39,7 @@ The three assistants (Hearth, Hearth Code, Hearth Kids) run on **Claude Haiku 5.
    ```
 
 4. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services, leaving out `vllm-glimmer-gptq` unless you want the local model). The first Glimmer start takes several minutes while vLLM compiles.
-5. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `claude`, `search`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
+5. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `claude`, `search`, `groups`, `permissions`, `tools`, `models`, `machine`, `sign-in`; the last runs on its own only with `HEARTH_SSO=1`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
 6. Sign in with the admin account from `.env`, open the Admin Panel, approve the family accounts and move the adults to Family.
 
 ## Settings in `.env`
@@ -50,6 +50,7 @@ The three assistants (Hearth, Hearth Code, Hearth Kids) run on **Claude Haiku 5.
 | `HEARTH_API_KEY` | one key for llama-swap, the gateway, the Open WebUI connections and the tool valve |
 | `HEARTH_PUBLIC_URL` | the address family members type, used by `WEBUI_URL`, the configure script and the family test |
 | `HEARTH_BIND_ADDR`, `HEARTH_PORT` | where Open WebUI listens (`127.0.0.1` and `8010` until you set the server's LAN address) |
+| `HEARTH_SSO`, `HEARTH_GATE_LOGOUT_URL` | [one sign-in through the home gate](#one-sign-in-through-the-home-gate); off unless `HEARTH_SSO=1` |
 | `HEARTH_WEBUI_IMAGE`, `HEARTH_WEBUI_REF` | the image tag and the git ref the build script uses |
 | `HEARTH_DATA`, `HEARTH_MODELS_ROOT`, `HEARTH_CACHE_ROOT` | where Open WebUI data, model weights and the vLLM caches live |
 | `HEARTH_PROFILE` | `one-card` (default) or a larger profile from the registry |
@@ -71,6 +72,8 @@ There are two groups. What an account can use depends on the groups it is in:
 
 Every new account starts in Kids, so it is child-safe until an admin says otherwise. The admin account sees everything and needs no group.
 
+With [one sign-in through the home gate](#one-sign-in-through-the-home-gate), people and their groups are managed at the gate, not by the three steps below.
+
 **Add a person.** They open the Hearth address and sign up. Sign in as the admin, open Admin Panel, Users, and change their role from `pending` to `user`. For a child that is all.
 
 **Move an adult to Family.** Admin Panel, Users, Groups, open **Family**, open its **Users** tab and tick the person. Then open **Kids** the same way and untick them. Being in Family is what gives the rights; unticking Kids only keeps the lists clear. They reload the page to see the other assistants.
@@ -86,6 +89,39 @@ Every new account starts in Kids, so it is child-safe until an admin says otherw
 ## Accounts and approval
 
 `ENABLE_SIGNUP` is on and `DEFAULT_USER_ROLE` is `pending`: nobody can use Hearth until the admin approves the account. Approved users can use chat, documents, image and video generation (default permissions are set by the configure script) and see only their own media.
+
+## One sign-in through the home gate
+
+Optional and off by default. With a sign-in gate on the server (a reverse proxy with a sign-in server, `hearth-gate`), a person signs in once on a device and Hearth opens with no form of its own. The gate comes first: it makes the Docker network `homelab_gate`, Hearth's secret file `gate/secrets/gate_secret/hearth` and the list of people `gate/data/users_database.yml` (its own page, `docs/GATE.md`).
+
+**What `HEARTH_SSO=1` changes** (`compose/hearth-sso.yaml`, added by `scripts/hearth.sh`):
+
+- Hearth takes the e-mail, name and groups from the gate's headers, and only from a request that carries the gate's secret. No header sets a role, so admin stays a role you give inside Hearth.
+- Open WebUI listens on `127.0.0.1` only, whatever `HEARTH_BIND_ADDR` says. From the network it is reached through the gate.
+- Cookies are sent over HTTPS only, and "Sign out" ends the gate's session, so it signs out of every app.
+- Hearth's own password form stops working.
+
+`up` refuses to start if the secret file is missing, `HEARTH_PUBLIC_URL` is not `https://`, `HEARTH_GATE_LOGOUT_URL` is unset, or the Open WebUI image is too old to check the secret (it would believe the headers from anyone). Build the image again first: `scripts/hearth.sh build`.
+
+**Switching it on**, in this order:
+
+1. Run `configure` once without it, so the Family and Kids groups exist.
+2. Add each person at the gate, with the **same e-mail as their Hearth account**. Another e-mail gives them a new, empty account.
+3. `scripts/hearth.sh configure --only sign-in --dry-run` lists (by name) the accounts whose e-mail no gate user has, and shows the settings it would change. Fix the e-mails, then run it without `--dry-run`: sign-up is closed and a new person's role is `user`.
+4. In `.env`, set `HEARTH_SSO=1`, `HEARTH_PUBLIC_URL` (Hearth's `https://` address on the gate) and `HEARTH_GATE_LOGOUT_URL` (`https://auth.<your home domain>/logout`). Remove `HEARTH_CORS_ORIGINS` if it names the old address.
+5. `scripts/hearth.sh up`, then `scripts/hearth.sh configure --only sign-in` again, which saves the new address.
+
+If Hearth has two-step sign-in on, changing the gate's bypass signs everyone out once.
+
+**Behind the gate**
+
+- **People.** Add them at the gate (`scripts/gate.sh add-user`); their Hearth account is made at their first visit. Sign-up and approval are not used.
+- **Groups follow the gate.** At each sign-in a person is put in the Hearth groups with the same names as their gate groups and taken out of all others, so a group you give them only inside Hearth is removed again. A child cannot be moved to Family from inside Hearth.
+- **The configure script** signs in on `127.0.0.1:HEARTH_PORT` with the admin e-mail and the gate's secret, so run it on the server. The admin e-mail must stay an admin account.
+- **Links from the chat tools.** The defaults are made from Hearth's own name, which now is the gate's. Until each app is behind the gate, set `HEARTH_TRANSCRIPTS_WEB_URL` and `HEARTH_PHOTOS_WEB_URL` (and `HEARTH_PUBLIC_HOST` for the OpenSuite tool) to the old addresses; afterwards, to the apps' `https://` names.
+- `scripts/hearth.sh dev-ui` does not work against a Hearth behind the gate.
+
+**The way back in**, if the gate is down: `HEARTH_SSO=0 scripts/hearth.sh up`. Hearth's own sign-in works again on `127.0.0.1:8010` (over SSH), or on the network after you set `HEARTH_BIND_ADDR` and `HEARTH_PUBLIC_URL` back to the server's address. The admin password from `.env` still works. Accounts the gate made have a random password, so set one for them under Admin Panel, Users. Sign-up stays closed; before you open it again, set the default role back to `pending`, or anyone on the network gets a working account.
 
 ## How a family member uses it
 
@@ -218,7 +254,7 @@ Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Doc
 
 ## Testing
 
-`scripts/hearth_family_test.py "${HEARTH_PUBLIC_URL}" <out-dir>` drives a phone-sized browser through the two family prompts and the gallery and saves screenshots and `result.json` (needs `HEARTH_TEST_EMAIL` and `HEARTH_TEST_PASSWORD` of a non-admin account). It runs in the test wave, not in lane checks. Unit tests: `.venv/bin/pytest -v tests/hearth/unit`.
+`scripts/hearth_family_test.py "${HEARTH_PUBLIC_URL}" <out-dir>` drives a phone-sized browser through the two family prompts and the gallery and saves screenshots and `result.json` (needs `HEARTH_TEST_EMAIL` and `HEARTH_TEST_PASSWORD` of a non-admin account). Behind the gate add `--gate` and give a gate account in `HEARTH_TEST_USER` and `HEARTH_TEST_PASSWORD`: the test signs in on the gate's page once and expects Hearth with no form. It runs in the test wave, not in lane checks. Unit tests: `.venv/bin/pytest -v tests/hearth/unit`.
 
 The test accounts come from `configure`: `--test-user <file>` creates (or reuses) a Family account and `--kid-test-user <file>` a Kids account, each with its login saved mode 600. Keep both files out of git, for example under `.claude/work/`.
 

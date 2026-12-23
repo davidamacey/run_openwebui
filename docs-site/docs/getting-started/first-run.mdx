@@ -14,7 +14,7 @@ scripts/hearth.sh configure             # apply
 
 `configure` signs in as the admin at `HEARTH_PUBLIC_URL`. It sets the image, video, speech, Claude and web search connections, creates the Family and Kids groups, sets the default permissions, installs the chat tools and the assistants, and registers the Hearth Build machine. It is safe to run again.
 
-Run one step only with `--only`, which you can repeat. The steps are `images`, `videos`, `speech`, `claude`, `search`, `groups`, `permissions`, `tools`, `models` and `machine`.
+Run one step only with `--only`, which you can repeat. The steps are `images`, `videos`, `speech`, `claude`, `search`, `groups`, `permissions`, `tools`, `models`, `machine` and `sign-in` (the last is part of a full run only with `HEARTH_SSO=1`, see [One sign-in through the home gate](../accounts/accounts-and-safety.mdx#one-sign-in-through-the-home-gate)).
 
 ```bash
 scripts/hearth.sh configure --only tools --only models

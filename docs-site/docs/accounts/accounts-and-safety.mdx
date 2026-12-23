@@ -27,6 +27,17 @@ Every new account starts in Kids, so it is child-safe until an admin says otherw
 
 `scripts/hearth.sh configure` never moves anyone. It lists accounts that are in neither group. Such an account sees no assistant until you add it to one.
 
+## One sign-in through the home gate
+
+Optional and off by default (`HEARTH_SSO=1`). If the server runs the home sign-in gate, a person signs in once on a device and Hearth opens without asking again. Then:
+
+- People and their groups are managed at the gate, so the sign-up and approval steps above are not used. Give each person the same e-mail at the gate as their Hearth account.
+- Family and Kids follow the gate at every sign-in. A change made only inside Hearth is undone.
+- Hearth is reached through the gate only, and its own password form is off.
+- "Sign out" signs out of the gate, and so of every app. Do this when you hand a shared device to someone else.
+
+Setting it up, and the way back if the gate is down, are in the repository's `docs/HEARTH.md`, "One sign-in through the home gate".
+
 ## What Hearth Kids is told to do
 
 It is instructed to:
