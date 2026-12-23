@@ -7,6 +7,8 @@
 #   scripts/edge.sh check [--to-phone]   the access rules, pass or fail per line
 #   scripts/edge.sh add-app <name> [--app-env <name>=<path>] | rotate <name|phone> [--app-env ...]
 #   scripts/edge.sh notify <title> <message> [--priority 1-5] [--tags a,b] [--click URL]
+#   scripts/edge.sh cloudflare [--dry-run] [--delete-tunnel <old>]   tunnel, route, DNS and cache rule by API
+#   scripts/edge.sh app-env --app-env <name>=<path>                   write an app's address and token again
 #
 # Secrets stay in edge/.env and edge/tunnel_token (both git-ignored, mode 600); nothing here prints them.
 set -euo pipefail
@@ -60,13 +62,15 @@ cmd_status() {
 cmd="${1:-}"
 if (($# > 0)); then shift; fi
 case "$cmd" in
-    init | add-app | rotate | check | notify) exec python3 -I scripts/edge.py "$cmd" "$@" ;;
+    init | add-app | rotate | check | notify | app-env) exec python3 -I scripts/edge.py "$cmd" "$@" ;;
+    # Cloudflare's SDK lives in the project venv (requirements-dev.txt).
+    cloudflare) exec .venv/bin/python -I scripts/edge_cloudflare.py "$@" ;;
     up) cmd_up "$@" ;;
     down) compose down ;;
     status) cmd_status ;;
     logs) compose logs --tail 200 -f "${1:?service name}" ;;
     *)
-        sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
+        sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2
         exit 2
         ;;
 esac

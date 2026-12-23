@@ -39,6 +39,7 @@ log = logging.getLogger("edge")
 ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "edge/compose.yaml"
 ENV_FILE = ROOT / "edge/.env"
+PHONE_PASSWORD_FILE = ROOT / "edge/phone_password"
 DEFAULT_APPS = ("ring", "hearth", "host")
 PHONE = "phone"
 NAME = re.compile(r"^[a-z][a-z0-9]{1,15}$")
@@ -309,6 +310,20 @@ def ask_phone_password() -> str:
     return first
 
 
+def generated_phone_password(path: Path) -> str:
+    """A random password for the phone user, kept only in a mode 600 file the owner reads."""
+    if path.exists():
+        raise EdgeError(f"{path.name} exists; delete it first to make a new one")
+    password = secrets.token_urlsafe(18)
+    write_private(path, password + "\n")
+    log.info(
+        "phone password saved to %s (read it with: cat %s)",
+        path.name,
+        path.relative_to(ROOT),
+    )
+    return password
+
+
 def publish(
     base: str, topic: str, token: str | None, text: str, headers: dict[str, str]
 ) -> int:
@@ -446,13 +461,21 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--domain", help="the domain on Cloudflare; ntfy is served as ntfy.<domain>"
     )
     init.add_argument("--apps", default=",".join(DEFAULT_APPS))
+    init.add_argument(
+        "--generate-phone-password",
+        action="store_true",
+        help="make a random phone password and save it to edge/phone_password (mode 600) instead of asking",
+    )
+    env_cmd = sub.add_parser(
+        "app-env", help="write an app's ntfy address and token into its env file"
+    )
     add = sub.add_parser("add-app", help="one more publishing app")
     add.add_argument("app")
     rot = sub.add_parser(
         "rotate", help="new token for an app, or new password for the phone"
     )
     rot.add_argument("who")
-    for each in (init, add, rot):
+    for each in (init, add, rot, env_cmd):
         each.add_argument("--app-env", action="append", default=[], metavar="APP=PATH")
     chk = sub.add_parser("check", help="test the access rules")
     chk.add_argument(
@@ -477,7 +500,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "init":
             domain = args.domain or input("your domain on Cloudflare (example.org): ")
             apps = [a.strip() for a in args.apps.split(",") if a.strip()]
+            if args.generate_phone_password:
+                edge.ask = lambda: generated_phone_password(PHONE_PASSWORD_FILE)
             edge.init(domain, apps, app_envs(args.app_env))
+        elif args.command == "app-env":
+            edge.write_app_envs(app_envs(args.app_env))
         elif args.command == "add-app":
             edge.add_app(args.app, app_envs(args.app_env))
         elif args.command == "rotate":
