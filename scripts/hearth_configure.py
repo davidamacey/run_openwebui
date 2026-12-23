@@ -111,11 +111,13 @@ SECRET_ENV = (
     "RING_DETECTOR_READ_TOKEN",
     "OPENSUITE_TOOL_TOKEN",
 )
-# OpenSpeakers needs no token on the Hearth network; the ring detector and OpenSuite may not be set up.
+# OpenSpeakers needs no token on the Hearth network; the ring detector and OpenSuite may not be set up;
+# without HEARTH_PUBLIC_URL the OpenSuite tool's host is empty and it leaves links out.
 OPTIONAL_ENV = (
     "OPENSPEAKERS_API_TOKEN",
     "RING_DETECTOR_READ_TOKEN",
     "OPENSUITE_TOOL_TOKEN",
+    "HEARTH_PUBLIC_HOST",
 )
 # Web pages the chat tools link to: by default each app's published port on Hearth's own host, so a link opened on a
 # phone reaches the app. Set the variable in .env to override one (for example once a gateway serves the apps).

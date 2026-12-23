@@ -753,3 +753,12 @@ def test_hearth_configures_without_an_opensuite_token():
         "OPENSUITE_TOOL_TOKEN" in hc.OPTIONAL_ENV
         and "OPENSUITE_TOOL_TOKEN" in hc.SECRET_ENV
     )
+
+
+def test_the_opensuite_tool_settings_fill_in_without_a_public_url():
+    # No HEARTH_PUBLIC_URL: the tool gets an empty host (no links) instead of stopping configure.
+    valves = json.loads(
+        (hc.ROOT / "hearth/webui/tools/hearth_opensuite.valves.json").read_text()
+    )
+    env = hc.with_app_links({name: "" for name in hc.OPTIONAL_ENV})
+    assert hc.substitute(valves, env)["public_host"] == ""
