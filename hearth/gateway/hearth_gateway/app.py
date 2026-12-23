@@ -51,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         connections = ConnectionService(
             registry,
+            availability,
             upstream,
             cfg.connection_timeout_s,
             cfg.connection_slow_s,

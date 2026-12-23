@@ -102,7 +102,7 @@ def test_build_sandbox_up_makes_the_folders_and_starts_four_services(checkout):
     (checkout.repo / "hearth/build/std").mkdir()
     (checkout.repo / "hearth/build/std/KIT_REV").write_text("x\n")
 
-    result = checkout("build-sandbox", "up")
+    result = checkout("build-sandbox", "up", HEARTH_LOCAL_CHAT="1")
 
     assert result.returncode == 0, result.stderr
     assert checkout.projects.is_dir()

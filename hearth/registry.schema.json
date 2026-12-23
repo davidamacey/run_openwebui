@@ -110,6 +110,7 @@
         "kind": {"enum": ["service", "app"]},
         "health_url": {"type": "string", "minLength": 1},
         "expect_auth": {"type": "boolean"},
+        "model": {"description": "Listed only while this model is available in the profile.", "$ref": "#/$defs/id"},
         "used_by": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^hearth_[a-z]+$"}}
       }
     },
@@ -146,6 +147,7 @@
         "kind": {"enum": ["chat", "image", "video", "speech", "transcription", "audio-processing", "embedding", "document"]},
         "route": {"enum": ["swap", "gateway", "static"]},
         "engine": {"type": "string"},
+        "enabled_by": {"description": "Name of the setting that must be 1 for the model to be started.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
         "weights": {"type": "string", "pattern": "^[A-Za-z0-9._/-]+$"},
         "licence": {"type": "string"},
         "serve_args": {"type": "array", "items": {"type": "string"}},

@@ -60,6 +60,10 @@ def _check_lease_gpus(data: dict[str, Any]) -> None:
 def _check_connections(data: dict[str, Any]) -> None:
     seen: set[str] = set()
     for conn in data.get("connections", []):
+        if "model" in conn and conn["model"] not in data["models"]:
+            raise RegistryError(
+                f"connections.{conn['id']}: unknown model {conn['model']!r}"
+            )
         if conn["id"] in seen:
             raise RegistryError(f"connections: duplicate id {conn['id']!r}")
         seen.add(conn["id"])
@@ -167,10 +171,15 @@ def plan_availability(
 def availability(
     data: dict[str, Any], profile: str, env: dict[str, str] | None = None
 ) -> list[Availability]:
-    """Plan availability plus the check that downloads finished (`<rev>.sha256` beside the weights folder)."""
+    """Plan availability, the model's `enabled_by` switch, and the check that downloads finished
+    (`<rev>.sha256` beside the weights folder)."""
+    env = os.environ if env is None else env
     result = []
     for model_id, model in data["models"].items():
         planned = plan_availability(data, model_id, profile)
+        switch = model.get("enabled_by")
+        if planned.available and switch and env.get(switch) != "1":
+            planned = Availability(model_id, False, f"switched off; set {switch}=1")
         if planned.available and model["route"] != "static":
             folder = weights_path(data, model_id, env)
             checksum = folder.parent / f"{folder.name}.sha256"

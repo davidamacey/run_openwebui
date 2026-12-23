@@ -49,6 +49,7 @@ models:
     route: static
     licence: Muse Glimmer licence
     health_url: http://vllm-glimmer-gptq:8000/health
+    enabled_by: HEARTH_LOCAL_CHAT # off unless .env sets it to 1; the chat then runs on Claude
     measured: false
     placement:
       one-card: {gpu: 0, vram_mb: 27027}
@@ -378,9 +379,9 @@ models:
       home: {gpu: null, vram_mb: 0}
 
 # What the Hearth tools depend on, probed by GET /v1/hearth/connections (health_url is the container-network address; it is never
-# shown). `used_by` names the chat tools in hearth/webui/tools/. expect_auth: a 401 or 403 still means the service is there.
+# shown). `used_by` names the chat tools in hearth/webui/tools/. A connection with `model` is listed only while that model is available. expect_auth: a 401 or 403 still means the service is there.
 connections:
-  - {id: glimmer, name: Glimmer chat model, kind: service, health_url: "http://vllm-glimmer-gptq:8000/health", used_by: []}
+  - {id: glimmer, name: Glimmer chat model, kind: service, health_url: "http://vllm-glimmer-gptq:8000/health", model: muse-glimmer-gptq, used_by: []}
   - {id: docling, name: Document reader (Docling), kind: service, health_url: "http://docling:5001/health", used_by: []}
   - {id: tika, name: Document fallback (Tika), kind: service, health_url: "http://tika:9998/tika", used_by: []}
   - {id: searxng, name: Web search (SearXNG), kind: service, health_url: "http://searxng:8080/healthz", used_by: []}
