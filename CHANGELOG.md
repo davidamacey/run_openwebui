@@ -4,11 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
+The first release of Hearth, with the model layers, model archive and coding-agent work beside it. No container images are published. Hearth's Open WebUI image is built from our branch `feat/media-gallery`, which is not published yet, so the full Hearth setup cannot be built from this repository alone.
+
 ### Security
 - Hearth allows only its own address as a browser origin (`CORS_ALLOW_ORIGIN`; Open WebUI defaults to `*`, which lets any open page read a signed-in user's chats). `HEARTH_CORS_ORIGINS` lists more than one.
 - Private addresses in committed container logs and test results under `docs/` are masked as `<private-ip>`.
 
 ### Added
+- Documentation site (`docs-site/`, Docusaurus), published to GitHub Pages from `main`, with a releasing page.
+- `VERSION`, `SECURITY.md`, `CONTRIBUTING.md`, issue and pull request templates and `CODEOWNERS`. CI runs the hooks and the offline unit tests (tests that need a sibling checkout are marked `checkout` and run on the development machine) and checks external links weekly.
 - `hearth_opensuite` (Family only): search across recordings, photos and videos through OpenSuite, and which of the house's apps are up. Optional: without `OPENSUITE_TOOL_TOKEN` it answers that it has no access. The Hearth prompt names it and stays under its 270-word budget.
 - `HEARTH_GLIMMER_GPU` and `HEARTH_GLIMMER_GPU_UTIL` move Hearth's Glimmer to another card when its profile's card is taken; render checks both, and the start guard checks that card.
 - `LICENSE` (AGPL-3.0, like the other Open* apps). `tests/hearth/unit/test_env_example.py` fails when compose reads a setting `.env.example` does not list.
@@ -44,3 +50,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Gemma 4 E4B moved from `docker-compose.yaml` to the optional overlay `compose/gemma4-e4b.yaml` (GPU from `GEMMA4_E4B_GPU`, no restart policy); the base file points Open WebUI at Glimmer. Docling no longer uses GPU 1 and no service publishes a port on all interfaces except Open WebUI and the Gemma overlay.
 - README restructured around the two purposes: the Open WebUI chatbot and local coding agents.
 - Gemma 4 31B layer defaults reflect what one 48 GB card can hold for a single request (47,104 tokens); fp8 KV cache is refused on Ampere GPUs.
+
+[Unreleased]: https://github.com/davidamacey/run_openwebui/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/davidamacey/run_openwebui/releases/tag/v0.1.0

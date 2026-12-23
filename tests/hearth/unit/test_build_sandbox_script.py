@@ -89,6 +89,7 @@ def test_build_sandbox_needs_its_key(checkout):
     assert checkout.calls() == []
 
 
+@pytest.mark.checkout
 def test_build_sandbox_build_exports_the_kit_and_builds_the_image(checkout):
     result = checkout("build-sandbox", "build", HEARTH_KIT_REPO=str(KIT))
     assert result.returncode == 0, result.stderr

@@ -1,0 +1,40 @@
+---
+title: Releasing
+---
+
+A release is a version of this repository: a tag and a GitHub release. It publishes no container images. Hearth builds its images on your server.
+
+The version is in `VERSION` at the root of the repository and follows [Semantic Versioning](https://semver.org/). The changes are in `CHANGELOG.md`, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
+
+## Prepare
+
+1. Set `VERSION`. When the gateway changed, set its version too (`hearth/gateway/pyproject.toml`, `hearth_gateway/__init__.py` and `app.py`).
+2. In `CHANGELOG.md`, move what is under `Unreleased` to a `## [X.Y.Z] - YYYY-MM-DD` heading and update the links at the end of the file.
+3. Commit as `chore(release): X.Y.Z`.
+
+## Check
+
+Run these on the commit you will release:
+
+```bash
+.venv/bin/pre-commit run --all-files
+.venv/bin/pre-commit run --all-files --hook-stage pre-push
+.venv/bin/pytest tests/hearth/unit
+(cd docs-site && npm ci && npm run typecheck && npm run build)
+```
+
+Run the unit tests with our Open WebUI branch and the `claude-setup` kit present, so the tests marked `checkout` run too: CI cannot run them. Then run the live tests in `tests/hearth/wave/` and `scripts/hearth_family_test.py` against a running stack (see [Developer guide](./developing.mdx#tests)).
+
+This repository is public. Before a push, check that neither the files nor the history holds network addresses, e-mail addresses or keys. The hooks scan for them.
+
+## Publish
+
+Merge into `main` with a merge commit, wait for CI to pass, then tag that commit with an annotated tag and create the [GitHub release](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository):
+
+```bash
+git tag -a vX.Y.Z -m "Hearth X.Y.Z"
+git push origin main vX.Y.Z
+gh release create vX.Y.Z --verify-tag --title "Hearth X.Y.Z" --notes-file <file with this version's changelog section>
+```
+
+A push to `main` that changes `docs-site/` publishes this site to GitHub Pages. Before the first publish, set the repository's Settings > Pages > Source to "GitHub Actions" ([documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)).

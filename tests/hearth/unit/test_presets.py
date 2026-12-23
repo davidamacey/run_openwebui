@@ -172,6 +172,7 @@ def assert_builtins_off_except(meta, allowed):
         assert meta["builtinTools"].get(category) is False, category
 
 
+@pytest.mark.checkout
 def test_hearth_kids_makes_pictures_and_videos_and_nothing_else():
     preset = load(KIDS)
     meta = preset["meta"]
@@ -210,6 +211,7 @@ def test_hearth_kids_prompt_covers_child_safety():
         assert tool not in system
 
 
+@pytest.mark.checkout
 def test_the_base_model_opened_directly_is_guarded():
     """Kids must be able to read the base model, so it can be chosen by address (?model=)."""
     base = load(BASE)

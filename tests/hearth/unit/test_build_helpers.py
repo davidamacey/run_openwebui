@@ -123,6 +123,7 @@ def test_without_hooks_config_the_project_is_not_reported_ready(box):
     assert "bootstrap" in result.stderr
 
 
+@pytest.mark.checkout
 def test_the_real_kit_bootstraps_the_template_and_it_passes_its_check(box):
     assert (KIT / "scripts/bootstrap_repo.py").is_file(), "set HEARTH_KIT_REPO"
     made = box(

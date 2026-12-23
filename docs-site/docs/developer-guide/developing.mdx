@@ -21,11 +21,11 @@ To see Open WebUI front end changes at once, run `scripts/hearth.sh dev-ui`. It 
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt pre-commit ruff
+.venv/bin/pip install -r requirements-dev.txt pre-commit ruff==0.17.6
 .venv/bin/pytest -v tests/hearth/unit
 ```
 
-The unit tests need no GPU and no running stack.
+The unit tests need no GPU and no running stack. Tests marked `checkout` read our Open WebUI branch (`HEARTH_WEBUI_REPO`) or the `claude-setup` kit (`HEARTH_KIT_REPO`); without them, run with `-m "not wave and not checkout"`, as CI does. To cut a version, see [Releasing](./releasing.mdx).
 
 The tests in `tests/hearth/wave/` run against a running stack. `scripts/hearth_family_test.py` drives a phone-sized browser through a picture, a video and the gallery, signed in as a non-admin test account:
 
@@ -45,7 +45,7 @@ The browser test needs Playwright's browser once: `.venv/bin/playwright install 
 .venv/bin/pre-commit run --all-files --hook-stage pre-push
 ```
 
-The hooks lint, scan for secrets and for private details, keep file sizes and test integrity in bounds, and check that docs match the code. Do not skip them. CI runs the same hooks.
+The hooks lint, scan for secrets and for private details, keep file sizes and test integrity in bounds, and check that docs match the code. Do not skip them. CI runs the same hooks. CI also runs the unit tests, and builds this site when it changes.
 
 ## Commits
 

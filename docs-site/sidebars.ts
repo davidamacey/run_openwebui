@@ -45,7 +45,11 @@ const sidebars: SidebarsConfig = {
       label: 'Operations',
       items: ['operations/running', 'operations/troubleshooting'],
     },
-    'developer-guide/developing',
+    {
+      type: 'category',
+      label: 'Development',
+      items: ['developer-guide/developing', 'developer-guide/releasing'],
+    },
     'about',
   ],
 };
