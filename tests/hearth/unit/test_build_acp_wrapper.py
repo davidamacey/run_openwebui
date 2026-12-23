@@ -144,16 +144,15 @@ def test_the_exit_code_of_opencode_is_kept(start):
 def test_a_second_turn_is_refused_while_one_runs_but_discovery_is_not(start):
     busy = start("busy")
     busy.send(1, "session/prompt", text="hang")
+    # The wrapper reads its input in order, so an answer to a later request means the prompt already holds the slot
+    # (polling for the fake's child file could time out under load and let the test run on with the slot free).
+    busy.send(2, "initialize")
+    assert busy.reply()["result"] == {"ok": "initialize"}
     other = start("other")
     other.send(1, "initialize")
     other.send(2, "session/new")
     assert other.reply()["result"] == {"ok": "initialize"}
     assert other.reply()["result"] == {"ok": "session/new"}
-    busy_child = busy.log.parent / "busy.log.child"
-    for _ in range(100):
-        if busy_child.exists():
-            break
-        time.sleep(0.05)
 
     other.send(3, "session/prompt", text="hi")
 
