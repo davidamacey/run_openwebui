@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import shutil
 import subprocess
@@ -87,7 +88,9 @@ def test_the_gates_scan_exceptions_are_their_own_file_and_each_says_why():
     entries = [x for x in lines if x.strip() and not x.startswith("#")]
     assert len(entries) == len({x.split()[0] for x in entries}) > 0
     for entry in entries:
-        assert re.fullmatch(r"CVE-\d{4}-\d+ # \S.{20,}", entry), entry
+        match = re.fullmatch(r"CVE-\d{4}-\d+ exp:(\S+) # \S.{20,}", entry)
+        assert match, entry
+        dt.date.fromisoformat(match[1])  # trivy_gate.sh judges whether it has passed
     shared = (ROOT / "scripts/release/trivy-allowlist.txt").read_text()
     assert not any(x.split()[0] in shared for x in entries), (
         "they must not cover other images"
