@@ -6,8 +6,8 @@ shows it, at home or away. A Cloudflare tunnel carries the phone's traffic in. N
 It runs as its own small compose project, `hearth-edge` (`edge/compose.yaml`), so stopping Hearth or its models never
 stops alerts. The design and its reasons are in OpenRingDetector's `docs/design/remote_push_plan.md`.
 
-**State (2026-12-22):** live and tested end to end on mobile data. Hearth's status alerts use it; OpenRingDetector, the
-main sender, moves over next (its agent has the steps).
+**State (2026-12-22):** live and tested end to end on mobile data. OpenRingDetector, the main sender, and Hearth's
+status alerts both use it; OpenRingDetector's own ntfy is stopped.
 
 ## Your part
 
@@ -110,8 +110,9 @@ paste it; typed by hand it fails easily.
 
 - **Hearth:** `init --app-env hearth=...` wrote `HEARTH_NTFY_URL` and `HEARTH_NTFY_TOKEN` into `.env`. Then
   `scripts/hearth.sh up` adds `compose/hearth-ntfy.yaml`, which puts the gateway on `homelab_ntfy`.
-- **OpenRingDetector:** join its api and worker to the external network `homelab_ntfy`, then
-  `scripts/edge.sh app-env --app-env ring=<its .env>`, recreate them, and stop its own ntfy.
+- **OpenRingDetector** (moved 2026-12-22): its api and worker join the external network `homelab_ntfy` (its
+  `docker-compose.ntfy-shared.yml`), `scripts/edge.sh app-env --app-env ring=<its .env>` wrote the settings, and its
+  own ntfy is stopped.
 - **Another app:** `scripts/edge.sh add-app <name> --app-env <name>=<its .env>`. Join its sending container to
   `homelab_ntfy` and send to `http://homelab-ntfy/<prefix>-<name>` with `Authorization: Bearer <token>`. Subscribe to
   the new topic on the phone. The phone's account already covers it.

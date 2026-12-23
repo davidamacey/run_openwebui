@@ -20,7 +20,9 @@ Hearth sends its alerts through the house's shared ntfy server, `hearth-edge`. I
 
 The setup, the Cloudflare steps and who can see what are in [docs/REMOTE_ACCESS.md](https://github.com/davidamacey/run_openwebui/blob/main/docs/REMOTE_ACCESS.md).
 
-Until the shared server is set up, alerts go to the ntfy server that [OpenRingDetector](https://github.com/davidamacey/OpenRingDetector) runs, on Hearth's network as `ntfy`, topic `hearth-status`. That works on home Wi-Fi only.
+## One subscription per topic
+
+Each app sends to its own topic, so the phone subscribes to each one it wants: `<prefix>-ring` for the cameras ([OpenRingDetector](https://github.com/davidamacey/OpenRingDetector), the main one), `<prefix>-hearth` for Hearth, `<prefix>-host` for the server. The app has no "every topic" subscription. Each app's token can send only to its own topic, and the phone account can read them all but send to none. The iPhone app shows the topic name and server, not a nickname, so each alert carries a clear title.
 
 <Screenshot name="ntfy-alert.png" alt="A phone notification that says a service is down" caption="An alert on a phone" />
 

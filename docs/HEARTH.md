@@ -206,4 +206,5 @@ The test accounts come from `configure`: `--test-user <file>` creates (or reuses
 | No image or video tool in chat | run `scripts/hearth.sh configure`; check Admin Panel, Users, default permissions |
 | Image request waits a long time during a video | one card: the swap server queues it behind the running video |
 | `configure` says a placeholder has no value | `HEARTH_API_KEY` is missing from the environment |
-| Docling out of memory | it shares GPU 0 with Glimmer; lower `GLIMMER_GPTQ_GPU_UTIL` or the image pool |
+| Docling out of memory | it shares GPU 0 with Glimmer; lower `HEARTH_GLIMMER_GPU_UTIL` or the image pool |
+| `up` says another program is using the GPU | another app has Glimmer's card: wait, or move Glimmer with `HEARTH_GLIMMER_GPU` (and `HEARTH_GLIMMER_GPU_UTIL`) in `.env` |
