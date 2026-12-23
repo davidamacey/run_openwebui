@@ -7,7 +7,7 @@ its own small compose project, `hearth-gate` (`gate/compose.yaml`), run by `scri
 home network and `LAN_SUBNET` the router's address range. The real values go only into git-ignored files.
 
 **State:** built and unit tested. The stack has not been started yet, and no app has been moved behind it. The image
-scan exceptions in [Images](#images) are **pending owner approval**.
+scan exceptions in [Images](#images) were accepted by the owner on 2026-12-23.
 
 ## Your part
 
@@ -296,7 +296,7 @@ scripts/release/trivy_images.sh --allowlist gate/trivy-allowlist.txt gate/compos
 
 Scan of 2026-12-23 (Trivy, HIGH and CRITICAL). No CRITICAL findings, and no newer upstream release fixed any of the
 HIGH ones. They are listed with a reason each in [`gate/trivy-allowlist.txt`](../gate/trivy-allowlist.txt), which covers
-the gate's images only. **Pending owner approval:** say yes, or the gate waits for fixed releases.
+the gate's images only. The owner accepted them on 2026-12-23 (traefik v3.8.3, the newest, has the same busybox finding).
 
 | Image | HIGH (CVEs) | Where |
 |---|---|---|
@@ -317,7 +317,7 @@ the gate's images only. **Pending owner approval:** say yes, or the gate waits f
 - **Entries expire.** Every line reads `CVE-ID exp:YYYY-MM-DD # reason`. The dates proposed now are 2027-03-23,
   90 days after the scan. From that day the scan fails: if a release fixes the finding, update the pin and delete the
   line; otherwise review the reason again before setting a new date.
-- **Approval.** The list and its dates are still pending the owner's approval.
+- **Approval.** The owner accepted the list and its dates on 2026-12-23; a new entry needs the owner's yes again.
 
 ## Sources
 
