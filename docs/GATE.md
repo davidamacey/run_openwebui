@@ -11,13 +11,23 @@ scan exceptions in [Images](#images) were accepted by the owner on 2026-12-23.
 
 ## Your part
 
+Tip: copy these steps into `GATE_SETUP.local.md` in the repository folder with your own domain and addresses filled
+in. Git ignores `*.local.md`, so it never reaches GitHub, and you can work through it over several sittings.
+
 1. **Give the server a fixed address** in the router (DHCP reservation). Note it (`SERVER_ADDRESS`) and the router's
    range (`LAN_SUBNET`); `scripts/gate.sh init` asks for both.
 2. **Tell the Pi-hole** where `*.home.<domain>` is ([below](#the-pi-hole)).
-3. **A Cloudflare token** for the certificate: Cloudflare dashboard, My Profile, API Tokens, Create Token, custom token
-   with **Zone / Zone / Read** and **Zone / DNS / Edit**, Zone Resources: only your `<domain>`. After `init`, put it on
-   one line into `gate/secrets/cf_dns_token` with an editor, then `chmod 600 gate/secrets/cf_dns_token`. It stays there:
-   the certificate renews with it every two or three months.
+3. **A Cloudflare token** for the certificate: dash.cloudflare.com, profile icon, My Profile, API Tokens, Create
+   Token, Create Custom Token. Permissions **Zone / Zone / Read** and (Add more) **Zone / DNS / Edit**; Zone Resources:
+   Include, Specific zone, your `<domain>`; no IP filter and no expiry. Continue to summary, Create Token, Copy (it is
+   shown once). After `init`, save it without echoing it or keeping it in shell history:
+
+   ```bash
+   umask 077; read -rsp 'Cloudflare token: ' t; echo; printf '%s\n' "$t" > gate/secrets/cf_dns_token; unset t
+   chmod 600 gate/secrets/cf_dns_token
+   ```
+
+   It stays there: the certificate renews with it every two or three months.
 4. **The household list:** each person's name, group (Family, Kids, Admins; you are Family and Admins) and e-mail. The
    e-mail must be **the same as their Hearth account's**, or Hearth makes a second, empty account.
 5. **Each person, each device, once** ([below](#first-sign-in-on-a-device)).
@@ -49,7 +59,8 @@ Every new app needs a new record.
 2. A phone on the Wi-Fi: open `https://whoami.home.<domain>`. Before the gate runs you get "cannot connect" (the name
    was found); once it runs, the sign-in page. "Server not found" means the phone did not ask the Pi-hole: on Android set Private DNS to Off or
    Automatic; on iPhone turn iCloud Private Relay off for the home network; turn off "secure DNS" with a named provider
-   in the browser.
+   in the browser. In Firefox: Settings, Privacy & Security, DNS over HTTPS, **Off** or **Default Protection**
+   ("Increased" and "Max" skip the Pi-hole).
 3. A phone on mobile data: the name does not resolve.
 
 ## Set it up on the server

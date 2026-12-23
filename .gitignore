@@ -28,3 +28,5 @@ gate/secrets/
 gate/data/
 gate/.rendered/
 gate/apps.yaml
+# Private setup notes with the real domain and addresses (GATE_SETUP.local.md)
+*.local.md
