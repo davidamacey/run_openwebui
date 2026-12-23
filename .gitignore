@@ -16,3 +16,6 @@ hearth/generated/
 
 # The owner's kit exported for the build sandbox image (scripts/hearth_build_std.sh)
 hearth/build/std/
+edge/tunnel_token
+edge/.env.pre-edge
+*.pre-edge

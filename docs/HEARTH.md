@@ -170,9 +170,9 @@ Open WebUI's memory lets Hearth remember facts a person tells it, such as "I am 
 
 The gateway checks every service and app on Hearth's connections list each minute. When one that was working stops answering on two checks in a row, it sends one phone notification through ntfy. When it answers again, it sends one more. An app that was never started sends nothing.
 
-- ntfy is the server that OpenRingDetector runs. Its overlay puts it on Hearth's network as `ntfy`. Hearth publishes to its own topic, `hearth-status`. Subscribe to that topic in the ntfy phone app, on the same server you use for the camera alerts.
-- `HEARTH_NTFY_URL` in `.env` changes the server and topic. Set it to empty to turn alerts off. Add `HEARTH_NTFY_TOKEN` (an ntfy access token, `tk_...`) once the ntfy server requires sign-in. Tapping an alert opens Hearth (`HEARTH_PUBLIC_URL`).
-- Planned: one shared ntfy for the whole house, with sign-in required and a token for each app, run by Hearth. Push to phones away from home will go through a tunnel. That is the ring detector's `docs/design/remote_push_plan.md`, which still needs the owner's Cloudflare setup.
+- The house's shared ntfy is the `hearth-edge` stack: one server for every app, sign-in required, and phones reach it away from home through a Cloudflare tunnel. Setup is in [REMOTE_ACCESS.md](REMOTE_ACCESS.md). `scripts/edge.sh init --app-env hearth=.env` writes `HEARTH_NTFY_URL` (`http://homelab-ntfy/<prefix>-hearth`) and `HEARTH_NTFY_TOKEN` into `.env`. `scripts/hearth.sh up` then puts the gateway on the ntfy network (`compose/hearth-ntfy.yaml`).
+- Until then, alerts go to the ring detector's own ntfy on Hearth's network (`http://ntfy/hearth-status`, no sign-in, home Wi-Fi only).
+- Set `HEARTH_NTFY_URL` to empty to turn alerts off. Tapping an alert opens Hearth (`HEARTH_PUBLIC_URL`).
 
 ## After a reboot
 

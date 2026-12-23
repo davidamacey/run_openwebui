@@ -59,3 +59,11 @@ detector already runs. All three for the Family group only; Kids get none of the
 Unit tests in `tests/hearth/unit/` (configure payloads, presets, gateway alerts, compose service), pre-commit on the
 touched files, then live: a Family browser chat that searches the web, a memory saved and recalled in a new chat, a
 Kids account with neither, and one alert by stopping and starting a test-only connection.
+
+## Update 2026-12-23: the shared ntfy
+
+Section 3 used the ring detector's ntfy on `oi_net`. The house now gets one shared ntfy, `hearth-edge`
+(`docs/REMOTE_ACCESS.md`, OpenRingDetector `docs/design/remote_push_plan.md`): the gateway joins `homelab_ntfy` through
+`compose/hearth-ntfy.yaml` when `HEARTH_NTFY_URL` is `http://homelab-ntfy/...`, and sends `HEARTH_NTFY_TOKEN` as a
+bearer token. Rate limits stay at ntfy's defaults: the plan's exempt subnet needs a private range in the repo, and a
+test showed the exemption did not apply to traffic from the host, so it was left out.

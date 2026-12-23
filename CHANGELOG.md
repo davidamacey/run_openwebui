@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- `hearth-edge` (`edge/compose.yaml`, `scripts/edge.sh`, `docs/REMOTE_ACCESS.md`): one ntfy for every app on the server, deny-all with a read-only phone account and a write-only token per app, its web app off, a loopback port for scripts on the server (`scripts/edge.sh notify`), and a Cloudflare tunnel that reads its token from a file. `scripts/edge.sh init|add-app|rotate|check` manage the accounts without printing secrets; Hearth's gateway joins it through `compose/hearth-ntfy.yaml`.
 - Web search for the Family group through a local SearXNG service (`hearth-searxng`): strict SafeSearch, locked-down container on Hearth's network only, `hearth_configure.py --only search`; the Hearth model decides when to search.
 - Memory for the Family group: Hearth remembers what each adult tells it (Open WebUI memories, recalled with the local embedding model); Kids have no memory right.
 - Status alerts: the gateway sends one ntfy notification when a service or app goes down and one when it is back (`HEARTH_NTFY_URL`, `HEARTH_NTFY_TOKEN`).

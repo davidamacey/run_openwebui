@@ -69,6 +69,11 @@ build_enabled() {
     [[ -n "${HEARTH_BUILD_KEY:-}" ]]
 }
 
+# Status alerts through the shared ntfy (edge/compose.yaml): the gateway joins its network.
+shared_ntfy_enabled() {
+    [[ "${HEARTH_NTFY_URL:-}" == http://homelab-ntfy/* ]]
+}
+
 # GPU leases (open-suite tools/gpu-lease): image and video models start on the GPU with most room instead of a fixed one.
 lease_enabled() {
     [[ -n "${HEARTH_GPU_LEASE_DIR:-}" ]]
@@ -113,6 +118,7 @@ compose() {
     done
     local overlays=(hearth hearth-studio)
     if build_enabled; then overlays+=(hearth-build); fi
+    if shared_ntfy_enabled; then overlays+=(hearth-ntfy); fi
     if lease_enabled; then
         lease_check
         overlays+=(hearth-gpu-lease)
