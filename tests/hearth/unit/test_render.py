@@ -256,3 +256,22 @@ def test_models_table_shows_openaudio_without_a_gpu_of_ours(registry):
         if line.startswith("| `openaudio`")
     )
     assert "audio-processing" in row and row.count("no GPU of ours") == 3
+
+
+def test_profile_env_places_glimmer_on_the_registry_card(registry, env):
+    text = render_all(registry, "one-card", env)["profile.env"]
+    assert "GLIMMER_GPTQ_GPU=0\n" in text
+
+
+def test_the_owner_can_move_glimmer_to_another_card(registry, env):
+    moved = {**env, "HEARTH_GLIMMER_GPU": "2", "HEARTH_GLIMMER_GPU_UTIL": "0.85"}
+    text = render_all(registry, "one-card", moved)["profile.env"]
+    assert "GLIMMER_GPTQ_GPU=2\n" in text and "GLIMMER_GPTQ_GPU_UTIL=0.85\n" in text
+
+
+@pytest.mark.parametrize(
+    "bad", [{"HEARTH_GLIMMER_GPU": "7"}, {"HEARTH_GLIMMER_GPU_UTIL": "1.5"}]
+)
+def test_a_card_or_share_that_does_not_exist_is_refused(registry, env, bad):
+    with pytest.raises(ValueError):
+        render_all(registry, "one-card", {**env, **bad})

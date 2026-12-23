@@ -25,7 +25,7 @@ services:
     environment:
       TZ: America/New_York
       CUDA_DEVICE_ORDER: PCI_BUS_ID
-      CUDA_VISIBLE_DEVICES: "0"
+      CUDA_VISIBLE_DEVICES: "${GLIMMER_GPTQ_GPU:-0}"
       HF_HUB_OFFLINE: "1"
       VLLM_WORKER_MULTIPROC_METHOD: spawn
     command: >

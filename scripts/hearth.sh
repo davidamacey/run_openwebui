@@ -138,7 +138,7 @@ api() {
         | curl -sS --max-time 15 -K - -X "$method" "$url"
 }
 
-# Refuse to start when a process that is not ours holds GPU 0 (a model load would fail or push it out).
+# Refuse to start when a process that is not ours holds Glimmer's card (GLIMMER_GPTQ_GPU in profile.env; default GPU 0).
 check_gpu_free() {
     command -v nvidia-smi > /dev/null || return 0
     local ids=() name uuid gpu pid id mine
@@ -146,7 +146,10 @@ check_gpu_free() {
         id="$(docker inspect -f '{{.Id}}' "$name" 2> /dev/null || true)"
         [[ -n "$id" ]] && ids+=("$id")
     done
-    uuid="$(nvidia-smi --id=0 --query-gpu=uuid --format=csv,noheader)"
+    local card
+    card="$(sed -n 's/^GLIMMER_GPTQ_GPU=//p' "$GENERATED/profile.env" 2> /dev/null)"
+    card="${card:-0}"
+    uuid="$(nvidia-smi --id="$card" --query-gpu=uuid --format=csv,noheader)"
     while IFS=', ' read -r gpu pid; do
         [[ "$gpu" == "$uuid" ]] || continue
         mine=0
@@ -155,7 +158,7 @@ check_gpu_free() {
         done
         # A model container started by llama-swap is also ours.
         grep -q "hearth-m-" "/proc/$pid/cgroup" 2> /dev/null && mine=1
-        ((mine)) || die "pid $pid ($(ps -o comm= -p "$pid" 2> /dev/null || echo gone)) is using GPU 0; stop it or use: up --force"
+        ((mine)) || die "pid $pid ($(ps -o comm= -p "$pid" 2> /dev/null || echo gone)) is using GPU $card; stop it, move Glimmer (HEARTH_GLIMMER_GPU in .env) or use: up --force"
     done < <(nvidia-smi --query-compute-apps=gpu_uuid,pid --format=csv,noheader)
 }
 

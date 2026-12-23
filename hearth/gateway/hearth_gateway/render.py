@@ -287,10 +287,26 @@ def _audio_section(
     }
 
 
-def profile_env(data: dict[str, Any], profile: str) -> dict[str, str]:
+def profile_env(
+    data: dict[str, Any], profile: str, env: dict[str, str] | None = None
+) -> dict[str, str]:
+    """Glimmer's settings for compose. HEARTH_GLIMMER_GPU and HEARTH_GLIMMER_GPU_UTIL in .env move it to another card
+    when the profile's card is taken (the GPUs are shared with other projects)."""
+    env = env or {}
     glimmer = data["profiles"][profile]["glimmer"]
+    gpu = int(env.get("HEARTH_GLIMMER_GPU") or glimmer["gpu"])
+    if str(gpu) not in {str(k) for k in data["gpus"]}:
+        raise ValueError(
+            f"HEARTH_GLIMMER_GPU={gpu}: no such GPU in the registry ({sorted(data['gpus'])})"
+        )
+    util = float(env.get("HEARTH_GLIMMER_GPU_UTIL") or glimmer["gpu_util"])
+    if not 0.1 <= util <= 0.95:
+        raise ValueError(
+            f"HEARTH_GLIMMER_GPU_UTIL={util}: use a share between 0.1 and 0.95"
+        )
     return {
-        "GLIMMER_GPTQ_GPU_UTIL": str(glimmer["gpu_util"]),
+        "GLIMMER_GPTQ_GPU": str(gpu),
+        "GLIMMER_GPTQ_GPU_UTIL": str(util),
         "GLIMMER_GPTQ_MAX_LEN": str(glimmer["max_len"]),
         "GLIMMER_GPTQ_MAX_SEQS": str(glimmer["max_seqs"]),
         "HEARTH_GLIMMER_LAYERS": "+".join(glimmer["layers"]),
@@ -354,7 +370,7 @@ def render_all(
         )
         + "\n",
         "profile.env": "".join(
-            f"{k}={v}\n" for k, v in profile_env(data, profile).items()
+            f"{k}={v}\n" for k, v in profile_env(data, profile, env).items()
         ),
     }
     return files
