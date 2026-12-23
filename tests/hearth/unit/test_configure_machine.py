@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from test_configure import CLONE, clone_fields, hc, make_client
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -36,6 +37,7 @@ def apply(env=ENV, dry_run=False, **kwargs):
     return {(m, p): body for m, p, body in calls}, calls
 
 
+@pytest.mark.checkout
 def test_the_machine_is_registered_for_admins_only_with_its_own_key():
     sent, _ = apply()
     (connection,) = sent[("POST", "/api/v1/configs/machines")]["MACHINE_CONNECTIONS"]
@@ -62,6 +64,7 @@ def test_other_machines_are_kept_and_a_rerun_changes_nothing():
     assert again[("POST", "/api/v1/configs/machines")]["MACHINE_CONNECTIONS"] == once
 
 
+@pytest.mark.checkout
 def test_tool_permissions_are_switched_on_and_the_other_settings_kept():
     sent, _ = apply()
     body = sent[("POST", "/api/v1/chats/config")]
@@ -90,6 +93,7 @@ def test_a_sandbox_that_is_down_is_reported_but_the_settings_are_saved(caplog):
     assert "not reachable" in caplog.text
 
 
+@pytest.mark.checkout
 def test_the_routes_and_the_config_key_exist_in_open_webui():
     configs = (CLONE / "backend/open_webui/routers/configs.py").read_text()
     for route in ("'/machines'", "'/machines/verify'"):

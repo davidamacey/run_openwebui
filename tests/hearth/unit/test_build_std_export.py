@@ -181,6 +181,7 @@ def test_an_earlier_export_is_replaced_but_another_folder_is_never_removed(
     assert (other / "keep").read_text() == "mine"
 
 
+@pytest.mark.checkout
 def test_the_real_kit_at_the_pinned_commit_exports_clean(tmp_path):
     assert (KIT / ".git").exists(), "set HEARTH_KIT_REPO"
     out = tmp_path / "std"

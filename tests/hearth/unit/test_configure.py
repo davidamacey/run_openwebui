@@ -92,6 +92,7 @@ def test_mask_hides_secrets_and_key_fields():
     assert hc.mask({"key": "not-in-the-list"}, [])["key"] == "***"
 
 
+@pytest.mark.checkout
 def test_images_and_videos_payload_fields_match_open_webui():
     images = hc.connections_payload(
         "images",
@@ -115,6 +116,7 @@ def test_images_and_videos_payload_fields_match_open_webui():
     assert videos["VIDEO_CONNECTIONS"] == [{"id": "hearth-video"}]
 
 
+@pytest.mark.checkout
 def test_permissions_switch_image_and_video_on_and_keep_the_rest():
     current = {
         "chat": {"file_upload": True},
@@ -131,6 +133,7 @@ def test_permissions_switch_image_and_video_on_and_keep_the_rest():
     assert {"image_generation", "video_generation"} <= allowed
 
 
+@pytest.mark.checkout
 def test_default_permissions_switch_off_the_ways_round_the_child_rules():
     """Group permissions only add rights, so what a child must not have is off by default."""
     out = hc.permissions_payload(
@@ -145,6 +148,7 @@ def test_default_permissions_switch_off_the_ways_round_the_child_rules():
     )
 
 
+@pytest.mark.checkout
 def test_speech_payload_sets_both_engines_from_the_rendered_sections():
     """The keys are the renderer's (`default_model`), not ones this script invents."""
     current = {
@@ -181,6 +185,7 @@ def group_read(group_id):
     return {"principal_type": "group", "principal_id": group_id, "permission": "read"}
 
 
+@pytest.mark.checkout
 def test_tool_form_is_readable_by_family_only_and_has_toolform_fields():
     source = (
         '"""\ntitle: Make images\ndescription: Draw a picture\n"""\nclass Tools: ...\n'
@@ -545,6 +550,7 @@ def test_a_second_run_creates_no_group_account_or_setting_again(configured):
     ]
 
 
+@pytest.mark.checkout
 def test_new_accounts_are_put_in_kids_without_touching_the_sign_in_policy(configured):
     fake, argv, _ = configured
     assert hc.main(argv) == 0
@@ -576,6 +582,7 @@ def test_family_keeps_the_rights_that_are_off_by_default(configured):
             assert kids[section][name] is False
 
 
+@pytest.mark.checkout
 def test_an_existing_group_keeps_the_admins_other_settings():
     fake = FakeWebUI()
     fake.groups = [
@@ -687,6 +694,7 @@ def test_a_login_file_for_a_deleted_account_is_an_error(tmp_path):
         ("retrieval.py", "@router.post('/config/update')"),
     ],
 )
+@pytest.mark.checkout
 def test_the_routes_exist_in_open_webui(router, route):
     assert route in (CLONE / "backend/open_webui/routers" / router).read_text()
 
@@ -727,6 +735,7 @@ def test_the_openspeakers_token_is_optional_and_becomes_empty():
         hc.substitute({"key": "${HEARTH_API_KEY}"}, {})
 
 
+@pytest.mark.checkout
 def test_search_settings_are_open_webui_fields_and_point_at_hearths_searxng():
     assert set(hc.SEARCH_SETTINGS) <= clone_fields("routers/retrieval.py", "WebConfig")
     assert hc.SEARCH_SETTINGS["WEB_SEARCH_ENGINE"] == "searxng"
