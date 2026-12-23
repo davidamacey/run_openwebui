@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apply the Hearth settings that Open WebUI keeps in its database, through its admin API.
 
-Image and video connections, speech (read aloud), the family and kids groups, default
+Image and video connections, speech (read aloud), the Claude connection, the family and kids groups, default
 permissions, workspace tools (with their valves), model presets and the Hearth Build machine
 have no env form in Open WebUI v0.14.3 (or are read on the first boot only), so this script signs in as the admin and sets them. It is idempotent: run it
 again after any change. Standard library only, so it runs with
@@ -17,13 +17,15 @@ Input files (a missing one is reported and skipped):
   hearth/webui/tools/<id>.py                a tool; <id>.valves.json holds its valves
   hearth/webui/models/<id>.json             a model preset (the ModelForm body)
 
-Environment: HEARTH_PUBLIC_URL, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD, HEARTH_API_KEY, and
-HEARTH_BUILD_KEY for the build machine (without it that step is skipped).
+Environment: HEARTH_PUBLIC_URL, WEBUI_ADMIN_EMAIL, WEBUI_ADMIN_PASSWORD, HEARTH_API_KEY,
+ANTHROPIC_API_KEY for the Claude connection the presets use, and HEARTH_BUILD_KEY for the build machine
+(without either key that step is skipped).
 Secrets are never printed; --dry-run shows them as ***.
 
 Endpoints (Open WebUI v0.14.3, backend/open_webui/routers): auths.py /signin, /add,
 /admin/config, images.py /config and /config/update, videos.py /config and /config/update,
-audio/__init__.py /config and /config/update, groups.py /, /create, /id/{id}/update,
+audio/__init__.py /config and /config/update, openai.py (prefix /openai) /config and
+/config/update, groups.py /, /create, /id/{id}/update,
 /id/{id}/users/add and /remove, users.py /all and /default/permissions, tools.py /create,
 /id/{id}, /id/{id}/update, /id/{id}/access/update, /id/{id}/valves/update, models.py /create,
 /model, /model/update, /model/access/update, configs.py /machines and /machines/verify, chats.py
@@ -56,6 +58,7 @@ STEPS = (
     "images",
     "videos",
     "speech",
+    "claude",
     "search",
     "groups",
     "permissions",
@@ -63,6 +66,10 @@ STEPS = (
     "models",
     "machine",
 )
+# Open WebUI recognises this address as Anthropic's (utils/anthropic.py is_anthropic_url). Chats go to its
+# OpenAI-compatible /chat/completions. Only the model the presets use is listed, so no dearer one is offered.
+CLAUDE_URL = "https://api.anthropic.com/v1"
+CLAUDE_MODEL = "claude-haiku-5-5"
 # compose/hearth-build.yaml: the sandbox's name on the network Open WebUI shares with it
 MACHINE_URL = "http://hearth-build:8000"
 FAMILY = "Family"
@@ -110,14 +117,16 @@ SECRET_ENV = (
     "HEARTH_BUILD_KEY",
     "RING_DETECTOR_READ_TOKEN",
     "OPENSUITE_TOOL_TOKEN",
+    "ANTHROPIC_API_KEY",
 )
-# OpenSpeakers needs no token on the Hearth network; the ring detector and OpenSuite may not be set up;
+# OpenSpeakers needs no token on the Hearth network; the ring detector, OpenSuite and Claude may not be set up;
 # without HEARTH_PUBLIC_URL the OpenSuite tool's host is empty and it leaves links out.
 OPTIONAL_ENV = (
     "OPENSPEAKERS_API_TOKEN",
     "RING_DETECTOR_READ_TOKEN",
     "OPENSUITE_TOOL_TOKEN",
     "HEARTH_PUBLIC_HOST",
+    "ANTHROPIC_API_KEY",
 )
 # Web pages the chat tools link to: by default each app's published port on Hearth's own host, so a link opened on a
 # phone reaches the app. Set the variable in .env to override one (for example once a gateway serves the apps).
@@ -128,10 +137,11 @@ APP_LINK_PORTS = {
 
 
 # An unset secret may come from a file named in NAME_FILE (the Docker `_FILE` convention), else from a
-# default file: the make_secrets.sh script of OpenSuite writes the chat tool's token inside its
-# own checkout, so a sibling OpenSuite checkout needs no copy of it in .env.
+# default file in a sibling OpenSuite checkout, so neither needs a copy in .env: the chat tool's token
+# (written by OpenSuite's make_secrets.sh) and the household's one Anthropic key.
 SECRET_FILE_DEFAULTS = {
-    "OPENSUITE_TOOL_TOKEN": "../OpenSuite/secrets-hearth/tool_token"
+    "OPENSUITE_TOOL_TOKEN": "../OpenSuite/secrets-hearth/tool_token",
+    "ANTHROPIC_API_KEY": "../OpenSuite/secrets/llm_api_key",
 }
 
 
@@ -194,8 +204,17 @@ def merge_connections(existing: list[dict], ours: list[dict]) -> list[dict]:
     return foreign + list(ours)
 
 
+def _mask_field(name: str, value: Any, secrets: list[str]) -> Any:
+    if (name == "key" or name.endswith("API_KEY")) and isinstance(value, str) and value:
+        return "***"
+    if name.endswith("API_KEYS") and isinstance(value, list):
+        return ["***" if item else item for item in value]
+    return mask(value, secrets)
+
+
 def mask(value: Any, secrets: list[str]) -> Any:
-    """Copy of a JSON value with secret values and every non-empty 'key' or '..._API_KEY' field shown as ***."""
+    """Copy of a JSON value with secret values and every non-empty 'key', '..._API_KEY' or '..._API_KEYS' field
+    shown as ***."""
     if isinstance(value, str):
         for secret in secrets:
             if secret:
@@ -204,12 +223,7 @@ def mask(value: Any, secrets: list[str]) -> Any:
     if isinstance(value, list):
         return [mask(item, secrets) for item in value]
     if isinstance(value, dict):
-        return {
-            k: "***"
-            if (k == "key" or k.endswith("API_KEY")) and isinstance(v, str) and v
-            else mask(v, secrets)
-            for k, v in value.items()
-        }
+        return {k: _mask_field(k, v, secrets) for k, v in value.items()}
     return value
 
 
@@ -221,6 +235,32 @@ def connections_payload(kind: str, current: dict, generated: dict) -> dict:
         current.get(field) or [], generated.get(field) or []
     )
     return body
+
+
+def claude_payload(current: dict, key: str) -> dict:
+    """OpenAIConfigForm body with the Anthropic connection added, or updated in place; other connections kept."""
+    urls = list(current.get("OPENAI_API_BASE_URLS") or [])
+    keys = list(current.get("OPENAI_API_KEYS") or [])
+    keys += [""] * (len(urls) - len(keys))
+    configs = dict(current.get("OPENAI_API_CONFIGS") or {})
+    index = next(
+        (i for i, url in enumerate(urls) if url.rstrip("/") == CLAUDE_URL), len(urls)
+    )
+    if index == len(urls):
+        urls.append(CLAUDE_URL)
+        keys.append(key)
+    keys[index] = key
+    configs[str(index)] = {
+        **configs.get(str(index), {}),
+        "enable": True,
+        "model_ids": [CLAUDE_MODEL],
+    }
+    return {
+        "ENABLE_OPENAI_API": True,
+        "OPENAI_API_BASE_URLS": urls,
+        "OPENAI_API_KEYS": keys,
+        "OPENAI_API_CONFIGS": configs,
+    }
 
 
 def machine_connection(key: str) -> dict:
@@ -425,6 +465,22 @@ class Applier:
             "speech",
             "/api/v1/audio/config/update",
             speech_payload(current, speech, transcription),
+        )
+
+    def claude(self) -> None:
+        key = self.env.get("ANTHROPIC_API_KEY")
+        if not key:
+            log.warning(
+                "Claude connection skipped: ANTHROPIC_API_KEY is not set, so the Hearth assistants (%s) "
+                "have no model",
+                CLAUDE_MODEL,
+            )
+            return
+        current = self.client.call("GET", "/openai/config") or {}
+        self._write(
+            "Claude connection",
+            "/openai/config/update",
+            claude_payload(current, key),
         )
 
     def search(self) -> None:

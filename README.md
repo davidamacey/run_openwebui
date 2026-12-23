@@ -4,11 +4,11 @@
 [![docs](https://github.com/davidamacey/run_openwebui/actions/workflows/docs.yml/badge.svg)](https://davidamacey.github.io/run_openwebui/)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 
-Run AI models **100% locally** on your own server: no API keys, no cloud costs, nothing leaves your network. This repo does two things:
+Run AI models on your own server. The model layers run **100% locally**: no API keys, no cloud costs. The Hearth household setup below chats through the Anthropic API by default, with the local model as an option. This repo does two things:
 
 | | What | Start here |
 |---|---|---|
-| **1. A private chatbot** | Open WebUI in front of a local vLLM model, with GPU document extraction (Docling, Tika), vision and audio | [Quick Start](#quick-start) below |
+| **1. A household chatbot** | Open WebUI in front of Claude or a local vLLM model, with GPU document extraction (Docling, Tika), vision and audio | [Quick Start](#quick-start) below |
 | **2. Local coding agents** | Which open models are good enough to code offline on one 48 GB GPU, how to serve them, and a head-to-head test where each model builds the same web app unattended | [Local coding agents](#local-coding-agents-and-the-models-for-them) below |
 
 Everything runs in Docker Compose. Tested on one RTX A6000 (48 GB) per model with other GPUs for helpers; the numbers in the docs are from that hardware.
@@ -31,10 +31,10 @@ our Open WebUI changes), has its own documentation site: <https://davidamacey.gi
 ## What You Get
 
 - **Open WebUI** — chat interface with conversation history and model switching; Hearth adds accounts, images, video, speech and a gallery
-- **Muse Glimmer 1.5** — the default chat model (text and images), a community INT4 build served by vLLM on one 48 GB GPU
+- **Chat model**: Hearth uses Claude Haiku 5.5 (needs an Anthropic API key); the local Muse Glimmer 1.5, a community INT4 build served by vLLM on one 48 GB GPU, is optional (`HEARTH_LOCAL_CHAT=1`) and is what the quick start below runs
 - **Docling** — GPU-accelerated document/PDF extraction, primary extraction engine
 - **Apache Tika** — lightweight CPU document extraction, fallback
-- **100% Private** — everything runs locally; your data never leaves your server
+- **Where data goes**: with the local model everything stays on your server; with Claude, chats are sent to Anthropic
 
 Gemma 4 E4B (text, vision, audio) and the other models are optional layers in `compose/`.
 

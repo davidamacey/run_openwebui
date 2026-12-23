@@ -53,6 +53,6 @@ On a server shared with other GPU apps, image and video models can ask a shared 
 | `GEMMA4_E4B_GPU` | GPU for `compose/gemma4-e4b.yaml` | `2` |
 | `HUGGING_TOKEN` | Hugging Face read token the Gemma overlay passes to vLLM (Gemma is gated) | none |
 
-## Chat model memory
+## Local chat model memory
 
-The profile sets the chat model's GPU share, context length and request slots. `hearth.sh` writes them to `hearth/generated/profile.env`, which overrides `.env`. To change them, edit the profile in [`hearth/registry.yaml`](./model-registry.mdx).
+With `HEARTH_LOCAL_CHAT=1`, the profile sets that model's GPU share, context length and request slots. `hearth.sh` writes them to `hearth/generated/profile.env`, which overrides `.env`. To change them, edit the profile in [`hearth/registry.yaml`](./model-registry.mdx).

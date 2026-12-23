@@ -1,13 +1,13 @@
 # Hearth: one Open WebUI for the household
 
-Hearth is the family chat on the home server: one Open WebUI that everyone on the home network reaches from a phone or laptop. Glimmer answers chat and looks at photos, Docling reads uploaded documents, and image, video and speech models are started on demand and stopped again. Nothing leaves the house. The design is in [`design/hearth_lanes/`](design/hearth_lanes/) (the contract is `00_contract.md`); the model serving side is in `HEARTH_SERVING.md`, the chat tools in `hearth_chat_tools.md`.
+Hearth is the family chat on the home server: one Open WebUI that everyone on the home network reaches from a phone or laptop. Claude Haiku 5.5, through the Anthropic API, answers chat and looks at photos; Docling reads uploaded documents, and image, video and speech models are started on demand and stopped again. The local chat model, Glimmer, is optional and off by default. What goes to Anthropic is listed under [The chat model](#the-chat-model). The design is in [`design/hearth_lanes/`](design/hearth_lanes/) (the contract is `00_contract.md`); the model serving side is in `HEARTH_SERVING.md`, the chat tools in `hearth_chat_tools.md`.
 
 ## What runs
 
 | Service | Container | Role |
 |---|---|---|
 | Open WebUI | `hearth-webui` | the only service reachable from the LAN (`HEARTH_BIND_ADDR`, `HEARTH_PORT`); built from our Open WebUI v0.14.3 branch `feat/media-gallery` |
-| Glimmer GPTQ | `vllm-glimmer-gptq` | chat, vision and coding help on GPU 0 (layer `compose/glimmer-gptq.yaml`); OpenCode on the host uses the same server on port 8018 |
+| Glimmer GPTQ (optional) | `vllm-glimmer-gptq` | the local chat model on GPU 0, started only with `HEARTH_LOCAL_CHAT=1` (layer `compose/glimmer-gptq.yaml`); OpenCode on the host uses the same server on port 8018 |
 | Docling | `docling` | document parsing on GPU 0 (`docling-serve-cu13`, one worker), Tika is the fallback engine |
 | Tika | `tika` | CPU extraction fallback |
 | `hearth-swap`, `hearth-gateway` | | image, video and speech models on demand, from `compose/hearth-studio.yaml` (see `HEARTH_SERVING.md`) |
@@ -15,6 +15,18 @@ Hearth is the family chat on the home server: one Open WebUI that everyone on th
 Everything except Open WebUI binds `127.0.0.1` on the host and is reached by container name on the `oi_net` network. The compose project name is pinned to `run_openwebui`, so the network is `run_openwebui_oi_net`.
 
 Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `compose/gemma4-e4b.yaml` (GPU from `GEMMA4_E4B_GPU`, default 2, no restart policy).
+
+## The chat model
+
+The three assistants (Hearth, Hearth Code, Hearth Kids) run on **Claude Haiku 5.5** (`claude-haiku-5-5`). `scripts/hearth.sh configure --only claude` adds Anthropic's address to Open WebUI's OpenAI connections, offering that one model; chats use Anthropic's [OpenAI-compatible endpoint](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk). No GPU is needed for chat.
+
+**The key.** Create one in the Claude Console (<https://platform.claude.com>, API keys); use is billed to that Console organization. Save it in OpenSuite's `secrets/llm_api_key` when OpenSuite is checked out beside this repo, or set `ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY_FILE`). Without a key, `configure` leaves the connection out and still succeeds, and the three assistants then have no model.
+
+**Privacy.** A chat with an assistant is sent to Anthropic, children's chats too: the messages, attached photos, the text taken from attached documents, the memories Hearth recalls and what the chat tools return (for example photo search results, transcripts and camera events), so the model can answer. Titles and follow-up suggestions are made the same way. Open WebUI's database stays on the server.
+
+**Limits of that endpoint.** It ignores `reasoning_effort`, so Claude runs at its default effort whatever a preset says, and it answers an error to a `temperature` or `top_p` setting (leave both unset under chat Controls).
+
+**The local model instead or as well.** Set `HEARTH_LOCAL_CHAT=1` in `.env` and run `scripts/hearth.sh up`: Glimmer starts on its card, and its connection lists `muse-glimmer-gptq` again. The assistants stay on Claude unless you change a preset's base model, which the next `configure` puts back; the files are in `hearth/webui/models/`. Turning it off again does not stop a Glimmer that is running: `docker stop vllm-glimmer-gptq` (or `scripts/hearth.sh down`, then `up`).
 
 ## First-time setup
 
@@ -26,8 +38,8 @@ Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `comp
    docker pull vllm/vllm-omni:v0.35.0rc1@sha256:96edb2085619e274ea1453e9b6b20ddbb728cee306fe1a49e510e20ba2aa4caf
    ```
 
-4. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services). The first Glimmer start takes several minutes while vLLM compiles.
-5. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `search`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
+4. Start the set with `scripts/hearth.sh up` (or by hand: `docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml -f compose/hearth-studio.yaml up -d` and name the services, leaving out `vllm-glimmer-gptq` unless you want the local model). The first Glimmer start takes several minutes while vLLM compiles.
+5. Apply the settings Open WebUI keeps in its database: `scripts/hearth.sh configure` (it runs `python3 -I scripts/hearth_configure.py`; add `--dry-run` first to see the changes with secrets shown as `***`, or `--only images`, `videos`, `speech`, `claude`, `search`, `groups`, `permissions`, `tools`, `models`). It is safe to run again. It also creates the Family and Kids groups, see [Accounts for your family](#accounts-for-your-family).
 6. Sign in with the admin account from `.env`, open the Admin Panel, approve the family accounts and move the adults to Family.
 
 ## Settings in `.env`
@@ -41,6 +53,8 @@ Gemma 4 E4B is no longer part of the base file. It is an optional overlay, `comp
 | `HEARTH_WEBUI_IMAGE`, `HEARTH_WEBUI_REF` | the image tag and the git ref the build script uses |
 | `HEARTH_DATA`, `HEARTH_MODELS_ROOT`, `HEARTH_CACHE_ROOT` | where Open WebUI data, model weights and the vLLM caches live |
 | `HEARTH_PROFILE` | `one-card` (default) or a larger profile from the registry |
+| `ANTHROPIC_API_KEY` | the key of the assistants' chat model; usually read from OpenSuite's `secrets/llm_api_key` instead |
+| `HEARTH_LOCAL_CHAT` | `1` also starts Glimmer on its GPU; unset, it is not started |
 | `DOCKER_GID` | the host's `docker` group id for `hearth-swap` |
 | `GEMMA4_E4B_GPU`, `HUGGING_TOKEN` | only for the optional Gemma overlay (a Hugging Face read token; Gemma is a gated model) |
 
@@ -75,8 +89,8 @@ Every new account starts in Kids, so it is child-safe until an admin says otherw
 
 ## How a family member uses it
 
-- **Chat and photos:** pick nothing, the default model is Glimmer. Attach a photo to ask about it.
-- **Documents:** attach a PDF or office file to a chat; Docling parses it and Glimmer answers from the text.
+- **Chat and photos:** pick nothing, the default assistant is Hearth. Attach a photo to ask about it.
+- **Documents:** attach a PDF or office file to a chat; Docling parses it and the assistant answers from the text.
 - **Images and video:** just ask ("a watercolour of our dog on a beach", "a 5 second video of waves"). The first request after a quiet period loads the model, which takes longer; the chat shows that it is loading. A video can take several minutes.
 - **Read aloud:** the speaker button on a reply uses the speech models (see below).
 - **Voices and conversations:** ask for something to be read in a voice by name, including a saved one ("read this as Grandma"), or give a
@@ -95,15 +109,15 @@ Open WebUI data (database, uploads, generated media) is `${HEARTH_DATA}/webui`. 
 
 ## OpenCode on the same Glimmer
 
-OpenCode on the host calls `http://127.0.0.1:8018/v1`, the same vLLM server Open WebUI uses. Both share the server's request slots, so a long agent prompt can slow chat for a moment. Set OpenCode's `limit.context` to the server's `--max-model-len` (see [`serving_for_coding_agents.md`](serving_for_coding_agents.md) and [`local_coding_agent.md`](local_coding_agent.md)).
+This needs the local model (`HEARTH_LOCAL_CHAT=1`). OpenCode on the host calls `http://127.0.0.1:8018/v1`, the same vLLM server Open WebUI uses. Both share the server's request slots, so a long agent prompt can slow chat for a moment. Set OpenCode's `limit.context` to the server's `--max-model-len` (see [`serving_for_coding_agents.md`](serving_for_coding_agents.md) and [`local_coding_agent.md`](local_coding_agent.md)).
 
 ## Building projects from a chat
 
-The admin can have an idea turned into a saved, tested project by an agent in a sandbox: [`HEARTH_BUILD.md`](HEARTH_BUILD.md). The agent searches the web for current documentation, so its search queries do leave the house.
+The admin can have an idea turned into a saved, tested project by an agent in a sandbox: [`HEARTH_BUILD.md`](HEARTH_BUILD.md). That agent runs on Glimmer, so it needs `HEARTH_LOCAL_CHAT=1`. It searches the web for current documentation, so its search queries do leave the house.
 
 ## Photos and projects (OpenProcessor)
 
-Adults (the Family group) can search and ask about the photo library of OpenProcessor, the photo app, and look at its curation projects. The `hearth_photos` chat tool is read-only: it finds photos by meaning, words, people, places and dates (`find_photos`), shows one photo with what is known about it (`describe_photo`, which also lets Glimmer see the picture), lists named people (`list_people`), finds events, trips, albums and memories (`find_collections`), finds look-alikes (`similar_photos`), and summarises or searches a project (`project_overview`, `find_in_project`). Refer to a result as `[3]`: the tool remembers the last search of that chat for a few hours. Kids and Hearth Kids have no photo tool; Hearth Code does not list it either.
+Adults (the Family group) can search and ask about the photo library of OpenProcessor, the photo app, and look at its curation projects. The `hearth_photos` chat tool is read-only: it finds photos by meaning, words, people, places and dates (`find_photos`), shows one photo with what is known about it (`describe_photo`, which also lets the model see the picture), lists named people (`list_people`), finds events, trips, albums and memories (`find_collections`), finds look-alikes (`similar_photos`), and summarises or searches a project (`project_overview`, `find_in_project`). Refer to a result as `[3]`: the tool remembers the last search of that chat for a few hours. Kids and Hearth Kids have no photo tool; Hearth Code does not list it either.
 
 Connecting it (a trusted home network, no sign-in needed by default):
 
@@ -140,7 +154,7 @@ Written against OpenTranscribe release/v0.7.0 (backend routes read, no live inst
 
 ## Home camera (OpenRingDetector)
 
-Adults (the Family group) can ask about the home camera: who is there now, who or what came by, visits and whether they are paid, and the camera's last picture. The `hearth_camera` chat tool is read-only: `house_status`, `find_events`, `show_event` (also lets Glimmer see the picture), `list_visits` and `show_camera`. Every event carries an Open link to its page in the ring detector's own web app, built from that app's `PUBLIC_URL` (Hearth's host and port 9554). Kids and Hearth Kids have no camera tool; Hearth Code does not list it either.
+Adults (the Family group) can ask about the home camera: who is there now, who or what came by, visits and whether they are paid, and the camera's last picture. The `hearth_camera` chat tool is read-only: `house_status`, `find_events`, `show_event` (also lets the model see the picture), `list_visits` and `show_camera`. Every event carries an Open link to its page in the ring detector's own web app, built from that app's `PUBLIC_URL` (Hearth's host and port 9554). Kids and Hearth Kids have no camera tool; Hearth Code does not list it either.
 
 The tool's source is `integrations/openwebui/ring_detector_tools.py` in the OpenRingDetector repo. Copy it here as `hearth/webui/tools/hearth_camera.py` when it changes; our formatter changes only its layout.
 
@@ -151,7 +165,7 @@ Connecting it:
    `grep '^READ_TOKEN=' <ring detector env file> | sed 's/^/RING_DETECTOR_/' >> .env`
 3. `scripts/hearth.sh configure --only tools` puts the key into the tool's settings. Run it again after the key changes.
 
-What it stores: a picture shown in a chat stays in that chat's history and backups until the chat is deleted. The ring detector also sends each event's contact sheet to Glimmer for a one-sentence description, one at a time, and waits while Glimmer is down.
+What it stores: a picture shown in a chat stays in that chat's history and backups until the chat is deleted. The ring detector also sends each event's contact sheet to Glimmer for a one-sentence description, one at a time, and waits while Glimmer is down, which is all the time without `HEARTH_LOCAL_CHAT=1`.
 
 ## OpenSuite (search across the apps, and which apps are up)
 
@@ -169,12 +183,12 @@ Without the token the tool answers that it has no access, and the rest of Hearth
 
 ## Web search (SearXNG)
 
-Adults (the Family group) can ask Hearth about things on the web. It searches through SearXNG, a free search service that runs here (`hearth-searxng`, `compose/hearth.yaml`). It has no account and no key. It asks several public search engines and shows Glimmer the results.
+Adults (the Family group) can ask Hearth about things on the web. It searches through SearXNG, a free search service that runs here (`hearth-searxng`, `compose/hearth.yaml`). It has no account and no key. It asks several public search engines and shows the chat model the results.
 
 - What leaves the house: the search words, sent to the public engines from the server's address. Who asked stays here, and SearXNG keeps no history of searches.
 - SafeSearch is strict (`hearth/searxng/settings.yml`). Engines for Tor and torrents are removed. So are the Wikipedia, Wikidata and OpenStreetMap engines, because they need a contact address sent with every search.
-- Who can search: only Family has the web search right. The Hearth model has search on, so Glimmer decides when a question needs it. Kids, Hearth Kids, Hearth Code and the plain Glimmer model have no search.
-- Pages Glimmer opens from the results cannot be on the home network. Open WebUI blocks private addresses unless `ENABLE_RAG_LOCAL_WEB_FETCH` is set, and Hearth does not set it.
+- Who can search: only Family has the web search right. The Hearth assistant has search on, so the model decides when a question needs it. Kids, Hearth Kids, Hearth Code and the plain base models have no search.
+- Pages the model opens from the results cannot be on the home network. Open WebUI blocks private addresses unless `ENABLE_RAG_LOCAL_WEB_FETCH` is set, and Hearth does not set it.
 - Setup: `scripts/hearth.sh up` starts it. The first `up` creates a private key file, `${HEARTH_DATA}/searxng/secret.env` (mode 600). `scripts/hearth.sh configure --only search` points Open WebUI at it: engine `searxng`, `http://searxng:8080/search`, 5 results. Changes to the SearXNG settings file take effect after `docker restart hearth-searxng`.
 
 ## Memory
@@ -182,7 +196,7 @@ Adults (the Family group) can ask Hearth about things on the web. It searches th
 Open WebUI's memory lets Hearth remember facts a person tells it, such as "I am allergic to cashews". It uses them in that person's later chats. It is on for Family only: `hearth_configure.py` turns the `memories` right off by default and grants it to the Family group, and the Hearth preset has the memory tools.
 
 - Each person's memory is their own. They see, edit and delete it under Settings, Personalization, Memory, and can switch it off there.
-- Hearth saves a memory when someone asks it to remember something, or when it judges a fact worth keeping. Searching memories uses the local embedding model, so nothing leaves the house.
+- Hearth saves a memory when someone asks it to remember something, or when it judges a fact worth keeping. Searching memories uses the local embedding model; a memory that is recalled goes to Anthropic with the chat.
 - Kids accounts cannot read, save or use memories. Open WebUI checks the right both when a memory is saved and when one is recalled.
 - Memories are stored in Open WebUI's database, so the backup covers them. As with chats, the server admin could read them there.
 
@@ -196,7 +210,7 @@ The gateway checks every service and app on Hearth's connections list each minut
 
 ## After a reboot
 
-Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Glimmer, Docling, Tika and the studio services. Nothing to type, provided that Docker is enabled at boot (`systemctl is-enabled docker`), `.env` is in place, and the Open WebUI image was built earlier (compose never pulls it). Open WebUI waits for Docling to be healthy. Model containers start on the first request. The overlay list that was running is kept in the containers, so `docker compose up` is not needed.
+Docker starts every `restart: unless-stopped` service by itself: Open WebUI, Docling, Tika and the studio services, and Glimmer if it was running. Nothing to type, provided that Docker is enabled at boot (`systemctl is-enabled docker`), `.env` is in place, and the Open WebUI image was built earlier (compose never pulls it). Open WebUI waits for Docling to be healthy. Model containers start on the first request. The overlay list that was running is kept in the containers, so `docker compose up` is not needed.
 
 ## Keeping the fork current
 
@@ -216,9 +230,11 @@ The test accounts come from `configure`: `--test-user <file>` creates (or reuses
 | Open WebUI is up but not healthy | Docling still loading (`docker compose logs docling`); Open WebUI waits for it |
 | Phone cannot reach the address | `HEARTH_BIND_ADDR` is still `127.0.0.1`; set the server's LAN address and `HEARTH_PUBLIC_URL`, then recreate Open WebUI |
 | A family member sees no assistant | their account is in neither group: add it to Family or Kids (see Accounts for your family) |
+| Nobody sees an assistant | there is no Anthropic key: save one and run `scripts/hearth.sh configure --only claude` |
+| A reply fails with a sign-in, credit or rate error | the Anthropic key or its Console organization: check the key and the credit there, then `configure --only claude` |
 | An adult only sees Hearth Kids | the account is still only in Kids: add it to Family |
 | No image or video tool in chat | run `scripts/hearth.sh configure`; check Admin Panel, Users, default permissions |
 | Image request waits a long time during a video | one card: the swap server queues it behind the running video |
 | `configure` says a placeholder has no value | `HEARTH_API_KEY` is missing from the environment |
-| Docling out of memory | it shares GPU 0 with Glimmer; lower `HEARTH_GLIMMER_GPU_UTIL` or the image pool |
-| `up` says another program is using the GPU | another app has Glimmer's card: wait, or move Glimmer with `HEARTH_GLIMMER_GPU` (and `HEARTH_GLIMMER_GPU_UTIL`) in `.env` |
+| Docling out of memory | it shares GPU 0 with Glimmer when that is on; lower `HEARTH_GLIMMER_GPU_UTIL` or the image pool |
+| `up` says another program is using the GPU | only with `HEARTH_LOCAL_CHAT=1`: another app has Glimmer's card: wait, or move Glimmer with `HEARTH_GLIMMER_GPU` (and `HEARTH_GLIMMER_GPU_UTIL`) in `.env` |

@@ -41,6 +41,14 @@ def clone_fields(relative: str, class_name: str) -> set[str]:
     return {n.target.id for n in cls.body if isinstance(n, ast.AnnAssign)}
 
 
+@pytest.fixture(autouse=True)
+def _no_secret_files_of_this_machine(tmp_path, monkeypatch):
+    """The default secret files are looked up beside ROOT; a test must never read the real ones."""
+    monkeypatch.setattr(hc, "ROOT", tmp_path / "checkout")
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_FILE"):
+        monkeypatch.delenv(name, raising=False)
+
+
 def test_placeholder_is_replaced_everywhere():
     value = {
         "key": "${HEARTH_API_KEY}",
@@ -328,6 +336,12 @@ class FakeWebUI:
         ]
         self.models = {}
         self.tools = {}
+        self.openai = {
+            "ENABLE_OPENAI_API": True,
+            "OPENAI_API_BASE_URLS": ["http://vllm-glimmer-gptq:8000/v1"],
+            "OPENAI_API_KEYS": ["EMPTY"],
+            "OPENAI_API_CONFIGS": {},
+        }
         self.permissions = {"chat": {"file_upload": True}, "features": {"notes": True}}
         self.admin_config = {
             "ENABLE_SIGNUP": True,
@@ -379,6 +393,13 @@ class FakeWebUI:
         return FakeResponse(json.dumps(result).encode())
 
     def route(self, method, path, query, body):
+        if path.startswith("/openai/"):
+            if method == "POST":
+                assert path == "/openai/config/update"
+                self.openai = body
+            else:
+                assert path == "/openai/config"
+            return self.openai
         parts = path.removeprefix("/api/v1/").split("/")
         handler = getattr(self, f"_{parts[0]}")
         return handler(method, parts[1:], query, body)
@@ -521,6 +542,7 @@ def test_configure_grants_models_and_tools_to_the_groups(configured):
         "hearth-code": ["Family"],
         "hearth-kids": ["Family", "Kids"],
         "muse-glimmer-gptq": ["Family", "Kids"],
+        "claude-haiku-5-5": ["Family", "Kids"],
     }
     assert set(fake.tools) == {
         "hearth_conversation",
@@ -767,7 +789,7 @@ def test_hearth_configures_without_an_opensuite_token():
 def test_the_opensuite_tool_settings_fill_in_without_a_public_url():
     # No HEARTH_PUBLIC_URL: the tool gets an empty host (no links) instead of stopping configure.
     valves = json.loads(
-        (hc.ROOT / "hearth/webui/tools/hearth_opensuite.valves.json").read_text()
+        (REPO / "hearth/webui/tools/hearth_opensuite.valves.json").read_text()
     )
     env = hc.with_app_links({name: "" for name in hc.OPTIONAL_ENV})
     assert hc.substitute(valves, env)["public_host"] == ""
@@ -799,3 +821,93 @@ def test_the_opensuite_token_is_read_from_the_sibling_checkout_by_default(
     assert hc.with_secret_files({})["OPENSUITE_TOOL_TOKEN"] == "made-by-make_secrets"
     token.unlink()
     assert "OPENSUITE_TOOL_TOKEN" not in hc.with_secret_files({})
+
+
+# --- the Claude connection ----------------------------------------------------------------
+
+
+CLAUDE_URL = "https://api.anthropic.com/v1"
+
+
+def test_the_claude_connection_is_added_beside_the_local_one(configured, monkeypatch):
+    fake, argv, _ = configured
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-claude-key")
+    assert hc.main(argv) == 0
+    assert fake.openai["ENABLE_OPENAI_API"] is True
+    assert fake.openai["OPENAI_API_BASE_URLS"] == [
+        "http://vllm-glimmer-gptq:8000/v1",
+        CLAUDE_URL,
+    ]
+    assert fake.openai["OPENAI_API_KEYS"] == ["EMPTY", "test-claude-key"]
+    assert fake.openai["OPENAI_API_CONFIGS"] == {
+        "1": {"enable": True, "model_ids": ["claude-haiku-5-5"]}
+    }
+    # the connection is in place before the presets that sit on its model
+    paths = [path for path, _ in fake.posts]
+    assert paths.index("/openai/config/update") < paths.index("/api/v1/models/create")
+
+
+def test_a_second_run_updates_the_claude_connection_in_place(configured, monkeypatch):
+    fake, argv, _ = configured
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "old-key")
+    assert hc.main(argv) == 0
+    fake.openai["OPENAI_API_CONFIGS"]["1"]["tags"] = ["cloud"]
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "new-key")
+    assert hc.main(argv) == 0
+    assert fake.openai["OPENAI_API_BASE_URLS"].count(CLAUDE_URL) == 1
+    assert fake.openai["OPENAI_API_KEYS"] == ["EMPTY", "new-key"]
+    assert fake.openai["OPENAI_API_CONFIGS"]["1"]["tags"] == ["cloud"]
+
+
+def test_without_a_key_the_claude_connection_is_left_out(configured, caplog):
+    fake, argv, _ = configured
+    with caplog.at_level("INFO", logger="hearth_configure"):
+        assert hc.main(argv) == 0
+    assert "/openai/config/update" not in [path for path, _ in fake.posts]
+    assert fake.openai["OPENAI_API_BASE_URLS"] == ["http://vllm-glimmer-gptq:8000/v1"]
+    assert "ANTHROPIC_API_KEY is not set" in caplog.text
+
+
+def test_a_dry_run_shows_no_connection_key(configured, monkeypatch, caplog):
+    fake, argv, _ = configured
+    fake.openai["OPENAI_API_KEYS"] = ["someone-elses-key"]
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-claude-key")
+    with caplog.at_level("INFO", logger="hearth_configure"):
+        assert hc.main([*argv, "--dry-run", "--only", "claude"]) == 0
+    assert "would POST /openai/config/update" in caplog.text
+    assert "test-claude-key" not in caplog.text
+    assert "someone-elses-key" not in caplog.text
+
+
+def test_the_claude_key_is_a_secret_hearth_can_do_without():
+    assert "ANTHROPIC_API_KEY" in hc.SECRET_ENV
+    assert "ANTHROPIC_API_KEY" in hc.OPTIONAL_ENV
+
+
+def test_the_claude_key_is_read_from_opensuites_key_file_by_default(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(hc, "ROOT", tmp_path / "run_openwebui")
+    assert "ANTHROPIC_API_KEY" not in hc.with_secret_files({})
+    key = tmp_path / "OpenSuite" / "secrets" / "llm_api_key"
+    key.parent.mkdir(parents=True)
+    key.write_text("key-from-the-file\n")
+    assert hc.with_secret_files({})["ANTHROPIC_API_KEY"] == "key-from-the-file"
+
+
+@pytest.mark.checkout
+def test_the_claude_connection_uses_open_webuis_routes_and_fields():
+    source = (CLONE / "backend/open_webui/routers/openai.py").read_text()
+    assert "@router.get('/config')" in source
+    assert "@router.post('/config/update')" in source
+    body = hc.claude_payload({}, "k")
+    assert set(body) == clone_fields("routers/openai.py", "OpenAIConfigForm")
+    main = (CLONE / "backend/open_webui/main.py").read_text()
+    assert "openai.router, prefix='/openai'" in main
+
+
+def test_the_connection_offers_the_model_the_presets_sit_on():
+    presets = (REPO / "hearth/webui/models").glob("hearth*.json")
+    assert {json.loads(p.read_text())["base_model_id"] for p in presets} == {
+        hc.CLAUDE_MODEL
+    }

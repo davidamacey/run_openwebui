@@ -1,6 +1,6 @@
 [
   {"step": "Sign up", "route": "http://<server>:8010", "desc": "A family member opens Hearth on a phone or laptop. The admin approves the account. It starts in the Kids group."},
-  {"step": "Ask", "route": "Hearth / Hearth Kids", "desc": "Chat, attach a photo or a document. The local model answers."},
+  {"step": "Ask", "route": "Hearth / Hearth Kids", "desc": "Chat, attach a photo or a document. Claude answers."},
   {"step": "Create", "route": "generate_image, generate_video, generate_speech", "desc": "The model calls a tool. The right image, video or speech model starts when it is needed."},
   {"step": "Use your own apps", "route": "hearth_* tools", "desc": "Adults ask about photos, transcripts, recordings and the home camera."},
   {"step": "Find it again", "route": "Library > Media", "desc": "Every picture, video and audio file you made is in your own gallery."},

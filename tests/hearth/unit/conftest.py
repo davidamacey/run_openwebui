@@ -37,9 +37,9 @@ def make_models_root(tmp_path: Path, data: dict, finished: bool = True) -> Path:
 
 @pytest.fixture
 def stack(tmp_path: Path, registry: dict):
-    """Rendered files for the `home` profile in tmp_path and gateway settings pointing at them."""
+    """Rendered files for the `home` profile, local chat on, in tmp_path and gateway settings pointing at them."""
     root = make_models_root(tmp_path, registry)
-    env = {"HEARTH_MODELS_ROOT": str(root)}
+    env = {"HEARTH_MODELS_ROOT": str(root), "HEARTH_LOCAL_CHAT": "1"}
     generated = tmp_path / "generated"
     generated.mkdir()
     for name, text in render_all(registry, "home", env).items():

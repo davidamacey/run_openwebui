@@ -3,11 +3,11 @@ title: What Hearth is
 sidebar_label: Introduction
 ---
 
-Hearth is a home AI studio for one household. It is a single [Open WebUI](https://github.com/open-webui/open-webui) that everyone on the home network opens from a phone or a laptop. The models run on your own server.
+Hearth is a home AI studio for one household. It is a single [Open WebUI](https://github.com/open-webui/open-webui) that everyone on the home network opens from a phone or a laptop. Picture, video and speech models run on your own server. Chat runs on Claude through the Anthropic API, or optionally on a local model.
 
 ## What the family can do
 
-- **Chat** with a local model, and ask about photos and documents. See [Chat and models](../guides/chat-and-models.mdx).
+- **Chat**, and ask about photos and documents. See [Chat and models](../guides/chat-and-models.mdx).
 - **Make pictures and short videos.** See [Images and video](../guides/images-and-video.mdx).
 - **Hear text read aloud**, in named or saved voices. **Clean up and transcribe recordings.** See [Speech and recordings](../guides/speech.mdx).
 - **Ask about your own apps**: the [photo library](../guides/photos.mdx), [past recordings](../guides/transcripts.mdx) and the [home camera](../guides/home-camera.mdx).
@@ -17,12 +17,13 @@ Hearth is a home AI studio for one household. It is a single [Open WebUI](https:
 
 ## What stays at home, and what leaves
 
-Chat, documents, pictures, video, speech and recordings are handled by models on your server.
+Pictures, video, speech and recordings are handled by models on your server, and documents are parsed there.
 
 These things do go out to the internet:
 
 | What | Where it goes | Who can trigger it |
 |---|---|---|
+| Chats with the assistants, with attached photos, document text and chat tool results | Anthropic, whose Claude model answers ([details](../guides/chat-and-models.mdx#the-chat-model)) | Every account, children's too |
 | Web search words | Public search engines, through your own SearXNG | Family accounts |
 | Pages opened from search results | Those sites | Family accounts |
 | Hearth Build web search and fetch | Exa's search service and the fetched sites | The admin only |

@@ -16,13 +16,15 @@
 #
 # The profile is HEARTH_PROFILE (default one-card; two-card and home are in the registry). .env is read by a
 # small parser, never sourced: values with `$` or spaces stay intact and nothing is evaluated.
+# The local chat model (Glimmer) starts only with HEARTH_LOCAL_CHAT=1; without it the chat runs on Claude and needs no GPU.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 PROJECT=run_openwebui
 GENERATED=hearth/generated
-SERVICES=(vllm-glimmer-gptq open-webui docling tika searxng hearth-swap hearth-gateway)
+SERVICES=(open-webui docling tika searxng hearth-swap hearth-gateway)
+LOCAL_CHAT_SERVICE=vllm-glimmer-gptq
 BUILD_SERVICES=(hearth-build hearth-build-egress)
 GATEWAY_URL="http://127.0.0.1:8032"
 SWAP_URL="http://127.0.0.1:8031"
@@ -61,6 +63,10 @@ lease_defaults() {
 
 profile() {
     echo "${HEARTH_PROFILE:-one-card}"
+}
+
+local_chat_enabled() {
+    [[ "${HEARTH_LOCAL_CHAT:-}" == "1" ]]
 }
 
 # The sandbox layer also puts Open WebUI and Glimmer on the sandbox network, so once its key exists every compose call
@@ -103,6 +109,11 @@ warn_projects_size() {
     fi
 }
 
+# For the commands that also work before there is an .env.
+load_env_if_present() {
+    [[ ! -f .env ]] || load_env .env
+}
+
 render() {
     python3 -B scripts/hearth_render.py --profile "${1:-$(profile)}"
 }
@@ -142,7 +153,7 @@ api() {
 check_gpu_free() {
     command -v nvidia-smi > /dev/null || return 0
     local ids=() name uuid gpu pid id mine
-    for name in "${SERVICES[@]}" hearth-webui; do
+    for name in "$LOCAL_CHAT_SERVICE" "${SERVICES[@]}" hearth-webui; do
         id="$(docker inspect -f '{{.Id}}' "$name" 2> /dev/null || true)"
         [[ -n "$id" ]] && ids+=("$id")
     done
@@ -183,11 +194,16 @@ cmd_up() {
     load_env .env
     [[ -n "${HEARTH_API_KEY:-}" ]] || die "HEARTH_API_KEY is not set in .env"
     render
-    ((force)) || check_gpu_free
+    local services=("${SERVICES[@]}")
+    if local_chat_enabled; then
+        ((force)) || check_gpu_free
+        services+=("$LOCAL_CHAT_SERVICE")
+    fi
     remove_stale_models
     make_dirs
-    compose up -d --wait --wait-timeout 900 "${SERVICES[@]}"
+    compose up -d --wait --wait-timeout 900 "${services[@]}"
     echo "hearth: $(profile) profile is up"
+    local_chat_enabled || echo "hearth: the local chat model is off (HEARTH_LOCAL_CHAT=1 starts it)"
 }
 
 cmd_down() {
@@ -195,7 +211,7 @@ cmd_down() {
     if [[ -n "${HEARTH_API_KEY:-}" ]]; then
         api POST "$SWAP_URL/api/models/unload" > /dev/null 2>&1 || true
     fi
-    local stop=("${SERVICES[@]}")
+    local stop=("$LOCAL_CHAT_SERVICE" "${SERVICES[@]}")
     if build_enabled; then stop+=("${BUILD_SERVICES[@]}"); fi
     compose stop "${stop[@]}"
     remove_stale_models
@@ -214,6 +230,7 @@ cmd_status() {
 }
 
 cmd_models() {
+    load_env_if_present
     python3 -B scripts/hearth_render.py --profile "$(profile)" --list
 }
 
@@ -258,12 +275,13 @@ cmd_build_sandbox() {
             compose build hearth-build
             ;;
         up)
+            local_chat_enabled || die "the coding agent runs on the local chat model; set HEARTH_LOCAL_CHAT=1 (it needs a GPU)"
             render
             [[ -f hearth/build/std/KIT_REV ]] || bash scripts/hearth_build_std.sh
             ((force)) || check_gpu_free
             # Made here so they belong to you; the sandbox user is uid 1000, as this account must be.
             mkdir -p "$(projects_dir)"
-            compose up -d --wait --wait-timeout 900 hearth-build-egress hearth-build vllm-glimmer-gptq open-webui
+            compose up -d --wait --wait-timeout 900 hearth-build-egress hearth-build "$LOCAL_CHAT_SERVICE" open-webui
             echo "hearth: the build sandbox is up; now run: scripts/hearth.sh configure --only machine"
             ;;
         down)
@@ -320,6 +338,7 @@ cmd="${1:-}"
 if (($# > 0)); then shift; fi
 case "$cmd" in
     render)
+        load_env_if_present
         if [[ "${1:-}" == "--profile" ]]; then render "${2:?profile name}"; else render; fi
         ;;
     build) cmd_build ;;

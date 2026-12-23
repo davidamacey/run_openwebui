@@ -18,7 +18,7 @@ scripts/hearth.sh build-sandbox up            # start the sandbox and its proxy
 scripts/hearth.sh configure --only machine    # register the Machine (admin only)
 ```
 
-`build-sandbox up` recreates Open WebUI and the chat model once, because both join the sandbox's network.
+The agent runs on the local chat model: set `HEARTH_LOCAL_CHAT=1` in `.env` first; `build-sandbox up` refuses without it. `build-sandbox up` recreates Open WebUI and that model once, because both join the sandbox's network.
 
 :::caution[The standards kit is private]
 `build-sandbox build` copies the owner's coding standards and skills into the image from a private repository (`HEARTH_KIT_REPO`, at the commit `HEARTH_KIT_REV`). Without a repository of your own in that place, the build stops.

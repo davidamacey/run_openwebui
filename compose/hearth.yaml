@@ -1,4 +1,5 @@
-# Hearth overlay: one Open WebUI for the household, Glimmer as the chat model, Docling for documents.
+# Hearth overlay: one Open WebUI for the household, Docling for documents. Chat runs on Claude (the connection is added by
+# scripts/hearth_configure.py); the local Glimmer model is optional and off unless HEARTH_LOCAL_CHAT=1.
 #
 #   docker compose -f docker-compose.yaml -f compose/glimmer-gptq.yaml -f compose/hearth.yaml up -d vllm-glimmer-gptq open-webui
 #
@@ -23,7 +24,7 @@ services:
       ENABLE_SIGNUP: "true"
       DEFAULT_USER_ROLE: pending
       ENABLE_OLLAMA_API: "false"
-      # Chat: Glimmer only (OpenCode uses the same server on the host).
+      # The local chat connection (OpenCode uses the same server on the host); it lists no model while Glimmer is off.
       OPENAI_API_BASE_URLS: http://vllm-glimmer-gptq:8000/v1
       OPENAI_API_KEYS: EMPTY
       DEFAULT_MODELS: hearth
@@ -45,7 +46,7 @@ services:
       DOCLING_API_TIMEOUT: "300"
       TIKA_SERVER_URL: http://tika:9998
 
-  # A reboot brings Glimmer back by itself (decision D3). The model layers keep restart "no" for every other use.
+  # Once started, a reboot brings Glimmer back by itself (decision D3). The model layers keep restart "no" for every other use.
   vllm-glimmer-gptq:
     restart: unless-stopped
 

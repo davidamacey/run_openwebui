@@ -5,7 +5,7 @@ sidebar_label: Running it
 
 ## After a reboot
 
-Docker starts the Hearth services again by itself: Open WebUI, the chat model, Docling, Tika and the studio services. You type nothing, if Docker is enabled at boot, `.env` is in place and the Open WebUI image was built before. Image and video models start on the first request. A full reboot has not been exercised.
+Docker starts the Hearth services again by itself: Open WebUI, Docling, Tika and the studio services, and the local chat model if it was running. You type nothing, if Docker is enabled at boot, `.env` is in place and the Open WebUI image was built before. Image and video models start on the first request. A full reboot has not been exercised.
 
 ## Status and logs
 
@@ -37,12 +37,18 @@ For a newer Open WebUI release, see [keeping the branch current](../open-webui-m
 
 ## Sharing the GPUs
 
-`scripts/hearth.sh up` refuses to start while another program uses Glimmer's card (GPU 0 unless you move it).
+Chat runs on Claude, so `scripts/hearth.sh up` starts no model on a GPU: image and video models start on request and unload after a quiet time, and Docling keeps a small share of GPU 0.
 
-When that card is taken, move Glimmer to another one and give it a smaller share if it has to sit beside another app. Put both lines in `.env`, or set them for one start:
+The local chat model (Glimmer) holds about 30 GB of a card for as long as it runs, so it is off unless `HEARTH_LOCAL_CHAT=1`. Turning the setting off does not stop one that is already running:
 
 ```bash
-HEARTH_GLIMMER_GPU=2 HEARTH_GLIMMER_GPU_UTIL=0.85 scripts/hearth.sh up
+docker stop vllm-glimmer-gptq
+```
+
+With the setting on, `up` refuses to start while another program uses Glimmer's card (GPU 0 unless you move it). When that card is taken, move Glimmer to another one and give it a smaller share if it has to sit beside another app. Put both lines in `.env`, or set them for one start:
+
+```bash
+HEARTH_LOCAL_CHAT=1 HEARTH_GLIMMER_GPU=2 HEARTH_GLIMMER_GPU_UTIL=0.85 scripts/hearth.sh up
 ```
 
 The card must be in `hearth/registry.yaml` and the share between 0.1 and 0.95; `render` refuses anything else. Glimmer GPTQ needs about 30 GB of the card at 0.74 or more, so ask the app that owns the card before you start it there.

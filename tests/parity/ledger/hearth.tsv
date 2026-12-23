@@ -1,0 +1,1 @@
+tests/hearth/unit/test_presets.py::test_code_preset_has_no_creative_defaults_and_high_effort	tests/hearth/unit/test_presets.py::test_presets_run_on_claude_haiku (effort) and test_code_preset_has_no_creative_defaults

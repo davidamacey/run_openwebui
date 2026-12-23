@@ -48,6 +48,8 @@ services:
       TZ: America/New_York
       HEARTH_API_KEY: ${HEARTH_API_KEY:?set HEARTH_API_KEY in .env}
       HEARTH_PROFILE: ${HEARTH_PROFILE:-one-card}
+      # A change recreates the gateway, which reads the rendered availability when it starts.
+      HEARTH_LOCAL_CHAT: ${HEARTH_LOCAL_CHAT:-0}
       OPENSPEAKERS_API_TOKEN: ${OPENSPEAKERS_API_TOKEN:-}
       # Phone alerts when a service or app goes down or comes back (docs/HEARTH.md, Status alerts). Empty turns them off.
       HEARTH_NTFY_URL: ${HEARTH_NTFY_URL-http://ntfy/hearth-status}

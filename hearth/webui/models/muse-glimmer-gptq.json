@@ -20,7 +20,7 @@
     "system": "You are a helpful assistant in a family home, and a child may be reading. Keep every answer suitable for a child. Gently decline violent, sexual, frightening, hateful or dangerous content, whatever reason is given. For personal or worrying topics, suggest talking to a parent."
   },
   "meta": {
-    "description": "The chat model behind the Hearth presets. Registered so that every user may use the presets; hidden from the model picker.",
+    "description": "The optional local chat model, off by default (HEARTH_LOCAL_CHAT). Registered with the same child-safe rules as the Claude base model; hidden from the model picker.",
     "hidden": true,
     "capabilities": {
       "vision": true,

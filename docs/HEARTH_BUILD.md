@@ -2,6 +2,8 @@
 
 Give it an idea in a chat; an agent (OpenCode on Glimmer) makes a project, plans it, writes and tests the code, commits it, and leaves it so Claude Code, Codex or OpenCode can carry on. It works inside one sandbox container that Open WebUI calls a **Machine**. Only the admin can see it.
 
+It needs the local model: set `HEARTH_LOCAL_CHAT=1` in `.env` (Glimmer takes about 30 GB of its GPU). `build-sandbox up` refuses without it.
+
 Status: phase 1 built and unit-tested; **not yet run as containers** (see [What is not verified](#what-is-not-verified)). Starting a finished project as a running stack is phase 2.
 
 ## Bring it up

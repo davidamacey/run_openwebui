@@ -40,13 +40,20 @@ class ConnectionService:
     def __init__(
         self,
         registry: dict[str, Any],
+        availability: dict[str, dict[str, Any]],
         upstream: Upstream,
         timeout_s: float,
         slow_s: float,
         cache_s: float,
         clock: Callable[[], float] = time.monotonic,
     ):
-        self._conns = list(registry.get("connections", []))
+        # A connection to a model that is switched off or not placed is left out: it is not broken.
+        self._conns = [
+            conn
+            for conn in registry.get("connections", [])
+            if "model" not in conn
+            or availability.get(conn["model"], {}).get("available")
+        ]
         self._up = upstream
         self._timeout = timeout_s
         self._slow = slow_s

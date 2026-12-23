@@ -12,7 +12,10 @@ MODELS = sorted((ROOT / "hearth/webui/models").glob("*.json"))
 PRESETS = [p for p in MODELS if json.loads(p.read_text()).get("base_model_id")]
 TOOLS = ROOT / "hearth/webui/tools"
 CLONE = Path(os.environ.get("HEARTH_WEBUI_REPO", "/mnt/nvm/repos/open-webui"))
-BASE = ROOT / "hearth/webui/models/muse-glimmer-gptq.json"
+CLAUDE = "claude-haiku-5-5"
+BASES = [
+    ROOT / f"hearth/webui/models/{name}.json" for name in (CLAUDE, "muse-glimmer-gptq")
+]
 KIDS = ROOT / "hearth/webui/models/hearth-kids.json"
 
 
@@ -76,8 +79,23 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
     assert "photo tools" in system and "answer only from them" in system
     assert "transcript tools" in system and "share links" in system
     assert preset["params"]["function_calling"] == "native"
-    assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert len(preset["meta"]["suggestion_prompts"]) == 4
+
+
+@pytest.mark.parametrize(
+    ("name", "effort"),
+    [("hearth", "low"), ("hearth-kids", "low"), ("hearth-code", "medium")],
+)
+def test_presets_run_on_claude_haiku(name, effort):
+    preset = load(ROOT / f"hearth/webui/models/{name}.json")
+    assert preset["base_model_id"] == CLAUDE
+    assert preset["params"]["reasoning_effort"] == effort
+
+
+@pytest.mark.parametrize("path", MODELS, ids=lambda p: p.stem)
+def test_no_preset_sends_sampling_settings(path):
+    """Claude Haiku 5.5 answers 400 to a temperature, top_p or top_k."""
+    assert not {"temperature", "top_p", "top_k"} & set(load(path)["params"])
 
 
 def readers(path):
@@ -106,11 +124,9 @@ def test_hearth_kids_is_readable_by_family_and_kids():
     assert readers(KIDS) == ["Family", "Kids"]
 
 
-def test_code_preset_has_no_creative_defaults_and_high_effort():
+def test_code_preset_has_no_creative_defaults():
     preset = load(ROOT / "hearth/webui/models/hearth-code.json")
     assert not preset["meta"].get("defaultFeatureIds")
-    assert preset["params"]["reasoning_effort"] == "xhigh"
-    assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert "generate_image" not in preset["params"]["system"]
 
 
@@ -177,7 +193,6 @@ def test_hearth_kids_makes_pictures_and_videos_and_nothing_else():
     preset = load(KIDS)
     meta = preset["meta"]
     assert preset["name"] == "Hearth Kids"
-    assert preset["base_model_id"] == "muse-glimmer-gptq"
     assert preset["params"]["function_calling"] == "native"
     assert meta["defaultFeatureIds"] == ["image_generation", "video_generation"]
     assert "toolIds" not in meta
@@ -212,9 +227,11 @@ def test_hearth_kids_prompt_covers_child_safety():
 
 
 @pytest.mark.checkout
-def test_the_base_model_opened_directly_is_guarded():
+@pytest.mark.parametrize("path", BASES, ids=lambda p: p.stem)
+def test_the_base_model_opened_directly_is_guarded(path):
     """Kids must be able to read the base model, so it can be chosen by address (?model=)."""
-    base = load(BASE)
+    base = load(path)
+    assert base["id"] == path.stem and base["base_model_id"] is None
     meta = base["meta"]
     system = base["params"]["system"].lower()
     for words in ("child", "violent", "sexual", "dangerous", "parent"):
@@ -239,6 +256,6 @@ def test_web_search_and_memory_are_on_in_hearth_only():
     for name in ("web_search", "memory"):
         assert meta["capabilities"][name] is True
         assert meta["builtinTools"][name] is True
-    for other in ("hearth-kids", "hearth-code", "muse-glimmer-gptq"):
+    for other in ("hearth-kids", "hearth-code", CLAUDE, "muse-glimmer-gptq"):
         caps = load(ROOT / f"hearth/webui/models/{other}.json")["meta"]["capabilities"]
         assert caps["web_search"] is False, other
