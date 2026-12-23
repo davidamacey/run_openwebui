@@ -542,6 +542,7 @@ def test_configure_grants_models_and_tools_to_the_groups(configured):
         "hearth-code": ["Family"],
         "hearth-kids": ["Family", "Kids"],
         "muse-glimmer-gptq": ["Family", "Kids"],
+        "claude-haiku-5-5": ["Family", "Kids"],
     }
     assert set(fake.tools) == {
         "hearth_conversation",
@@ -903,3 +904,10 @@ def test_the_claude_connection_uses_open_webuis_routes_and_fields():
     assert set(body) == clone_fields("routers/openai.py", "OpenAIConfigForm")
     main = (CLONE / "backend/open_webui/main.py").read_text()
     assert "openai.router, prefix='/openai'" in main
+
+
+def test_the_connection_offers_the_model_the_presets_sit_on():
+    presets = (REPO / "hearth/webui/models").glob("hearth*.json")
+    assert {json.loads(p.read_text())["base_model_id"] for p in presets} == {
+        hc.CLAUDE_MODEL
+    }
