@@ -7,6 +7,7 @@
     python3 -I scripts/gate.py remove-user <name>
     python3 -I scripts/gate.py add-app <app> [--redirect /callback/path]
     python3 -I scripts/gate.py rotate <app>
+    python3 -I scripts/gate.py networks
 
 Secrets are written mode 600 into gate/secrets/ (test-account passwords into .claude/work/); only names are printed.
 Password and client-secret hashes come from the pinned Authelia image (`authelia crypto hash generate`,
@@ -17,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import getpass
-import ipaddress
 import json
 import logging
 import os
@@ -50,7 +50,6 @@ RANDOM_SECRETS = (
     "oidc_hmac_secret",
     "valkey_password",
 )
-PROBE_NETWORK = "hearth-gate-probe"
 TEST_USERS = (
     ("t-family", ["Family"]),
     ("t-family2", ["Family"]),
@@ -86,7 +85,7 @@ def image(service: str) -> str:
 
 
 class Admin:
-    """Everything that changes gate/. `run`, `subnets` and `work` are swapped in tests."""
+    """Everything that changes gate/. `run`, `subnets` (the Docker networks) and `work` are swapped in tests."""
 
     def __init__(
         self,
@@ -107,12 +106,7 @@ class Admin:
     # --- init ----------------------------------------------------------------------------------------------------
 
     def init(
-        self,
-        domain: str = "",
-        lan: str = "",
-        bind: str = "",
-        email: str = "",
-        subnet: str = "",
+        self, domain: str = "", lan: str = "", bind: str = "", email: str = ""
     ) -> None:
         """Make what is missing. Settings and secrets that exist are never changed."""
         env_file = self.gate / ".env"
@@ -123,7 +117,7 @@ class Admin:
             "--email": email,
         }
         if env_file.exists():
-            if any(given.values()) or subnet:
+            if any(given.values()):
                 raise GateError(
                     "gate/.env exists; edit gate/.env instead of passing settings"
                 )
@@ -140,14 +134,15 @@ class Admin:
                 "GATE_ACME_STAGING": "true",
                 "GATE_ACME_EMAIL": email,
             }
-        env = self._network_settings(env, subnet)
+        # Checked before anything is written.
+        render_.check_networks(render_.Settings.from_env(env), self.subnets())
         if not env_file.exists():
             write_private(env_file, "".join(f"{k}={v}\n" for k, v in env.items()))
         self._make_folders()
         apps_file = self.gate / "apps.yaml"
         if not apps_file.exists():
             shutil.copy(self.gate / "apps.example.yaml", apps_file)
-        self._make_network(env)
+        self.make_networks()
         self._make_secrets()
         log.info("settings are in gate/.env, the app list in gate/apps.yaml")
         if not (self.gate / "secrets/cf_dns_token").exists():
@@ -155,38 +150,22 @@ class Admin:
                 "still yours to do: save the Cloudflare token to gate/secrets/cf_dns_token"
             )
 
-    def _network_settings(self, env: dict[str, str], subnet: str) -> dict[str, str]:
-        """Choose the Docker range and Traefik's address, and check them all before anything is written."""
-        docker = dict(self.subnets())
-        subnet = env.get("GATE_SUBNET") or subnet
-        if render_.NETWORK in docker:
-            subnet = subnet or str(docker[render_.NETWORK][0])
-        subnet = subnet or self._free_range()
-        base = ipaddress.IPv4Network(subnet)
-        env = {**env, "GATE_SUBNET": subnet}
-        env.setdefault("GATE_TRAEFIK_ADDR", str(base.network_address + 10))
-        render_.check_networks(render_.Settings.from_env(env), docker)
-        return env
+    def make_networks(self) -> None:
+        """Make each app's network where it is missing; the gate's compose file and the app's overlay call it external.
 
-    def _free_range(self) -> str:
-        """Let Docker pick a range that is free, then give it back."""
-        self.run(["docker", "network", "create", PROBE_NETWORK])
-        try:
-            return str(self.subnets()[PROBE_NETWORK][0])
-        finally:
-            self.run(["docker", "network", "rm", PROBE_NETWORK])
-
-    def _make_network(self, env: Mapping[str, str]) -> None:
-        if render_.NETWORK in self.subnets():
-            return
-        subnet = ipaddress.IPv4Network(env["GATE_SUBNET"])
-        # Containers get addresses from the upper half, so none takes Traefik's.
-        upper = list(subnet.subnets(prefixlen_diff=1))[1]
-        self.run(
-            ["docker", "network", "create", "--subnet", str(subnet)]
-            + ["--ip-range", str(upper), render_.NETWORK]
-        )
-        log.info("made the network %s", render_.NETWORK)
+        Internal (https://docs.docker.com/reference/cli/docker/network/create/#network-internal-mode): only Traefik
+        and the app meet on it, and no traffic leaves or enters the server by it.
+        """
+        existing = self.subnets()
+        for app in self.apps():
+            if app.network in existing:
+                continue
+            label = f"hearth.gate.app={app.id}"
+            self.run(
+                ["docker", "network", "create", "--internal", "--label", label]
+                + [app.network]
+            )
+            log.info("made the network %s", app.network)
 
     def _make_folders(self) -> None:
         for name in (
@@ -458,7 +437,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    init = sub.add_parser("init", help="settings, secrets, folders and the network")
+    init = sub.add_parser("init", help="settings, secrets, folders and the networks")
     init.add_argument(
         "--domain", default="", help="the household sub-domain, home.<domain>"
     )
@@ -467,11 +446,6 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         "--bind", default="", help="the server's fixed home-network address"
     )
     init.add_argument("--email", default="", help="for the Let's Encrypt account")
-    init.add_argument(
-        "--gate-subnet",
-        default="",
-        help="range of the Docker network (else a free one)",
-    )
     add = sub.add_parser("add-user", help="a person who may sign in")
     add.add_argument("name", nargs="?")
     add.add_argument("--group", action="append", default=[], choices=render_.GROUPS)
@@ -486,6 +460,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     app.add_argument("app")
     app.add_argument("--redirect", default="", help="OIDC callback path of the app")
     sub.add_parser("rotate", help="a new secret for one app").add_argument("app")
+    sub.add_parser("networks", help="make each app's missing Docker network")
     sub.add_parser("validate", help="check the rendered Authelia configuration")
     return parser.parse_args(argv)
 
@@ -503,9 +478,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     admin = Admin()
     try:
         if args.command == "init":
-            admin.init(
-                args.domain, args.lan_subnet, args.bind, args.email, args.gate_subnet
-            )
+            admin.init(args.domain, args.lan_subnet, args.bind, args.email)
         elif args.command == "add-user" and args.test:
             admin.add_test_users()
         elif args.command == "add-user":
@@ -519,6 +492,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             admin.remove_user(args.name)
         elif args.command == "add-app":
             admin.add_app(args.app, args.redirect)
+        elif args.command == "networks":
+            admin.make_networks()
         elif args.command == "validate":
             admin.validate()
         else:

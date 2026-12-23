@@ -4,7 +4,8 @@
     python3 -I scripts/gate_render.py [--gate-dir gate]
 
 Reads gate/.env, gate/apps.yaml and the gate secrets and writes gate/.rendered/ (git-ignored, mode 600: the routes hold
-the per-app secrets). It refuses, and writes nothing, when an input would weaken the gate. Nothing secret is printed.
+the per-app secrets): the Traefik, Authelia and Valkey configuration, and the compose file that puts Traefik on each
+app's network. It refuses, and writes nothing, when an input would weaken the gate. Nothing secret is printed.
 """
 
 from __future__ import annotations
@@ -27,13 +28,17 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I leaves it out
 
-from edge import DOMAIN, read_env, write_private  # needs the line above
+from edge import (  # needs the line above
+    APP_NETWORK_PREFIX,
+    DOMAIN,
+    read_env,
+    write_private,
+)
 
 log = logging.getLogger("gate")
 
 ROOT = Path(__file__).resolve().parent.parent
 GATE_DIR = ROOT / "gate"
-NETWORK = "homelab_gate"
 AUTH_URL = "http://hearth-gate-authelia:9091"
 ACME_STAGING = "https://acme-staging-v02.api.letsencrypt.org/directory"
 ACME_PRODUCTION = "https://acme-v02.api.letsencrypt.org/directory"
@@ -70,8 +75,6 @@ class Settings:
     domain: str
     bind: ipaddress.IPv4Address
     lan: Network
-    subnet: Network
-    traefik: ipaddress.IPv4Address
     remember_me: str
     staging: bool
     email: str
@@ -87,8 +90,6 @@ class Settings:
         try:
             bind = ipaddress.IPv4Address(need("GATE_BIND_ADDR"))
             lan = ipaddress.IPv4Network(need("GATE_LAN_SUBNET"))
-            subnet = ipaddress.IPv4Network(need("GATE_SUBNET"))
-            traefik = ipaddress.IPv4Address(need("GATE_TRAEFIK_ADDR"))
         except ValueError as err:
             raise RenderError(f"an address in gate/.env is not valid: {err}") from err
         domain = need("GATE_DOMAIN").lower()
@@ -107,8 +108,6 @@ class Settings:
             domain=domain,
             bind=bind,
             lan=lan,
-            subnet=subnet,
-            traefik=traefik,
             remember_me=remember_me,
             staging=staging == "true",
             email=email,
@@ -140,6 +139,11 @@ class App:
     client_id: str = ""
     client_name: str = ""
     redirect_path: str = ""
+
+    @property
+    def network(self) -> str:
+        """The app's own network: only Traefik and this app are on it."""
+        return APP_NETWORK_PREFIX + self.id
 
 
 def _need(ok: object, app: str, what: str) -> None:
@@ -265,31 +269,13 @@ def check_networks(settings: Settings, docker: Mapping[str, Sequence[Network]]) 
         raise RenderError(
             f"GATE_LAN_SUBNET {lan} is wider than a home network (/16 at most)"
         )
-    if lan.overlaps(settings.subnet):
-        raise RenderError(
-            f"GATE_SUBNET {settings.subnet} overlaps GATE_LAN_SUBNET {lan}"
-        )
     for name, ranges in docker.items():
-        if name == NETWORK and settings.subnet not in ranges:
-            raise RenderError(
-                f"the network {NETWORK} does not use GATE_SUBNET {settings.subnet}"
-            )
         clash = [r for r in ranges if r.overlaps(lan)]
         if clash:
             raise RenderError(
                 f"GATE_LAN_SUBNET {lan} overlaps the Docker network {name} ({clash[0]}); "
                 "its containers would count as at home"
             )
-    # The first host address is the network's gateway.
-    reserved = (
-        settings.subnet.network_address,
-        settings.subnet.network_address + 1,
-        settings.subnet.broadcast_address,
-    )
-    if settings.traefik not in settings.subnet or settings.traefik in reserved:
-        raise RenderError(
-            f"GATE_TRAEFIK_ADDR {settings.traefik} is not a free host in GATE_SUBNET"
-        )
     if settings.bind.is_unspecified or settings.bind not in lan:
         raise RenderError(
             f"GATE_BIND_ADDR {settings.bind} must be the server's own address in GATE_LAN_SUBNET"
@@ -476,6 +462,20 @@ def traefik_routes(
     }
 
 
+def compose_networks(settings: Settings, apps: Sequence[App]) -> dict:
+    """The compose file that puts Traefik on each app's network (https://docs.docker.com/reference/compose-file/networks/).
+
+    There it answers to the sign-in page's name and the app's own, so a call an app makes from its container to the
+    gate (OpenID Connect discovery, token, keys) reaches Traefik with a matching certificate.
+    """
+    auth = settings.host("auth")
+    joined = {app.network: {"aliases": [auth, settings.host(app.name)]} for app in apps}
+    return {
+        "services": {"traefik": {"networks": joined}},
+        "networks": {name: {"name": name, "external": True} for name in joined},
+    }
+
+
 def access_rules(settings: Settings, apps: Sequence[App]) -> list[dict]:
     return [
         {
@@ -579,7 +579,9 @@ def render(gate: Path, docker: Mapping[str, Sequence[Network]]) -> list[Path]:
         return (gate / name).read_text(encoding="utf-8")
 
     routes = yaml.safe_dump(traefik_routes(settings, apps, secrets), sort_keys=False)
+    networks = yaml.safe_dump(compose_networks(settings, apps), sort_keys=False)
     files = {
+        "compose.networks.yaml": "# Written by scripts/gate_render.py.\n" + networks,
         "traefik/traefik.yaml": traefik_static(
             settings, template("traefik/traefik.yaml.tmpl")
         ),

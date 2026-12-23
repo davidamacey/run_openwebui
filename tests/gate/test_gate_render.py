@@ -25,13 +25,10 @@ sys.modules["gate_render"] = render
 _spec.loader.exec_module(render)
 
 LAN = "198.51.100.0/24"
-SUBNET = "203.0.113.0/24"
 ENV = {
     "GATE_DOMAIN": "home.example.org",
     "GATE_BIND_ADDR": "198.51.100.10",
     "GATE_LAN_SUBNET": LAN,
-    "GATE_SUBNET": SUBNET,
-    "GATE_TRAEFIK_ADDR": "203.0.113.10",
     "GATE_REMEMBER_ME": "1y",
     "GATE_ACME_STAGING": "true",
     "GATE_ACME_EMAIL": "owner@example.org",
@@ -44,7 +41,7 @@ def nets(**ranges: str) -> dict:
     return {k: [ipaddress.ip_network(v)] for k, v in ranges.items()}
 
 
-DOCKER = nets(homelab_gate=SUBNET, oi_net="192.0.2.0/24")
+DOCKER = nets(gate_hearth="203.0.113.0/24", oi_net="192.0.2.0/24")
 # A private range far wider than a home network.
 WIDE_LAN = "10.0.0.0/8"  # public-scan: ok
 WIDE_HOST = "10.0.0.5"  # public-scan: ok
@@ -204,6 +201,25 @@ def test_a_route_without_a_secret_drops_identity_and_secret_headers_a_client_sen
             assert chain[0] == "strip-client-headers", name
 
 
+def test_traefik_joins_one_network_per_app_under_the_gates_names(tmp_path):
+    gate = make_gate(tmp_path)
+    render.render(gate, DOCKER)
+    override = yaml.safe_load((gate / ".rendered/compose.networks.yaml").read_text())
+    apps = yaml.safe_load((gate / "apps.yaml").read_text())["apps"]
+    hosts = {f"gate_{a['id']}": a["name"] for a in apps}
+    assert len(hosts) == len(apps) > 1
+    # An app's calls to the gate from its own container reach Traefik under the certificate's names, and Traefik
+    # carries no other app's name on that network.
+    assert override["services"]["traefik"]["networks"] == {
+        network: {"aliases": ["auth.home.example.org", f"{name}.home.example.org"]}
+        for network, name in hosts.items()
+    }
+    assert override["networks"] == {
+        network: {"name": network, "external": True} for network in hosts
+    }
+    assert set(override) == {"services", "networks"}
+
+
 def test_a_remembered_device_is_not_signed_out_for_being_idle(tmp_path):
     gate = make_gate(tmp_path)
     render.render(gate, DOCKER)
@@ -345,8 +361,8 @@ def refused(gate: Path, match: str, docker: dict | None = None) -> bool:
 @pytest.mark.parametrize(
     ("docker", "match"),
     [
-        (nets(homelab_gate=SUBNET, other="198.51.100.128/25"), "other"),
-        (nets(homelab_gate="192.0.2.0/24"), "homelab_gate"),
+        (nets(oi_net="192.0.2.0/24", other="198.51.100.128/25"), "other"),
+        (nets(gate_hearth="198.51.100.0/28"), "gate_hearth"),
     ],
 )
 def test_a_lan_range_that_overlaps_a_docker_network_is_refused(tmp_path, docker, match):
@@ -356,16 +372,10 @@ def test_a_lan_range_that_overlaps_a_docker_network_is_refused(tmp_path, docker,
 @pytest.mark.parametrize(
     ("env", "match"),
     [
-        (
-            {"GATE_SUBNET": "198.51.100.0/25", "GATE_TRAEFIK_ADDR": "198.51.100.5"},
-            "GATE_SUBNET",
-        ),
         ({"GATE_LAN_SUBNET": WIDE_LAN, "GATE_BIND_ADDR": WIDE_HOST}, "wider"),
         ({"GATE_LAN_SUBNET": "0.0.0.0/0"}, "private"),
         ({"GATE_BIND_ADDR": "0.0.0.0"}, "GATE_BIND_ADDR"),
         ({"GATE_BIND_ADDR": "192.0.2.7"}, "GATE_BIND_ADDR"),
-        ({"GATE_TRAEFIK_ADDR": "192.0.2.7"}, "GATE_TRAEFIK_ADDR"),
-        ({"GATE_TRAEFIK_ADDR": "203.0.113.1"}, "GATE_TRAEFIK_ADDR"),
         ({"GATE_DOMAIN": "home.example.org`) || Host(`x"}, "GATE_DOMAIN"),
         ({"GATE_REMEMBER_ME": "forever"}, "GATE_REMEMBER_ME"),
         ({"GATE_ACME_STAGING": "False"}, "GATE_ACME_STAGING"),

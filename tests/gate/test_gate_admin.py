@@ -29,7 +29,6 @@ render = load("gate_render")
 gate_admin = load("gate")
 
 LAN, BIND = "198.51.100.0/24", "198.51.100.10"
-POOL = "203.0.113.0/24"
 
 
 class Docker:
@@ -54,16 +53,8 @@ class Docker:
         if command[0] == "openssl":
             return "-----fake key-----\n"
         if command[:3] == ["docker", "network", "create"]:
-            name = command[-1]
-            given = (
-                command[command.index("--subnet") + 1]
-                if "--subnet" in command
-                else POOL
-            )
-            self.networks[name] = given
-            return ""
-        if command[:3] == ["docker", "network", "rm"]:
-            del self.networks[command[-1]]
+            assert command[-1] not in self.networks, "Docker refuses a second one"
+            self.networks[command[-1]] = f"203.0.113.{16 * len(self.networks)}/28"
             return ""
         if "argon2" in text:
             self.hashed.append(stdin.rstrip("\n"))
@@ -121,8 +112,7 @@ def test_init_writes_private_settings_and_secrets_that_render(tool):
         for line in (tool.gate / ".env").read_text().splitlines()
         if "=" in line
     )
-    assert env["GATE_DOMAIN"] == "home.example.org" and env["GATE_SUBNET"] == POOL
-    assert env["GATE_TRAEFIK_ADDR"] == "203.0.113.10"
+    assert env["GATE_DOMAIN"] == "home.example.org"
     assert env["GATE_ACME_STAGING"] == "true" and env["GATE_REMEMBER_ME"] == "1y"
     assert mode(tool.gate / ".env") == 0o600
     secrets = tool.gate / "secrets"
@@ -149,26 +139,52 @@ def test_init_writes_private_settings_and_secrets_that_render(tool):
     render.render(tool.gate, tool.docker.subnets())
 
 
-def test_init_makes_the_network_with_room_for_traefiks_fixed_address(tool):
+def created(tool) -> list[list[str]]:
+    return [c for c in tool.docker.calls if c[:3] == ["docker", "network", "create"]]
+
+
+def app_networks(tool) -> set[str]:
+    apps = yaml.safe_load((tool.gate / "apps.yaml").read_text())["apps"]
+    return {f"gate_{a['id']}" for a in apps}
+
+
+def test_init_makes_one_internal_labelled_network_per_app(tool):
     init(tool)
-    create = [c for c in tool.docker.calls if c[:3] == ["docker", "network", "create"]][
-        -1
-    ]
-    assert create[-1] == "homelab_gate"
-    assert create[create.index("--subnet") + 1] == POOL
-    assert create[create.index("--ip-range") + 1] == "203.0.113.128/25"
-    assert "hearth-gate-probe" not in tool.docker.networks
+    assert {c[-1] for c in created(tool)} == app_networks(tool)
+    for command in created(tool):
+        app_id = command[-1].removeprefix("gate_")
+        assert command[3:-1] == ["--internal", "--label", f"hearth.gate.app={app_id}"]
 
 
-def test_init_again_keeps_every_secret_and_repairs_the_network(tool):
+def test_networks_makes_only_what_is_missing(tool):
+    init(tool)
+    before = len(created(tool))
+    tool.make_networks()
+    assert len(created(tool)) == before
+    data = yaml.safe_load((tool.gate / "apps.yaml").read_text())
+    data["apps"].append(
+        {
+            "name": "notes",
+            "id": "notes",
+            "upstream": "http://notes-web:8080",
+            "method": "gate",
+            "groups": ["Family"],
+        }
+    )
+    (tool.gate / "apps.yaml").write_text(yaml.safe_dump(data))
+    tool.make_networks()
+    assert [c[-1] for c in created(tool)[before:]] == ["gate_notes"]
+
+
+def test_init_again_keeps_every_secret_and_repairs_the_networks(tool):
     init(tool)
     before = {
         p: p.read_text() for p in (tool.gate / "secrets").rglob("*") if p.is_file()
     }
-    del tool.docker.networks["homelab_gate"]
+    del tool.docker.networks["gate_hearth"]
     tool.init()
     assert {p: p.read_text() for p in before} == before
-    assert tool.docker.networks["homelab_gate"] == POOL
+    assert "gate_hearth" in tool.docker.networks
     with pytest.raises(gate_admin.GateError, match="edit gate/.env"):
         init(tool, domain="other.example.org")
 
@@ -178,7 +194,7 @@ def test_init_refuses_a_bad_network_before_it_writes_anything(tool):
     with pytest.raises(render.RenderError, match="clash"):
         init(tool)
     assert not (tool.gate / ".env").exists() and not (tool.gate / "secrets").exists()
-    assert "homelab_gate" not in tool.docker.networks
+    assert not created(tool)
 
 
 def test_the_first_init_needs_every_setting(tool):
