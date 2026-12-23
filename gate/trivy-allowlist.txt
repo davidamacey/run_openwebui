@@ -1,5 +1,6 @@
 # Trivy findings accepted for the sign-in gate's images (gate/compose.yaml) and for no other image.
-# PENDING OWNER APPROVAL: written from the scan and review of 2026-12-23; no newer release fixed any of them.
+# Accepted by the owner on 2026-12-23, from the scan and review of that day; no newer release fixed any of them
+# (traefik v3.8.3 was checked too and has the same busybox finding).
 # Re-check when Authelia 4.39.29 or 4.40, a traefik image with busybox 1.38.0-r12, or a whoami after v1.12.0 ships.
 # Each entry expires (exp:, 90 days, proposed with the list): from that day the gate fails until it is re-checked.
 #
