@@ -19,3 +19,5 @@ hearth/build/std/
 edge/tunnel_token
 edge/.env.pre-edge
 *.pre-edge
+edge/cloudflare_token
+edge/phone_password
