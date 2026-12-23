@@ -1,5 +1,9 @@
 # Local AI at home: Open WebUI chat and local coding agents
 
+[![ci](https://github.com/davidamacey/run_openwebui/actions/workflows/ci.yml/badge.svg)](https://github.com/davidamacey/run_openwebui/actions/workflows/ci.yml)
+[![docs](https://github.com/davidamacey/run_openwebui/actions/workflows/docs.yml/badge.svg)](https://davidamacey.github.io/run_openwebui/)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
+
 Run AI models **100% locally** on your own server: no API keys, no cloud costs, nothing leaves your network. This repo does two things:
 
 | | What | Start here |
@@ -26,135 +30,89 @@ our Open WebUI changes), has its own documentation site: <https://davidamacey.gi
 
 ## What You Get
 
-- **Gemma4 E4B** — Google's Gemma 4 4B multimodal model: text + vision (images) + audio, 128K context, served via vLLM
+- **Open WebUI** — chat interface with conversation history and model switching; Hearth adds accounts, images, video, speech and a gallery
+- **Muse Glimmer 1.5** — the default chat model (text and images), a community INT4 build served by vLLM on one 48 GB GPU
 - **Docling** — GPU-accelerated document/PDF extraction, primary extraction engine
-- **Apache Tika** — Lightweight CPU document extraction, fallback alongside Docling
-- **Open WebUI** — Chat interface with dark mode, conversation history, and model switching
-- **100% Private** — Everything runs locally; your data never leaves your server
+- **Apache Tika** — lightweight CPU document extraction, fallback
+- **100% Private** — everything runs locally; your data never leaves your server
 
-Additional model services are available as commented-out blocks (see [Optional Services](#optional-services-commented-out--uncomment-to-enable)).
+Gemma 4 E4B (text, vision, audio) and the other models are optional layers in `compose/`.
 
 ## Hardware Requirements
 
-### Reference Setup (this repo's active configuration)
+### Reference Setup
 
 | GPU | Model | VRAM | Role |
 |-----|-------|------|------|
-| GPU 0 | RTX A6000 | 48 GB | Reserved / testing |
-| GPU 1 | RTX 3080 Ti | 12 GB | Docling (GPU-accelerated OCR) |
-| GPU 2 | RTX A6000 | 48 GB | vLLM — Gemma4 E4B (128K context) |
+| GPU 0 | RTX A6000 | 48 GB | Glimmer and Docling |
+| GPU 1 | RTX 3080 Ti | 12 GB | free |
+| GPU 2 | RTX A6000 | 48 GB | free, or the optional Gemma 4 overlay, or the other half of two-card Glimmer |
 
-### Minimum Requirements
-
-- NVIDIA GPU with at least 8 GB VRAM (for Gemma4 E4B in BF16)
-- 32 GB system RAM
-- Docker with NVIDIA Container Toolkit installed
-
-### Model VRAM Requirements
-
-| Model | VRAM | Context | Modalities | Notes |
-|-------|------|---------|------------|-------|
-| Gemma4 E4B BF16 | ~15 GB | 128K | Text + vision + audio | Recommended — full multimodal |
-| Gemma4 31B AWQ INT4 | ~20 GB | ~11K | Text + vision | Limited context on single A6000; see [Known Issues](#known-issues) |
-| GPT-OSS 20B | ~16 GB | 131K | Text only | |
-| GPT-OSS 120B | ~96 GB | 131K | Text only | Requires 2× A6000 |
-| Llama 3.2 11B Vision | ~24 GB | 32K | Text + vision | |
-| Docling (GPU) | ~4 GB | — | — | CUDA 12.8 image, compatible with CUDA 13.0 driver |
+You need Linux, Docker with Compose v2 and the NVIDIA Container Toolkit, and 32 GB of system RAM or more. What each model needs, and how fast it is, is in [`docs/MODEL_GUIDE.md`](docs/MODEL_GUIDE.md).
 
 ---
 
 ## Quick Start
 
+For the full household setup, follow the [Hearth install guide](https://davidamacey.github.io/run_openwebui/docs/getting-started/install). Its Open WebUI image is built from our branch, which is **not published yet**. A plain chat with the stock Open WebUI image (without the gallery and panels):
+
 1. **Clone the repository**
    ```bash
-   git clone <repository>
+   git clone https://github.com/davidamacey/run_openwebui.git
    cd run_openwebui
    ```
 
-2. **Create your `.env` file**
+2. **Create your `.env` file** (never commit it)
    ```bash
    cp .env.example .env
-   # Edit .env and fill in your values
    ```
-   - `HUGGING_TOKEN`: Read token from [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
-   - `WEBUI_SECRET_KEY`: Any random string — used to sign Open WebUI sessions
-   - Accept model terms at [huggingface.co/google/gemma-4-E4B-it](https://huggingface.co/google/gemma-4-E4B-it) before first start
-
-3. **Create required host directories** (model weights and compile caches live here)
+   Set `WEBUI_SECRET_KEY` to a long random string (`openssl rand -hex 32`), and add:
    ```bash
-   sudo mkdir -p /mnt/nas/hf_vllm_models
-   sudo mkdir -p /mnt/nas/vllm_compile_cache
-   sudo mkdir -p /mnt/nas/gpt-oss-cache/torchinductor
-   sudo mkdir -p /mnt/nas/gpt-oss-cache/torch_extensions
-   sudo mkdir -p /mnt/nas/gpt-oss-cache/triton_cache
-   sudo mkdir -p /mnt/nas/gpt-oss-cache/nvrtc_cache
-   sudo mkdir -p /mnt/nas/ollama_webui/webui
-   ```
-   > These paths are defined in the `x-common-volumes` anchor in `docker-compose.yaml`. Adjust them to match your storage layout.
-
-4. **Adjust GPU assignments** to match your hardware — change `CUDA_VISIBLE_DEVICES` in each service:
-   ```yaml
-   CUDA_VISIBLE_DEVICES: "0"   # single GPU
-   CUDA_VISIBLE_DEVICES: "0,1" # multi-GPU tensor parallel
+   HEARTH_WEBUI_IMAGE=ghcr.io/open-webui/open-webui:v0.14.3
+   HEARTH_DATA=<a folder for Open WebUI's data>
    ```
 
-5. **Start services**
+3. **Download the chat model.** The compose files read weights from `/mnt/nas/ai/models`; change the volume paths in `compose/glimmer-gptq.yaml` if yours differ. The manifest lists every build; keep only its `gptq-community` line in a copy to fetch just the one used here.
    ```bash
-   docker compose up -d
-   ```
-   First start downloads model weights (~8 GB for E4B). Monitor with:
-   ```bash
-   docker compose logs -f vllm-gemma4-e4b
+   scripts/archive_models.sh models/muse-glimmer-1.5.manifest
    ```
 
-6. **Access Open WebUI** at `http://localhost:8010`
+4. **Pull the Open WebUI image** (compose is set never to pull it) and **start**. Check the GPU numbers in the compose files first.
+   ```bash
+   docker pull ghcr.io/open-webui/open-webui:v0.14.3
+   scripts/stack.sh glimmer-gptq up -d vllm-glimmer-gptq open-webui
+   ```
+   The first start takes several minutes while vLLM compiles: `docker compose logs -f vllm-glimmer-gptq`.
+
+5. **Open** `http://localhost:8010` and create the first account, which is the administrator.
 
 ---
 
 ## Services
 
-### Always Active
-
 | Service | Port | Description |
 |---------|------|-------------|
 | Open WebUI | 8010 | Chat interface |
+| Glimmer (`compose/glimmer-gptq.yaml`) | 8018 | Chat model, GPU 0 |
 | Docling | 5001 | GPU-accelerated document extraction (primary), GPU 0 |
 | Apache Tika | 8009 | CPU document extraction (fallback) |
+| Gemma 4 E4B (`compose/gemma4-e4b.yaml`, optional) | 8012 | Text, vision and audio, GPU 2 |
 
-The chat model is started from a layer (`scripts/stack.sh glimmer-gptq up -d vllm-glimmer-gptq open-webui`); `vllm-gemma4-e4b` (port 8012) is the optional overlay `compose/gemma4-e4b.yaml`. For the household setup (accounts, LAN, images, video, gallery) see [`docs/HEARTH.md`](docs/HEARTH.md).
-
-### Optional Services (Commented Out — Uncomment to Enable)
-
-| Service | Port | VRAM | Context | Description |
-|---------|------|------|---------|-------------|
-| vllm-gemma4-31b | 8012 | ~20 GB | ~11K | Gemma4 31B AWQ INT4 — limited context on single GPU; see Known Issues |
-| vllm-gptoss-20b | 8012 | ~16 GB | 131K | GPT-OSS 20B — text only |
-| vllm-gptoss-120b | 8011 | ~96 GB | 131K | GPT-OSS 120B — text only, requires 2× A6000 |
-| vllm-llama32-11b-vision | 8015 | ~24 GB | 32K | Llama 3.2 11B — text + vision |
-| comfyui | 8188 | ~32 GB | — | Flux1-dev image generation |
-| ollama | 11434 | varies | varies | Fallback for models not supported by vLLM (see `compose/ollama.yaml` for standalone setup) |
+The older model services that are commented out in `docker-compose.yaml` are kept for reference only; use the layers instead.
 
 ---
 
 ## Switching Models
 
-Only one vLLM service should be active on a given GPU at a time. To switch:
+Each model is its own compose layer in `compose/`, started with `scripts/stack.sh <layer> up -d <service> open-webui`. Always name the services. Two models cannot share a GPU, so stop one before you start another on the same card. The layers, their GPUs and ports are in [`docs/MODEL_GUIDE.md`](docs/MODEL_GUIDE.md).
 
-1. Comment out the current active service block (e.g., `vllm-gemma4-e4b`)
-2. Uncomment the target service block (e.g., `vllm-gptoss-20b`)
-3. Update `OPENAI_API_BASE_URL` in the `open-webui` environment to the new container name:
-   ```yaml
-   - OPENAI_API_BASE_URL=http://vllm-gptoss-20b:8000/v1
-   ```
-4. `docker compose up -d`
-
-> **Important**: Gemma4 models require the `vllm/vllm-openai:gemma4-cu130` image, not `latest`. The `gemma4-cu130` tag is a Gemma4-specific vLLM build that includes the correct attention backend and chat template support. Using `latest` will fail or produce incorrect output.
+> **Important**: Gemma 4 models require the `vllm/vllm-openai:gemma4-cu130` image, not `latest`.
 
 ---
 
 ## vLLM Configuration Reference
 
-Each vLLM service passes flags to the `vllm serve` command. Here's what the key flags do and when to tune them:
+Each vLLM service passes flags to the `vllm serve` command. The values below are those of the optional Gemma 4 E4B overlay:
 
 ### Memory and context
 
@@ -213,7 +171,7 @@ After first start, go to **Admin Panel → Settings → Documents** and confirm:
 
 To fall back to Tika only, change the engine to **Tika** and set URL to `http://tika:9998`.
 
-### Using audio in Open WebUI (Gemma4 E4B)
+### Using audio in Open WebUI (optional Gemma 4 E4B)
 
 Gemma4 E4B supports audio input natively. To send audio:
 1. In Open WebUI, click the microphone/attachment icon in the chat input
@@ -232,7 +190,7 @@ Gemma4 E4B supports audio input natively. To send audio:
 
 **Root cause**: Gemma4's SigLIP vision encoder is stored in BF16 in the model checkpoint. When vLLM loads the model in FP16 (its default), the standardize step in the vision tower overflows, producing degenerate embeddings that cause the LLM to output the pad token for every position.
 
-**Fix**: Always use `--dtype bfloat16` for any Gemma4 model served via vLLM. This applies to all sizes — E4B, 31B AWQ, etc. The active `vllm-gemma4-e4b` service already includes this flag.
+**Fix**: Always use `--dtype bfloat16` for any Gemma4 model served via vLLM. This applies to all sizes — E4B, 31B AWQ, etc. Check that the layer you start includes this flag.
 
 **Gemma4 31B AWQ**: The commented-out `vllm-gemma4-31b` block is preserved for reference. Beyond the fp16 vision bug, the 31B AWQ model is also limited to ~11K context on a single 48 GB A6000 due to KV cache memory pressure after weights are loaded. The E4B model at 128K context is the recommended replacement.
 
@@ -241,8 +199,8 @@ Gemma4 E4B supports audio input natively. To send audio:
 ## Troubleshooting
 
 - **OOM on startup**: Reduce `--max-model-len` or `--gpu-memory-utilization`. The E4B model at 128K context uses ~33 GB of KV cache headroom on a 48 GB GPU — reduce `--max-model-len` to 65536 to free ~16 GB.
-- **Model stuck downloading**: First start downloads ~8 GB (E4B) from HuggingFace. Check `docker compose logs -f vllm-gemma4-e4b`. Ensure `HUGGING_TOKEN` is set and model terms are accepted.
-- **Connection refused on 8012**: vLLM takes 3–10 minutes on first start (compile cache is cold). Wait for `Application startup complete` in the logs.
+- **Gemma 4 stuck downloading**: its first start downloads from Hugging Face. Check `docker compose logs -f vllm-gemma4-e4b`. Ensure `HUGGING_TOKEN` is set and the model terms are accepted.
+- **Connection refused on a model port**: vLLM takes 3–10 minutes on first start (compile cache is cold). Wait for `Application startup complete` in the logs.
 - **Docling slow on first PDF**: The ONNX vision models warm up on first use — subsequent requests are faster.
 - **Open WebUI not using Docling**: Go to Admin → Settings → Documents and verify the engine is set to Docling.
 - **Services can't reach each other**: All services must be on the `oi_net` network. Check with `docker network inspect run_openwebui_oi_net`.
@@ -275,3 +233,5 @@ a model store (default `/mnt/nas/ai/models`; set `NAS` to change it).
 ## Licence
 
 AGPL-3.0, see [`LICENSE`](LICENSE). Open WebUI is not included in this repo: Hearth builds it from a separate fork, and it keeps its own licence. Models have their own licences too.
+
+Release notes are in [`CHANGELOG.md`](CHANGELOG.md); see also [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).
