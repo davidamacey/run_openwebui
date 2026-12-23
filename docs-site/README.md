@@ -34,6 +34,8 @@ Put each file in `static/img/screenshots/` under the name below. Until it exists
 
 **Use test accounts and sample data only.** No real names, faces, chats, recordings, camera pictures, addresses, network addresses or keys. Look at every image before committing it: this repository is public. Keep each file small (aim under 500 KB).
 
+In place (2026-12-23, test accounts and sample data, each checked by eye): `chat-document.png`, `web-search.png`, `memory.png`, `models-panel.png`, `tools-tab.png`, `kids-account.png`.
+
 | File | What to show | Used on |
 |---|---|---|
 | `chat-home.png` | Phone-sized view: the Hearth assistant with its suggestion prompts | landing page |
