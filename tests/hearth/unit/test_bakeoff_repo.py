@@ -6,11 +6,14 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
 from opencode_rules import load_jsonc, policy
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
+# The script copies the standards from the claude-setup checkout, which CI does not have.
+@pytest.mark.checkout
 def test_the_bakeoff_repo_gets_the_config_with_web_search_off(tmp_path):
     env = {
         "PATH": os.environ["PATH"],
