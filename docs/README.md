@@ -4,6 +4,8 @@
 
 The household setup (one Open WebUI on the home network, accounts, documents, images, video, speech, gallery) is [`HEARTH.md`](HEARTH.md). The basic setup guide is the top-level [`README.md`](../README.md) (Quick Start, services, switching models, vLLM settings, document extraction, troubleshooting).
 
+One sign-in for the household's apps on the home network (HTTPS, passkeys, the Pi-hole step) is [`GATE.md`](GATE.md).
+
 ## Models and what they are good for
 
 | Document | Read it for |
