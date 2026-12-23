@@ -21,9 +21,7 @@ scripts/hearth_env_init.sh <server-ip> [admin-email]
 
 `<server-ip>` is the server's IP address on your home network. It must be an IP address, because the script writes it to `HEARTH_BIND_ADDR` (where Docker listens) as well as to `HEARTH_PUBLIC_URL` (what the family types). It never changes a key that already has a value, and it prints only the names of the keys it added. Read the admin password from `.env` when you first sign in.
 
-:::caution[Do not copy the example first]
-If you run `cp .env.example .env` and then the script, the placeholder values (such as `change_me`) count as set and stay. Either run the script on its own, or copy the example and fill in every secret by hand.
-:::
+Copying the example first (`cp .env.example .env`) also works: the script fills the empty lines and replaces the placeholders of older copies. It ends by naming the keys only you know, such as `HUGGING_TOKEN`.
 
 Then check the values in [Basic settings](../configuration/basic.mdx).
 
