@@ -1,7 +1,7 @@
 """
 title: Hearth Photos
 description: Search and ask about the family photo library and the OpenProcessor curation projects (read only).
-version: 0.1.0
+version: 0.1.1
 """
 
 import asyncio
@@ -24,8 +24,9 @@ SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 IMAGE_ID_RE = re.compile(r"^[0-9a-fA-F]{32}$")
 REF_RE = re.compile(r"^\[?\s*(\d{1,3})\s*\]?$")
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
+# OpenProcessor 0.8 adds a cache tag (?c=<hex>); it is checked here and left off the request.
 THUMB_PATH_RE = re.compile(
-    r"^/curation/projects/[^/?#]+/images/[0-9a-fA-F]{32}/thumbnail$"
+    r"^(/curation/projects/[^/?#]+/images/[0-9a-fA-F]{32}/thumbnail)(?:\?c=[0-9a-fA-F]{1,64})?$"
 )
 # What one chat remembers of its last search, so "[3]" works in the next question.
 MEMORY_MAX_CHATS = 256
@@ -660,9 +661,10 @@ class Tools:
         gate = asyncio.Semaphore(4)
 
         async def one(photo):
-            path = str(photo.get("thumbnail_url") or "")
-            if not THUMB_PATH_RE.match(path):
+            match = THUMB_PATH_RE.match(str(photo.get("thumbnail_url") or ""))
+            if not match:
                 return
+            path = match.group(1)
             async with gate:
                 try:
                     found[photo["image_id"]] = await self._thumb(
