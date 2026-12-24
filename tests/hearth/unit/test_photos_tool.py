@@ -366,6 +366,23 @@ def test_only_image_data_uris_are_inlined_and_a_foreign_thumbnail_path_is_ignore
     assert not op.calls("/evil/steal")
 
 
+def test_a_thumbnail_with_openprocessors_cache_tag_is_inlined_and_other_queries_are_not():
+    tagged = tile(ID_A, thumbnail_url=f"{BASE}/images/{ID_A}/thumbnail?c=8816da463886")
+    other = tile(ID_B, thumbnail_url=f"{BASE}/images/{ID_B}/thumbnail?next=/evil")
+    op = OpenProcessor(
+        **{
+            f"{BASE}/images/{ID_A}/thumbnail": op_jpeg,
+            f"{BASE}/images/{ID_B}/thumbnail": op_jpeg,
+            f"{BASE}/library/search": lambda r: web.json_response(
+                {"photos": [tagged, other], "collections": []}
+            ),
+        }
+    )
+    page, _ = run(op, find())
+    assert len(re.findall(r'src="data:image/jpeg;base64,', page.body.decode())) == 1
+    assert not op.calls(f"{BASE}/images/{ID_B}/thumbnail")
+
+
 def test_an_oversized_thumbnail_is_dropped():
     big = b"x" * (500 * 1024)
 

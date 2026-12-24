@@ -1,6 +1,8 @@
 {
   "photos_url": "http://openprocessor-api:8000",
   "cropwright_url": "${HEARTH_PHOTOS_WEB_URL}",
+  "default_key": "${OP_HEARTH_KEY}",
+  "default_library": "${OP_HEARTH_LIBRARY}",
   "timeout_s": 30,
   "max_results": 24,
   "thumb_px": 256
