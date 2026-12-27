@@ -185,7 +185,11 @@ class StatusService:
                 merged["vram_mb"] = round(mine["vram_used_gb"] * 1024)
             if spec["kind"] == "sound":
                 # The app chooses its own card and knows what each model can take.
-                merged.update(gpu=mine.get("gpu"), limits=mine.get("limits"))
+                merged.update(
+                    gpu=mine.get("gpu"),
+                    limits=mine.get("limits"),
+                    licence_info=mine.get("licence"),
+                )
             return [merged]
         health = spec.get("health_url")
         ok = bool(health) and await self._up.probe(health)
@@ -215,6 +219,7 @@ class StatusService:
                     entry = normalise_foreign(item, "feed")
                     entry.update({k: item.get(k) for k in META_KEYS})
                     if isinstance(entry["licence"], dict):
+                        entry["licence_info"] = entry["licence"]
                         entry["licence"] = entry["licence"].get("id")
                     if entry["kind"] == "sound":
                         entry["limits"] = item.get("limits")

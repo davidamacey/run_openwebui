@@ -130,3 +130,11 @@ def test_settings_read_the_sound_token_from_the_environment():
     env = {"HEARTH_API_KEY": "k", "OPENSOUNDROOM_API_TOKEN": "s"}
     assert Settings.from_env(env).sound_token == "s"
     assert httpx  # respx patches httpx
+
+
+@respx.mock
+def test_the_feed_keeps_the_licence_as_words_and_in_full_beside_it(stack):
+    mock_stack(sound_feed=SOUND_FEED)
+    music = feed_models(stack)[MUSIC]
+    assert music["licence"] == "MIT"
+    assert music["licence_info"] == {"id": "MIT", "url": "u", "home_use_only": False}
