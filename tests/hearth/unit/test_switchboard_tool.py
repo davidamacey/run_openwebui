@@ -9,6 +9,8 @@ import base64
 import importlib.util
 import inspect
 import json
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -96,9 +98,32 @@ def load_tool_module():
     return module
 
 
+# What the chat is sent for the file FakeStore says it saved.
+SHOWN = {
+    "type": "audio",
+    "id": "file-1",
+    "url": "/api/v1/files/file-1/content",
+    "name": "speech.mp3",
+    "content_type": "audio/mpeg",
+}
+
+
+class FakeMessageFiles:
+    """Stands in for the chat record a shown file is added to: nothing is saved, so only the new files come back."""
+
+    async def __call__(self, meta, files):
+        return None
+
+
 class Emitter:
     def __init__(self):
         self.events = []
+
+    def files(self):
+        """The file lists sent to the chat, one per event."""
+        return [
+            e["data"]["files"] for e in self.events if e["type"] == "chat:message:files"
+        ]
 
     async def __call__(self, event):
         self.events.append(event)
@@ -173,6 +198,7 @@ def make_tool(gateway, key=SECRET):
     tool.valves.timeout_s = 1
     tool.valves.speech_timeout_s = 1
     tool._store_audio = FakeStore()
+    tool._add_to_message = FakeMessageFiles()
     return tool
 
 
@@ -354,7 +380,7 @@ def speech_route(seen):
     return handler
 
 
-def test_generate_speech_stores_a_file_and_returns_a_player_with_its_url():
+def test_generate_speech_stores_a_file_and_shows_it_on_the_message():
     seen, emitter = [], Emitter()
     routes = {STATUS: (200, FEED), SPEECH: speech_route(seen)}
     result, gw = scenario(
@@ -385,13 +411,59 @@ def test_generate_speech_stores_a_file_and_returns_a_player_with_its_url():
         "chat_id": "chat-1",
         "message_id": "msg-1",
     }
-    html_response, context = result
-    html = html_response.body.decode()
-    assert html_response.headers["Content-Disposition"] == "inline"
-    assert "<audio controls" in html and 'src="/api/v1/files/file-1/content"' in html
-    assert "data:" not in html and base64.b64encode(AUDIO).decode() not in html
-    assert SECRET not in html + str(context) + json.dumps(emitter.events)
+    # No embed: an embed is sandboxed, sends no sign-in cookie and the file route refuses it.
+    assert isinstance(result, str) and "speech.mp3" in result
+    assert emitter.files() == [[SHOWN]]
+    sent = result + json.dumps(emitter.events)
+    assert base64.b64encode(AUDIO).decode() not in sent and SECRET not in sent
     emitter.assert_ends_done()
+
+
+def chat_stub(monkeypatch, saved):
+    """Stand-ins for Open WebUI's chat records; `saved` is the message's files, which the call extends."""
+    calls = []
+
+    class Chats:
+        @staticmethod
+        async def add_message_files_by_id_and_message_id(chat_id, message_id, files):
+            calls.append((chat_id, message_id))
+            saved.extend(files)
+            return list(saved)
+
+    chat_id = types.ModuleType("open_webui.utils.chat_id")
+    chat_id.is_saved_chat_id = lambda value: bool(value) and value[:5] != "local"
+    chats = types.ModuleType("open_webui.models.chats")
+    chats.Chats = Chats
+    modules = {"open_webui.models.chats": chats, "open_webui.utils.chat_id": chat_id}
+    for name in ("open_webui", "open_webui.models", "open_webui.utils"):
+        modules[name] = types.ModuleType(name)
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    return calls
+
+
+def test_a_saved_chat_keeps_the_file_and_is_sent_every_file_of_the_message(
+    monkeypatch,
+):
+    """The page replaces a saved message's files with what it is sent, so earlier ones must be in it."""
+    earlier, emitter = {"type": "image", "url": "/picture"}, Emitter()
+    calls = chat_stub(monkeypatch, [earlier])
+    tool = load_tool_module().Tools()
+    stored = {k: v for k, v in SHOWN.items() if k != "type"}
+    meta = {"chat_id": "chat-1", "message_id": "msg-1"}
+    asyncio.run(tool._show([stored], meta, emitter))
+    assert calls == [("chat-1", "msg-1")]
+    assert emitter.files() == [[earlier, SHOWN]]
+
+
+@pytest.mark.parametrize("meta", [{}, {"chat_id": "local:s1", "message_id": "m"}])
+def test_a_chat_that_is_not_saved_is_only_sent_the_new_files(monkeypatch, meta):
+    emitter = Emitter()
+    calls = chat_stub(monkeypatch, [])
+    tool = load_tool_module().Tools()
+    stored = {k: v for k, v in SHOWN.items() if k != "type"}
+    asyncio.run(tool._show([stored], meta, emitter))
+    assert calls == [] and emitter.files() == [[SHOWN]]
 
 
 def test_generate_speech_takes_chat_ids_from_metadata_and_keeps_seconds_when_known():
@@ -614,7 +686,7 @@ def test_generate_speech_with_a_saved_voice_picks_a_model_that_can_copy_voices()
     )
     assert seen[0][0]["model"] == "f5-tts" and seen[0][0]["voice"] == "0b1c"
     assert gw.store.calls[0]["metadata"]["voice"] == "Grandpa"
-    assert "F5-TTS" in result[1]
+    assert "F5-TTS" in result
 
 
 def test_generate_speech_with_a_preset_voice_keeps_the_default_model():
@@ -803,3 +875,18 @@ def test_list_models_and_turn_on_accept_transcription_models():
     )
     text, _ = scenario(routes, lambda t: t.list_models(kind="banana"))
     assert "transcription" in text
+
+
+def test_the_creative_list_includes_the_music_and_sound_models():
+    music = {
+        "id": "a-music-model",
+        "name": "A Music Model",
+        "kind": "sound",
+        "state": "stopped",
+        "gpu": None,
+        "available": True,
+        "reason": None,
+    }
+    feed = {**FEED, "models": [*FEED["models"], music]}
+    text, _ = scenario({STATUS: (200, feed)}, lambda t: t.list_creative_models())
+    assert "A Music Model" in text

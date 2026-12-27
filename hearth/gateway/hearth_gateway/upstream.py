@@ -1,4 +1,4 @@
-"""The only code that talks to llama-swap and to static model servers. Every call has an explicit timeout."""
+"""The only code that talks to llama-swap, static model servers and other services. Every call has an explicit timeout."""
 
 from __future__ import annotations
 
@@ -18,15 +18,13 @@ class Upstream:
         api_key: str,
         probe_timeout_s: float,
         video_timeout: httpx.Timeout,
-        service_token: str = "",
+        service_tokens: dict[str, str] | None = None,
     ):
         self._swap = swap_url
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._probe = httpx.Timeout(probe_timeout_s)
         self._video = video_timeout
-        self._service = (
-            {"Authorization": f"Bearer {service_token}"} if service_token else {}
-        )
+        self._tokens = service_tokens or {}
         self._client = httpx.AsyncClient()
 
     async def aclose(self) -> None:
@@ -63,14 +61,46 @@ class Upstream:
         resp = await self._client.get(url, timeout=httpx.Timeout(timeout_s))
         return resp.status_code
 
-    async def fetch_feed(self, url: str) -> list[dict[str, Any]]:
-        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
+    def _service(self, token_env: str | None) -> dict[str, str]:
+        """The token of one service only; a service never sees another one's."""
+        token = self._tokens.get(token_env or "")
+        return {"Authorization": f"Bearer {token}"} if token else {}
+
+    async def fetch_feed(
+        self, url: str, token_env: str | None = None
+    ) -> list[dict[str, Any]]:
+        resp = await self._client.get(
+            url, headers=self._service(token_env), timeout=self._probe
+        )
         resp.raise_for_status()
         body = resp.json()
         return list(body.get("models", [])) if isinstance(body, dict) else []
 
-    async def get_json(self, url: str) -> Any:
-        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
+    async def open(
+        self,
+        method: str,
+        url: str,
+        token_env: str | None,
+        timeout_s: float,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        content: bytes | None = None,
+    ) -> httpx.Response:
+        """A streamed request to a service with its own token; the caller closes the response."""
+        request = self._client.build_request(
+            method,
+            url,
+            headers={**(headers or {}), **self._service(token_env)},
+            params=params,
+            content=content,
+            timeout=httpx.Timeout(timeout_s),
+        )
+        return await self._client.send(request, stream=True)
+
+    async def get_json(self, url: str, token_env: str | None = None) -> Any:
+        resp = await self._client.get(
+            url, headers=self._service(token_env), timeout=self._probe
+        )
         resp.raise_for_status()
         return resp.json()
 

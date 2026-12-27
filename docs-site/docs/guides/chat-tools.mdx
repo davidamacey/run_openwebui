@@ -2,11 +2,11 @@
 title: Chat tools
 ---
 
-A chat tool is a set of functions the model can call. Picture and video generation are Open WebUI's own tools, so Hearth writes none for them. Hearth adds six tools, in `hearth/webui/tools/`.
+A chat tool is a set of functions the model can call. Picture and video generation are Open WebUI's own tools, so Hearth writes none for them. Hearth adds the tools below, in `hearth/webui/tools/`.
 
 ## Who may use them
 
-All six tools are granted to the **Family** group only. The admin sees everything. **Kids accounts have none of them.** The Hearth assistant has all six attached. Hearth Code and Hearth Kids have none.
+The tools are granted to the **Family** group only. The admin sees everything. **Kids accounts have none of them.** The Hearth assistant has them attached. Hearth Code and Hearth Kids have none.
 
 `scripts/hearth.sh configure --only tools` installs the tools and writes their admin settings (Open WebUI calls them valves). The Open WebUI Tool Sandbox must stay off, because the tools make network calls.
 
@@ -16,7 +16,7 @@ File `hearth_switchboard.py`. Needs the Hearth gateway and, for voices, OpenSpea
 
 | Function | What it does |
 |---|---|
-| `list_creative_models` | Lists the image, video and voice models and whether each is ready, loading, off or unavailable |
+| `list_creative_models` | Lists the image, video, voice, music and sound models and whether each is ready, loading, off or unavailable |
 | `turn_on_model` | Starts loading a model so the next request is quick. Takes a name, or `image`, `video` or `speech` |
 | `turn_off_model` | Unloads a model to free the GPU. Refused while a video is being made |
 | `list_models` | Lists every model of every kind with what it can do and what it is best for |
@@ -31,6 +31,18 @@ File `hearth_conversation.py`.
 | Function | What it does |
 |---|---|
 | `generate_conversation` | Makes one audio file from a script with up to 4 speakers (up to 500 turns and 20000 characters) |
+
+## Music and sound effects
+
+File `hearth_sounds.py`. Needs the Hearth gateway and OpenSoundRoom. Open WebUI has no music generation of its own, so Hearth adds it.
+
+| Function | What it does |
+|---|---|
+| `make_music` | Makes a tune, a song or background music from a description; tempo, key, lyrics and up to 4 versions |
+| `make_sound_effect` | Makes a sound effect or ambience |
+| `media_job` | Says whether a queued job is ready, and plays it when it is |
+
+The sound plays in the chat, has a download link and is kept in Library > Media with its model, licence, prompt and seed. If it takes more than 45 seconds, for example while the model loads, the chat gives the job's link; ask "is it ready?" later.
 
 ## Recordings
 

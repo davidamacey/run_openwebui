@@ -22,6 +22,8 @@ Whether the weights are downloaded is checked when the stack starts (`availabili
 | `fish-speech-s2` | speech | static | Fish Audio Research (non-commercial) | no | no | GPU 1 / 8192 | to measure | no |
 | `whisper-1` | transcription | static | MIT | GPU 0 / 1 | no | GPU 1 / 3072 | to measure | no |
 | `openaudio` | audio-processing | static | Per model, see OpenAudio | no GPU of ours | no GPU of ours | no GPU of ours | to measure | no |
+| `ace-step-1.5-xl-turbo` | sound | static | MIT | no GPU of ours | no GPU of ours | no GPU of ours | to measure | no |
+| `moss-soundeffect-v2` | sound | static | Apache-2.0 | no GPU of ours | no GPU of ours | no GPU of ours | to measure | no |
 
 Why a cell says `no`:
 

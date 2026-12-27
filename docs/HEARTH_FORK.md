@@ -14,6 +14,10 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
   filter and prompt search: `backend/open_webui/models/media.py`, `routers/media.py`, registered in `main.py`.
 - The page: `src/lib/components/media/{Media,MediaItem,MediaDetailModal}.svelte`, `src/lib/apis/media/index.ts`, route
   `src/routes/(app)/library/media/`.
+- The list is paged by a cursor on `(created_at, id)`, never `OFFSET`. Its index `ix_file_gallery` on upstream's `file`
+  table is made at start (`CREATE INDEX IF NOT EXISTS`), not by an Alembic revision, so a rebase keeps one migration head.
+- Audio lengths may be fractional, the model filter includes audio files of any name, and the detail view shows the licence
+  and origin from `meta.data.media_output` when a file has them.
 - Natively generated images and videos are linked to the chat that made them (`tools/builtin.py`).
 - `hoverPlay.ts` and `neighbourId.ts` are copied from the owner's Cropwright gallery, with a provenance comment in each file.
 - A **Gallery** item in the sidebar, shown to everyone who is signed in (`layout/Sidebar.svelte`).
@@ -45,6 +49,12 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
 - The time is stored as `meta.data.generation_seconds` by `run_with_status` (`utils/images/status.py`) on every file a
   generation makes, and served as `generation_seconds` in the media list. `seconds` stays the length of a clip. Items made
   before this change show no time.
+
+### Audio in the chat
+
+- A file of a reply with type `audio` (or an `audio/*` content type) is shown with the browser's own player
+  (`chat/Messages/AudioFile.svelte`, `audioFile.ts`; `ResponseMessage.svelte`). The page's own element sends the sign-in
+  cookie; a player inside a tool's sandboxed embed does not, and the file route answers it with 401.
 
 ### Loading status while generating
 
@@ -86,7 +96,9 @@ Everything else Hearth does (presets, tools, model services, settings) lives in 
 
 ## Known gaps
 
-- The fork has no tests of its own; it is checked by the live tests in `docs/test_results/hearth/`.
+- The fork has few tests of its own: `backend/open_webui/test/` and the `*.test.ts` files beside the gallery and the audio
+  player. Audio playback in a browser is checked from this repository (`tests/hearth/wave/test_audio_playback.py`); the rest
+  by the live tests in `docs/test_results/hearth/`.
 - The gallery shows only your own items, for admins too.
 - The fork's new strings are English only in non-English locales.
 - `tools/builtin.py` keeps two lint warnings (I001, C901) that exist at the v0.14.3 tag.

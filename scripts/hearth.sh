@@ -52,6 +52,15 @@ load_env() {
         export "$key=$value"
     done < "$file"
     lease_defaults
+    sound_token_default
+}
+
+# OpenSoundRoom's token: from .env, else from the secrets folder of a checkout beside this one, so it needs no copy.
+sound_token_default() {
+    local file="${OPENSOUNDROOM_TOKEN_FILE:-../OpenSoundRoom/secrets/api_token}"
+    [[ -z "${OPENSOUNDROOM_API_TOKEN:-}" && -r "$file" ]] || return 0
+    OPENSOUNDROOM_API_TOKEN="$(< "$file")"
+    export OPENSOUNDROOM_API_TOKEN
 }
 
 # Once the shared lease state exists on this machine, use it without asking: a later plain `up` must not quietly fall back

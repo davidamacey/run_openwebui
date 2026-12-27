@@ -1,0 +1,37 @@
+# Throwaway stack of tests/hearth/wave/test_audio_playback.py: our Open WebUI image and one stand-in for the chat model,
+# the gateway, OpenSpeakers and OpenAudio. No GPU, no volume (data goes with the container), one loopback port.
+name: h1-audio-test
+
+services:
+  webui:
+    image: ${HEARTH_WEBUI_IMAGE:-hearth-webui:v0.14.3-hearth.1}
+    ports: ["127.0.0.1:${H1_AUDIO_PORT:-18093}:8080"]
+    environment:
+      WEBUI_AUTH: "true"
+      WEBUI_SECRET_KEY: throwaway-test-key-only
+      ENABLE_SIGNUP: "true"
+      OFFLINE_MODE: "true"
+      HF_HUB_OFFLINE: "1"
+      ENABLE_VERSION_UPDATE_CHECK: "false"
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_IMAGE_GENERATION: "true" # as in Hearth: without it Library > Media is not offered
+      OPENAI_API_BASE_URL: http://fake:9000/v1
+      OPENAI_API_KEY: test-key
+      ENABLE_TITLE_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+    mem_limit: 4g
+    depends_on: [fake]
+    healthcheck: # the image's own probe, asked often: a fresh database takes a while to build
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 5s
+      retries: 60
+
+  fake:
+    image: python:3.12-slim
+    command: ["python", "-I", "/fake/fake_upstreams.py"]
+    volumes:
+      - ./fake_upstreams.py:/fake/fake_upstreams.py:ro
+      - ${H1_AUDIO_FIXTURES:?set by the test}:/fixtures:ro
+    mem_limit: 256m
