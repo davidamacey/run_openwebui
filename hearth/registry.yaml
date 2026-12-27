@@ -10,6 +10,8 @@ defaults:
   video: ltx-2.5-distilled
   speech: kokoro
   transcription: whisper-1
+  music: ace-step-1.5-xl-turbo
+  sound_effect: moss-soundeffect-v2
 
 gpus: # total memory in MiB per GPU index; a gpu_memory_utilization is placement vram_mb over this
   "0": {name: RTX A6000, total_mb: 49140}
@@ -236,6 +238,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
+    token_env: OPENSPEAKERS_API_TOKEN
     status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
@@ -255,6 +258,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
+    token_env: OPENSPEAKERS_API_TOKEN
     status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
@@ -273,6 +277,7 @@ models:
     home_use_only: true
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
+    token_env: OPENSPEAKERS_API_TOKEN
     status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
@@ -292,6 +297,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
+    token_env: OPENSPEAKERS_API_TOKEN
     status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
@@ -310,6 +316,7 @@ models:
     home_use_only: true
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
+    token_env: OPENSPEAKERS_API_TOKEN
     status_url: http://open_speakers-backend:8080/v1/status
     voices_url: http://open_speakers-backend:8080/v1/audio/voices
     measured: false
@@ -332,6 +339,7 @@ models:
     home_use_only: false
     base_url: http://open_speakers-backend:8080/v1
     health_url: http://open_speakers-backend:8080/health
+    token_env: OPENSPEAKERS_API_TOKEN
     measured: false
     expected_load_s: null
     placement:
@@ -371,6 +379,48 @@ models:
     base_url: http://openaudio-api:8080/v1
     health_url: http://openaudio-api:8080/health
     status_url: http://openaudio-api:8080/v1/status
+    measured: false
+    expected_load_s: null
+    placement:
+      one-card: {gpu: null, vram_mb: 0}
+      two-card: {gpu: null, vram_mb: 0}
+      home: {gpu: null, vram_mb: 0}
+
+  # Music and sound effects are one separate app, OpenSoundRoom, which loads its own models on a card it leases. One
+  # entry per model, so licence and limits show per model; the ids are the app's own. Hearth passes its job API through
+  # (/v1/sound, gateway/hearth_gateway/sound.py) and needs its token (OPENSOUNDROOM_API_TOKEN).
+  ace-step-1.5-xl-turbo:
+    name: ACE-Step 1.5 XL turbo (OpenSoundRoom)
+    kind: sound
+    route: static
+    licence: MIT
+    capabilities: [music, vocals, tempo]
+    summary: Makes music from a description, instrumental or with lyrics, up to 10 minutes; a tempo and key can be asked for.
+    best_for: A tune, background music or a song.
+    home_use_only: false
+    base_url: http://opensoundroom-api:8000/v1
+    health_url: http://opensoundroom-api:8000/health
+    status_url: http://opensoundroom-api:8000/v1/status
+    token_env: OPENSOUNDROOM_API_TOKEN
+    measured: false
+    expected_load_s: null
+    placement:
+      one-card: {gpu: null, vram_mb: 0}
+      two-card: {gpu: null, vram_mb: 0}
+      home: {gpu: null, vram_mb: 0}
+  moss-soundeffect-v2:
+    name: MOSS-SoundEffect v2.0 (OpenSoundRoom)
+    kind: sound
+    route: static
+    licence: Apache-2.0
+    capabilities: [sound-effects]
+    summary: Makes a sound effect or ambience from a description, up to 30 seconds, in mono.
+    best_for: A sound effect or background ambience.
+    home_use_only: false
+    base_url: http://opensoundroom-api:8000/v1
+    health_url: http://opensoundroom-api:8000/health
+    status_url: http://opensoundroom-api:8000/v1/status
+    token_env: OPENSOUNDROOM_API_TOKEN
     measured: false
     expected_load_s: null
     placement:

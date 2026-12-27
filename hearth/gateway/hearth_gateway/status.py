@@ -125,9 +125,11 @@ class StatusService:
         except (httpx.HTTPError, json.JSONDecodeError, KeyError):
             return {}, False
 
-    async def _foreign(self, url: str) -> list[dict[str, Any]] | None:
+    async def _foreign(
+        self, url: str, token_env: str | None
+    ) -> list[dict[str, Any]] | None:
         try:
-            return await self._up.fetch_feed(url)
+            return await self._up.fetch_feed(url, token_env)
         except (httpx.HTTPError, json.JSONDecodeError):
             return None
 
@@ -138,7 +140,7 @@ class StatusService:
         url = spec.get("status_url")
         if url:
             if url not in feeds:
-                feeds[url] = await self._foreign(url)
+                feeds[url] = await self._foreign(url, spec.get("token_env"))
             items = feeds[url]
             if items is None:
                 return [
@@ -181,6 +183,9 @@ class StatusService:
             merged["source"] = mine.get("source", "feed")
             if mine.get("vram_used_gb") is not None:
                 merged["vram_mb"] = round(mine["vram_used_gb"] * 1024)
+            if spec["kind"] == "sound":
+                # The app chooses its own card and knows what each model can take.
+                merged.update(gpu=mine.get("gpu"), limits=mine.get("limits"))
             return [merged]
         health = spec.get("health_url")
         ok = bool(health) and await self._up.probe(health)
@@ -209,6 +214,10 @@ class StatusService:
                 if item.get("id") not in known and item.get("id"):
                     entry = normalise_foreign(item, "feed")
                     entry.update({k: item.get(k) for k in META_KEYS})
+                    if isinstance(entry["licence"], dict):
+                        entry["licence"] = entry["licence"].get("id")
+                    if entry["kind"] == "sound":
+                        entry["limits"] = item.get("limits")
                     entry["capabilities"] = list(item.get("capabilities") or [])
                     entry["voices_endpoint"] = None
                     if entry["kind"] == "speech":

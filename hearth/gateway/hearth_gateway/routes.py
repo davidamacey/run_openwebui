@@ -143,7 +143,9 @@ async def model_voices(request: Request, model_id: str) -> JSONResponse:
         raise HTTPException(status_code=404, detail="this model has no voices")
     try:
         return JSONResponse(
-            await request.app.state.upstream.get_json(spec["voices_url"])
+            await request.app.state.upstream.get_json(
+                spec["voices_url"], spec.get("token_env")
+            )
         )
     except (httpx.HTTPError, ValueError) as err:
         raise HTTPException(

@@ -15,6 +15,8 @@ from jsonschema import Draft202012Validator
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "registry.schema.json"
 DEFAULT_PROFILE = "one-card"
 VIDEO_REASON = "video needs the second GPU"
+# A default's name -> the kind its model must be, and for sound the thing it must do.
+SOUND_DEFAULTS = {"music": "music", "sound_effect": "sound-effects"}
 
 
 class RegistryError(ValueError):
@@ -69,16 +71,20 @@ def _check_connections(data: dict[str, Any]) -> None:
         seen.add(conn["id"])
 
 
+def _check_default(name: str, model_id: str, model: dict[str, Any]) -> None:
+    capability = SOUND_DEFAULTS.get(name)
+    if model["kind"] != ("sound" if capability else name):
+        raise RegistryError(f"defaults.{name}: {model_id!r} is a {model['kind']} model")
+    if capability and capability not in model.get("capabilities", []):
+        raise RegistryError(f"defaults.{name}: {model_id!r} cannot make {capability}")
+
+
 def _check_references(data: dict[str, Any]) -> None:
     models = data["models"]
     for kind, model_id in data["defaults"].items():
         if model_id not in models:
             raise RegistryError(f"defaults.{kind}: unknown model {model_id!r}")
-        wanted = "image" if kind == "image" else kind
-        if models[model_id]["kind"] != wanted:
-            raise RegistryError(
-                f"defaults.{kind}: {model_id!r} is a {models[model_id]['kind']} model"
-            )
+        _check_default(kind, model_id, models[model_id])
     _check_lease_gpus(data)
     _check_connections(data)
     for model_id, model in models.items():

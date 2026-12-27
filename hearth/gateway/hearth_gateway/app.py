@@ -38,7 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             pool=10.0,
         )
         upstream = Upstream(
-            cfg.swap_url, cfg.api_key, cfg.probe_timeout_s, timeout, cfg.service_token
+            cfg.swap_url, cfg.api_key, cfg.probe_timeout_s, timeout, cfg.service_tokens
         )
         jobs = JobService(cfg, registry, availability, upstream)
         status = StatusService(

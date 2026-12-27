@@ -17,7 +17,9 @@
         "image": {"$ref": "#/$defs/id"},
         "video": {"$ref": "#/$defs/id"},
         "speech": {"$ref": "#/$defs/id"},
-        "transcription": {"$ref": "#/$defs/id"}
+        "transcription": {"$ref": "#/$defs/id"},
+        "music": {"$ref": "#/$defs/id"},
+        "sound_effect": {"$ref": "#/$defs/id"}
       }
     },
     "gpus": {
@@ -123,13 +125,14 @@
         "timestamps", "diarization",
         "denoise", "speech-enhancement", "separation", "text-prompted-isolation", "speaker-embeddings", "overlap-detection",
         "speech-detection", "silence-trim", "split-at-pauses", "sound-event-tagging", "speech-emotion", "labelling",
-        "transcription", "word-timestamps"
+        "transcription", "word-timestamps",
+        "music", "sound-effects", "vocals", "tempo"
       ]
     },
     "placement": {
       "type": "object",
       "additionalProperties": false,
-      "description": "gpu null and vram_mb 0 mean a service that manages its own GPU (kind audio-processing only).",
+      "description": "gpu null and vram_mb 0 mean a service that manages its own GPU (kinds audio-processing and sound only).",
       "required": ["gpu", "vram_mb"],
       "properties": {
         "pool": {"type": "string", "pattern": "^gpu[0-9]+$"},
@@ -144,7 +147,7 @@
       "required": ["name", "kind", "route", "licence", "measured", "placement"],
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "kind": {"enum": ["chat", "image", "video", "speech", "transcription", "audio-processing", "embedding", "document"]},
+        "kind": {"enum": ["chat", "image", "video", "speech", "transcription", "audio-processing", "sound", "embedding", "document"]},
         "route": {"enum": ["swap", "gateway", "static"]},
         "engine": {"type": "string"},
         "enabled_by": {"description": "Name of the setting that must be 1 for the model to be started.", "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
@@ -192,6 +195,10 @@
         "base_url": {"type": "string"},
         "health_url": {"type": "string"},
         "status_url": {"type": "string"},
+        "token_env": {
+          "description": "Setting that holds the bearer token the gateway sends to this entry's service. No entry, no token.",
+          "enum": ["OPENSPEAKERS_API_TOKEN", "OPENSOUNDROOM_API_TOKEN"]
+        },
         "placement": {
           "type": "object",
           "propertyNames": {"$ref": "#/$defs/id"},
@@ -205,7 +212,7 @@
         },
         {"if": {"required": ["kind"], "properties": {"kind": {"const": "video"}}}, "then": {"required": ["video"]}},
         {
-          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["image", "video", "speech", "transcription", "audio-processing"]}}},
+          "if": {"required": ["kind"], "properties": {"kind": {"enum": ["image", "video", "speech", "transcription", "audio-processing", "sound"]}}},
           "then": {"required": ["capabilities", "summary", "best_for", "home_use_only"]}
         },
         {
@@ -248,7 +255,14 @@
           }
         },
         {
-          "if": {"required": ["kind"], "properties": {"kind": {"not": {"const": "audio-processing"}}}},
+          "if": {"required": ["kind"], "properties": {"kind": {"const": "sound"}}},
+          "then": {
+            "required": ["base_url", "status_url"],
+            "properties": {"capabilities": {"items": {"enum": ["music", "sound-effects", "vocals", "tempo"]}}}
+          }
+        },
+        {
+          "if": {"required": ["kind"], "properties": {"kind": {"not": {"enum": ["audio-processing", "sound"]}}}},
           "then": {"properties": {"placement": {"additionalProperties": {"properties": {"gpu": {"type": "integer"}, "vram_mb": {"minimum": 1}}}}}}
         },
         {

@@ -18,15 +18,13 @@ class Upstream:
         api_key: str,
         probe_timeout_s: float,
         video_timeout: httpx.Timeout,
-        service_token: str = "",
+        service_tokens: dict[str, str] | None = None,
     ):
         self._swap = swap_url
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._probe = httpx.Timeout(probe_timeout_s)
         self._video = video_timeout
-        self._service = (
-            {"Authorization": f"Bearer {service_token}"} if service_token else {}
-        )
+        self._tokens = service_tokens or {}
         self._client = httpx.AsyncClient()
 
     async def aclose(self) -> None:
@@ -63,14 +61,25 @@ class Upstream:
         resp = await self._client.get(url, timeout=httpx.Timeout(timeout_s))
         return resp.status_code
 
-    async def fetch_feed(self, url: str) -> list[dict[str, Any]]:
-        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
+    def _service(self, token_env: str | None) -> dict[str, str]:
+        """The token of one service only; a service never sees another one's."""
+        token = self._tokens.get(token_env or "")
+        return {"Authorization": f"Bearer {token}"} if token else {}
+
+    async def fetch_feed(
+        self, url: str, token_env: str | None = None
+    ) -> list[dict[str, Any]]:
+        resp = await self._client.get(
+            url, headers=self._service(token_env), timeout=self._probe
+        )
         resp.raise_for_status()
         body = resp.json()
         return list(body.get("models", [])) if isinstance(body, dict) else []
 
-    async def get_json(self, url: str) -> Any:
-        resp = await self._client.get(url, headers=self._service, timeout=self._probe)
+    async def get_json(self, url: str, token_env: str | None = None) -> Any:
+        resp = await self._client.get(
+            url, headers=self._service(token_env), timeout=self._probe
+        )
         resp.raise_for_status()
         return resp.json()
 
