@@ -8,9 +8,7 @@ import asyncio
 import hashlib
 import json
 import re
-import tempfile
 from datetime import UTC, datetime
-from pathlib import Path
 from uuid import UUID, uuid4
 
 import aiohttp
@@ -19,10 +17,10 @@ from pydantic import BaseModel, Field
 
 MB = 1024 * 1024
 APP = "opensoundroom"
+# Per operation: what to call it, and its short name in file names and settings.
 OPERATIONS = {"music": ("music", "music"), "sound_effect": ("sound effect", "effect")}
+MODES = ("now", "queue")
 FINISHED = ("succeeded", "failed", "cancelled")
-FFMPEG_TIMEOUT_S = 120
-TRUE_PEAK_DB = -1.5
 MANIFEST = "opensuite.media-output/1"
 SOUND_DOWN = "The music and sound service is not answering right now. Please try again in a minute."
 NOT_UNDERSTOOD = "The music and sound service gave an answer I did not understand."
@@ -47,69 +45,6 @@ async def _read_bounded(resp, limit: int) -> bytes:
 # copy
 class _GatewayError(Exception):
     """A problem to tell the user, in a sentence."""
-
-
-async def _loudnorm(source, audio_filter, *output):
-    """One pass of FFmpeg's loudnorm filter (EBU R128): the values it reports, or None when it cannot run."""
-    command = ["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-y"]
-    command += ["-format_whitelist", "flac,wav", "-i", str(source), "-map", "0:a:0"]
-    command += ["-af", f"{audio_filter}:print_format=json", *output]
-    try:
-        process = await asyncio.create_subprocess_exec(
-            *command,
-            stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.PIPE,
-        )
-    except OSError:
-        return None
-    try:
-        async with asyncio.timeout(FFMPEG_TIMEOUT_S):
-            _, messages = await process.communicate()
-    except TimeoutError:
-        return None
-    finally:
-        if process.returncode is None:
-            process.kill()
-            await process.wait()
-    if process.returncode != 0:
-        return None
-    text = messages.decode(errors="replace")
-    try:
-        # The last thing the filter writes is one flat JSON object.
-        return json.loads(text[text.rindex("{") : text.rindex("}") + 1])
-    except ValueError:
-        return None
-
-
-async def _louder(audio, suffix, rate, target):
-    """(a louder copy in the same format, its loudness, its true peak) from two loudnorm passes, else None."""
-    with tempfile.TemporaryDirectory() as folder:
-        source, made = Path(folder) / f"in.{suffix}", Path(folder) / f"out.{suffix}"
-        await asyncio.to_thread(source.write_bytes, audio)
-        wanted = f"loudnorm=I={target}:TP={TRUE_PEAK_DB}:LRA=11"
-        first = await _loudnorm(source, wanted, "-f", "null", "-")
-        if first is None:
-            return None
-        try:
-            measured = (
-                f"{wanted}:measured_I={float(first['input_i'])}:measured_TP={float(first['input_tp'])}"
-                f":measured_LRA={float(first['input_lra'])}:measured_thresh={float(first['input_thresh'])}"
-                f":offset={float(first['target_offset'])}:linear=true"
-            )
-        except (KeyError, ValueError):
-            return None
-        codec = "flac" if suffix == "flac" else "pcm_s16le"
-        second = await _loudnorm(
-            source, measured, "-ar", str(rate), "-c:a", codec, str(made)
-        )
-        if second is None:
-            return None
-        try:
-            levels = float(second["output_i"]), float(second["output_tp"])
-        except (KeyError, ValueError):
-            return None
-        return (await asyncio.to_thread(made.read_bytes), *levels)
 
 
 def _checksum(data):
@@ -156,35 +91,48 @@ def _check_limits(model, params):
 
 class Tools:
     class Valves(BaseModel):
-        gateway_url: str = Field(
-            "http://hearth-gateway:8000",
-            description="Base URL of the Hearth gateway on the Docker network",
+        # Named after Open WebUI's planned "Music & Sounds" settings page, so its values can go in front.
+        sound_url: str = Field(
+            "http://hearth-gateway:8000/v1/sound",
+            description="The sound API: Hearth's gateway, or OpenSoundRoom's own /v1",
         )
-        api_key: str = Field(
+        sound_key: str = Field(
             "",
-            description="HEARTH_API_KEY",
+            description="The key for that address (HEARTH_API_KEY for the gateway)",
             json_schema_extra={"input": {"type": "password"}},
         )
         web_url: str = Field(
             "", description="Address people open OpenSoundRoom at, for job links"
         )
-        music_model: str = Field(
-            "", description="Default music model; empty: the service's"
+        default_music_model: str = Field("", description="Empty: the service's default")
+        default_effect_model: str = Field(
+            "", description="Empty: the service's default"
         )
-        effect_model: str = Field(
-            "", description="Default sound effect model; empty: the service's"
+        default_music_seconds: float = Field(
+            60, description="Length when none is asked"
         )
-        inline_wait_s: int = Field(
+        default_effect_seconds: float = Field(
+            5, description="Length when none is asked"
+        )
+        loudness_lufs: float | None = Field(
+            None,
+            description="Asked of a service that takes a level per job; empty: the service's own",
+        )
+        music_prompt_template: str = Field(
+            "", description="{{prompt}} is what was asked; empty: sent as asked"
+        )
+        effect_prompt_template: str = Field(
+            "", description="{{prompt}} is what was asked; empty: sent as asked"
+        )
+        inline_wait_seconds: int = Field(
             45,
+            ge=0,
+            le=45,
             description="Seconds to wait in the chat before handing back the job link",
         )
         poll_s: float = Field(2.0, description="Seconds between checks on a job")
-        timeout_s: int = Field(60, description="Timeout for one request to the gateway")
+        timeout_s: int = Field(60, description="Timeout for one request to the service")
         max_mb: int = Field(200, description="Largest sound file handled, in MB")
-        louder_lufs: float = Field(
-            -16.0,
-            description="A sound more than 2 LU quieter than this gets a louder copy (LUFS); 0: never",
-        )
 
     def __init__(self):
         self.valves = self.Valves()
@@ -192,7 +140,7 @@ class Tools:
     async def make_music(
         self,
         prompt: str,
-        seconds: float = 30,
+        seconds: float = 0,
         bpm: int = 0,
         key: str = "",
         instrumental: bool = True,
@@ -201,7 +149,7 @@ class Tools:
         seed: int = -1,
         format: str = "flac",
         model: str = "",
-        queue: bool = False,
+        mode: str = "now",
         __user__=None,
         __request__=None,
         __metadata__=None,
@@ -212,7 +160,7 @@ class Tools:
         """
         Make music from a description: a tune, a song or background music. Call this when the user asks for music.
         :param prompt: The mood, style and instruments, in English.
-        :param seconds: Length in seconds.
+        :param seconds: Length in seconds; 0 for the usual length.
         :param bpm: Tempo in beats per minute; 0 leaves it to the model.
         :param key: Musical key such as "F# minor"; empty leaves it to the model.
         :param instrumental: False only when the user wants singing.
@@ -221,7 +169,7 @@ class Tools:
         :param seed: A number that repeats a result; -1 for a new one.
         :param format: "flac" or "wav".
         :param model: A model id or name; empty for the default.
-        :param queue: True to only queue the job and give its link, without waiting.
+        :param mode: "now" to wait for it, "queue" to only queue the job and give its link.
         """
         params = {
             "prompt": prompt,
@@ -241,8 +189,8 @@ class Tools:
         return await self._make(
             "music",
             params,
-            model or self.valves.music_model,
-            queue,
+            model,
+            mode,
             (__user__, __request__, __metadata__, __chat_id__, __message_id__),
             __event_emitter__,
         )
@@ -250,12 +198,12 @@ class Tools:
     async def make_sound_effect(
         self,
         prompt: str,
-        seconds: float = 5,
+        seconds: float = 0,
         count: int = 1,
         seed: int = -1,
         format: str = "flac",
         model: str = "",
-        queue: bool = False,
+        mode: str = "now",
         __user__=None,
         __request__=None,
         __metadata__=None,
@@ -266,12 +214,12 @@ class Tools:
         """
         Make a sound effect or ambience from a description, such as a door creaking or rain on a tent.
         :param prompt: What is heard, in English.
-        :param seconds: Length in seconds.
+        :param seconds: Length in seconds; 0 for the usual length.
         :param count: How many versions to make (1 to 4).
         :param seed: A number that repeats a result; -1 for a new one.
         :param format: "flac" or "wav".
         :param model: A model id or name; empty for the default.
-        :param queue: True to only queue the job and give its link, without waiting.
+        :param mode: "now" to wait for it, "queue" to only queue the job and give its link.
         """
         params = {
             "prompt": prompt,
@@ -284,8 +232,8 @@ class Tools:
         return await self._make(
             "sound_effect",
             params,
-            model or self.valves.effect_model,
-            queue,
+            model,
+            mode,
             (__user__, __request__, __metadata__, __chat_id__, __message_id__),
             __event_emitter__,
         )
@@ -324,15 +272,42 @@ class Tools:
         except _GatewayError as err:
             return await self._done(__event_emitter__, str(err))
 
-    async def _make(self, operation, params, wanted, queue, where, emitter):
+    def _setting(self, name):
+        """One of the settings the settings page will own; the only place they are read."""
+        return getattr(self.valves, name)
+
+    def _apply_settings(self, operation, params, model):
+        """The house prompt style, and the level where the service takes one."""
+        template = self._setting(f"{OPERATIONS[operation][1]}_prompt_template")
+        if "{{prompt}}" in template:
+            params["prompt"] = template.replace("{{prompt}}", params["prompt"])
+        level = self._setting("loudness_lufs")
+        accepts = (model.get("limits") or {}).get("accepts") or []
+        if level is not None and "loudness_lufs" in accepts:
+            params["loudness_lufs"] = level
+
+    async def _make(self, operation, params, wanted, mode, where, emitter):
         """Check, submit, wait a while, then play the result or hand back the job's link."""
+        short = OPERATIONS[operation][1]
+        params["seconds"] = params["seconds"] or self._setting(
+            f"default_{short}_seconds"
+        )
+        mode = mode.strip().lower() or "now"
         try:
+            if mode == "draft":
+                raise _GatewayError(
+                    'Drafts to approve are not available yet; ask to make it "now" or queue it.'
+                )
+            if mode not in MODES:
+                raise _GatewayError("The mode is now or queue.")
             if not params["prompt"].strip():
                 raise _GatewayError("Please describe what should be heard.")
             async with self._session() as session:
+                wanted = wanted or self._setting(f"default_{short}_model")
                 model = await self._model(session, operation, wanted)
                 params["model"] = model["id"]
                 _check_limits(model, params)
+                self._apply_settings(operation, params, model)
                 accepted = await self._call(
                     session,
                     "POST",
@@ -349,7 +324,7 @@ class Tools:
                     f"Making {noun} with {model.get('name', model['id'])}. {self._link(job_id)}".strip(),
                     False,
                 )
-                if queue:
+                if mode == "queue":
                     return await self._done(
                         emitter,
                         f"Queued in OpenSoundRoom as job {job_id}. {self._link(job_id)} "
@@ -391,7 +366,7 @@ class Tools:
 
     async def _wait(self, session, job_id, emitter):
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + self.valves.inline_wait_s
+        deadline = loop.time() + self._setting("inline_wait_seconds")
         said = ""
         while True:
             job = await self._call(session, "GET", f"/jobs/{job_id}")
@@ -416,14 +391,12 @@ class Tools:
         outputs = [o for o in job.get("outputs") or [] if isinstance(o, dict)]
         if not outputs or operation not in OPERATIONS:
             raise _GatewayError("The job finished but made no sound.")
-        saved, notes = [], []
+        saved = []
         for number, out in enumerate(outputs, start=1):
             suffix = f"-{number}" if len(outputs) > 1 else ""
-            file, note = await self._save(
-                session, job_id, operation, out, suffix, where
+            saved.append(
+                await self._save(session, job_id, operation, out, suffix, where)
             )
-            saved.append(file)
-            notes.append(note)
         if emitter:
             await emitter(
                 {
@@ -448,7 +421,7 @@ class Tools:
             for f in saved
         )
         return (
-            f"Done and saved to the library. {' '.join(notes)} {self._link(job_id)}\n"
+            f"Done and saved to the library. {self._link(job_id)}\n"
             "End your reply with these lines exactly as written, each on its own line, so the sound can be played:\n\n"
             f"{lines}"
         )
@@ -461,19 +434,6 @@ class Tools:
         media = str(out.get("media_type") or "audio/flac")
         kind_suffix = "wav" if media.endswith("wav") else "flac"
         audio = await self._download(session, str(out.get("id", "")))
-        loudness, note = measured.get("loudness_lufs"), ""
-        target = self.valves.louder_lufs
-        if target and loudness is not None and loudness < target - 2:
-            made = await _louder(
-                audio, kind_suffix, measured.get("sample_rate") or 48000, target
-            )
-            if made:
-                origin["derived_from"] = [_checksum(audio)]
-                audio, measured["loudness_lufs"], measured["peak_dbtp"] = made
-                note = (
-                    f"It was quiet ({loudness:g} LUFS), so this copy was made louder "
-                    f"({measured['loudness_lufs']:g} LUFS); the original is in OpenSoundRoom."
-                )
         words = re.sub(r"[^a-z0-9]+", "-", str(origin.get("prompt", "")).lower())
         name = f"generated-{OPERATIONS[operation][1]}-{words.strip('-')[:40].strip('-') or 'sound'}{suffix}"
         record = {
@@ -505,14 +465,13 @@ class Tools:
         }
         self._link_to_message(meta, metadata, chat_id, message_id)
         try:
-            file = await self._store(
+            return await self._store(
                 request, user, audio, meta, content_type=media, name=name
             )
         except _GatewayError as err:
             raise _GatewayError(
                 f"{err} The job is kept: {self._link(job_id) or job_id}"
             ) from None
-        return file, note
 
     def _waiting(self, job, job_id):
         summary = str(job.get("summary") or job.get("status") or "queued").rstrip(".")
@@ -526,18 +485,19 @@ class Tools:
         return f"{base}/history?job={job_id}" if base else ""
 
     def _session(self):
-        if not self.valves.api_key:
+        key = self._setting("sound_key")
+        if not key:
             raise _GatewayError(
                 "The Hearth API key is not set in this tool's settings (Valves), so I cannot make sounds."
             )
         return aiohttp.ClientSession(
-            headers={"Authorization": f"Bearer {self.valves.api_key}"},
+            headers={"Authorization": f"Bearer {key}"},
             timeout=aiohttp.ClientTimeout(total=self.valves.timeout_s),
         )
 
     async def _call(self, session, method, path, **kwargs):
         """The JSON of one /v1/sound call; a refusal or trouble becomes a sentence."""
-        url = f"{self.valves.gateway_url.rstrip('/')}/v1/sound{path}"
+        url = f"{self._setting('sound_url').rstrip('/')}{path}"
         try:
             async with session.request(method, url, **kwargs) as resp:
                 raw = await _read_bounded(resp, 4 * MB)
@@ -568,7 +528,7 @@ class Tools:
     async def _download(self, session, output_id):
         limit = self.valves.max_mb * MB
         try:
-            url = f"{self.valves.gateway_url.rstrip('/')}/v1/sound/outputs/{UUID(output_id)}"
+            url = f"{self._setting('sound_url').rstrip('/')}/outputs/{UUID(output_id)}"
             async with session.get(url) as resp:
                 if resp.status != 200:
                     raise _GatewayError(

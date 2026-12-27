@@ -54,7 +54,5 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
-      # The music and sound tool's loudness tests run the real filter, as the Open WebUI image does.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Unit tests
         run: python -m pytest tests/hearth/unit tests/gate -q -m "not wave and not checkout"

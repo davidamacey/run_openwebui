@@ -8,7 +8,6 @@ import hashlib
 import importlib.util
 import inspect
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -190,11 +189,11 @@ def run(sound, call, **valves):
     async def go():
         async with Gateway(sound.routes()) as gw:
             tool = load_sounds_module().Tools()
-            tool.valves.gateway_url = gw.url
-            tool.valves.api_key = KEY
+            tool.valves.sound_url = f"{gw.url}/v1/sound"
+            tool.valves.sound_key = KEY
             tool.valves.web_url = "https://hearth.example:5773"
             tool.valves.poll_s = 0.01
-            tool.valves.inline_wait_s = 5
+            tool.valves.inline_wait_seconds = 5
             for name, value in valves.items():
                 setattr(tool.valves, name, value)
             tool._store_audio = Store()
@@ -394,20 +393,22 @@ def test_the_admins_default_model_is_used_when_none_is_named():
     models = two["operations"][0]["models"]
     models.append({**models[0], "id": "other-music", "name": "Other", "default": False})
     sound = done(operations=two)
-    run(sound, lambda t: t.make_music("x", **ctx()), music_model="other-music")
+    run(sound, lambda t: t.make_music("x", **ctx()), default_music_model="other-music")
     assert sound.submitted["params"]["model"] == "other-music"
 
 
 def test_queue_skips_the_wait_and_gives_the_link():
     sound = done()
-    answer, tool, _ = run(sound, lambda t: t.make_music("x", queue=True, **ctx()))
+    answer, tool, _ = run(sound, lambda t: t.make_music("x", mode="queue", **ctx()))
     assert sound.polls == 0 and tool._store_audio.calls == []
     assert JOB in answer and f"/history?job={JOB}" in answer
 
 
 def test_a_slow_job_is_left_running_and_handed_back_with_its_link():
     sound = Sound([job("queued", summary="waiting for the graphics card")])
-    answer, tool, gw = run(sound, lambda t: t.make_music("x", **ctx()), inline_wait_s=1)
+    answer, tool, gw = run(
+        sound, lambda t: t.make_music("x", **ctx()), inline_wait_seconds=1
+    )
     assert "waiting for the graphics card" in answer
     assert JOB in answer and f"/history?job={JOB}" in answer and "media_job" in answer
     assert not any("cancel" in path for _, path, _ in gw.requests)
@@ -466,14 +467,16 @@ def test_a_refusal_is_one_sentence(status, body, words):
 def test_an_unreachable_gateway_is_a_sentence():
     sound = done()
     answer, _, _ = run(
-        sound, lambda t: t.make_music("x", **ctx()), gateway_url="http://127.0.0.1:1"
+        sound,
+        lambda t: t.make_music("x", **ctx()),
+        sound_url="http://127.0.0.1:1/v1/sound",
     )
     assert "not answering" in answer
 
 
 def test_no_api_key_is_said_without_calling_anything():
     sound = done()
-    answer, _, gw = run(sound, lambda t: t.make_music("x", **ctx()), api_key="")
+    answer, _, gw = run(sound, lambda t: t.make_music("x", **ctx()), sound_key="")
     assert "API key" in answer and gw.requests == []
 
 
@@ -497,97 +500,85 @@ def test_a_save_failure_is_a_sentence_and_the_job_stays_reachable():
     assert "could not save" in answer and f"/history?job={JOB}" in answer
 
 
-# --- loudness: these run the real ffmpeg, which the Open WebUI image carries (CI installs it) -----
+# --- the settings page's settings (media plan 7.1) ------------------------------------------
 
 
-def tone(tmp_path, volume_db):
-    target = tmp_path / "tone.flac"
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-v",
-            "error",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "sine=frequency=440:sample_rate=48000:duration=8",
-        ]
-        + ["-af", f"volume={volume_db}dB", str(target)],
-        check=True,
-        timeout=60,
-    )
-    return target.read_bytes()
+def test_the_valves_are_named_after_the_settings_page():
+    valves = load_sounds_module().Tools.Valves()
+    assert {
+        "sound_url",
+        "sound_key",
+        "default_music_model",
+        "default_effect_model",
+        "default_music_seconds",
+        "default_effect_seconds",
+        "loudness_lufs",
+        "music_prompt_template",
+        "effect_prompt_template",
+        "inline_wait_seconds",
+    } <= set(type(valves).model_fields)
+    assert valves.sound_url == "http://hearth-gateway:8000/v1/sound"
+    assert (valves.default_music_seconds, valves.default_effect_seconds) == (60, 5)
+    assert valves.inline_wait_seconds == 45 and valves.loudness_lufs is None
 
 
-def levels(tmp_path, data):
-    path = tmp_path / "check.flac"
-    path.write_bytes(data)
-    done = subprocess.run(
-        [
-            "ffmpeg",
-            "-hide_banner",
-            "-nostats",
-            "-i",
-            str(path),
-            "-af",
-            "loudnorm=print_format=json",
-            "-f",
-            "null",
-            "-",
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=60,
-    )
-    found = json.loads(
-        done.stderr[done.stderr.rindex("{") : done.stderr.rindex("}") + 1]
-    )
-    return float(found["input_i"]), float(found["input_tp"])
-
-
-def one_file(tmp_path, data, loudness, **valves):
-    sound = Sound(
-        [job(outputs=[output(body=data, loudness=loudness)])], files={OUT_A: data}
-    )
-    answer, tool, _ = run(sound, lambda t: t.make_music("x", **ctx()), **valves)
-    return answer, tool._store_audio.calls[0]
-
-
-def test_a_quiet_sound_gets_a_louder_copy_that_says_so(tmp_path):
-    quiet = tone(tmp_path, -25)
-    before, _ = levels(tmp_path, quiet)
-    assert before < -40
-    answer, saved = one_file(tmp_path, quiet, round(before, 1))
-    loudness, peak = levels(tmp_path, saved["audio"])
-    assert -18 < loudness < -14 and peak <= -1.0
-    record = saved["metadata"]["media_output"]
-    assert record["asset"] == "sha256:" + hashlib.sha256(saved["audio"]).hexdigest()
-    assert record["origin"]["derived_from"] == [
-        "sha256:" + hashlib.sha256(quiet).hexdigest()
-    ]
-    assert record["bytes"] == len(saved["audio"])
-    assert abs(record["measured"]["loudness_lufs"] - loudness) < 1
-    assert "made louder" in answer
+def test_the_chat_never_waits_longer_than_45_seconds():
+    valves = load_sounds_module().Tools.Valves
+    with pytest.raises(ValueError, match="inline_wait_seconds"):
+        valves(inline_wait_seconds=600)
 
 
 @pytest.mark.parametrize(
-    ("loudness", "valves"),
-    [(-12.0, {}), (-40.0, {"louder_lufs": 0}), (None, {})],
+    ("method", "valve", "length"),
+    [
+        ("make_music", "default_music_seconds", 90),
+        ("make_sound_effect", "default_effect_seconds", 8),
+    ],
 )
-def test_a_loud_silent_or_switched_off_sound_is_saved_as_made(
-    tmp_path, loudness, valves
-):
-    data = tone(tmp_path, -25)
-    answer, saved = one_file(tmp_path, data, loudness, **valves)
-    assert saved["audio"] == data and "made louder" not in answer
-    assert "derived_from" not in saved["metadata"]["media_output"]["origin"]
+def test_the_default_length_comes_from_the_settings(method, valve, length):
+    sound = done()
+    run(sound, lambda t: getattr(t, method)("rain", **ctx()), **{valve: length})
+    assert sound.submitted["params"]["seconds"] == length
 
 
-def test_a_sound_ffmpeg_cannot_read_is_saved_as_made(tmp_path):
-    answer, saved = one_file(tmp_path, b"not audio at all", -40.0)
-    assert saved["audio"] == b"not audio at all" and "made louder" not in answer
+@pytest.mark.parametrize(
+    ("template", "sent"),
+    [("warm, {{prompt}}, studio", "warm, rain, studio"), ("", "rain")],
+)
+def test_the_prompt_template_wraps_what_was_asked(template, sent):
+    sound = done()
+    run(
+        sound,
+        lambda t: t.make_music("rain", **ctx()),
+        music_prompt_template=template,
+    )
+    assert sound.submitted["params"]["prompt"] == sent
+
+
+def test_a_level_is_sent_only_to_a_service_that_takes_one():
+    takes = json.loads(json.dumps(OPERATIONS))
+    takes["operations"][0]["models"][0]["limits"]["accepts"].append("loudness_lufs")
+    older, newer = done(), done(operations=takes)
+    for sound in (older, newer):
+        run(sound, lambda t: t.make_music("x", **ctx()), loudness_lufs=-18.0)
+    assert "loudness_lufs" not in older.submitted["params"]
+    assert newer.submitted["params"]["loudness_lufs"] == -18.0
+
+
+def test_the_file_is_kept_exactly_as_the_service_made_it():
+    """OpenSoundRoom sets the level itself; a second pass here would be a second, unrecorded change."""
+    _, tool, _ = run(done(), lambda t: t.make_music("x", **ctx()))
+    assert tool._store_audio.calls[0]["audio"] == AUDIO
+    assert "ffmpeg" not in TOOL_PATH.read_text()
+
+
+@pytest.mark.parametrize(
+    ("mode", "words"), [("draft", "not available yet"), ("later", "now or queue")]
+)
+def test_a_mode_that_cannot_be_used_submits_nothing(mode, words):
+    sound = done()
+    answer, _, _ = run(sound, lambda t: t.make_music("x", mode=mode, **ctx()))
+    assert words in answer and sound.submitted is None
 
 
 # --- the shared shape of the tools ----------------------------------------------------------
