@@ -1,11 +1,10 @@
 """
 title: Hearth Switchboard
 description: Speak text aloud, make named voices, see which models are ready, and turn them on or off.
-version: 0.3.0
+version: 0.4.0
 """
 
 import asyncio
-import html
 import re
 from pathlib import Path
 
@@ -206,11 +205,9 @@ class Tools:
             )
         except _GatewayError as err:
             return await self._done(__event_emitter__, str(err))
+        await self._show([stored], meta, __event_emitter__)
         await self._status(__event_emitter__, "The audio is ready.", True)
-        return (
-            self._player([(stored["url"], text[:200])]),
-            f"The spoken audio is saved as {stored.get('name')} and playing in the chat, made with {target['name']}.",
-        )
+        return f"The spoken audio is saved as {stored.get('name')} and playing in the chat, made with {target['name']}."
 
     def _speech_model(self, speech, model, saved):
         """The model to speak with: the one named, else one that can copy voices for a saved voice, else the default."""
@@ -242,21 +239,27 @@ class Tools:
         if chat_id and message_id:
             meta.update({"chat_id": chat_id, "message_id": message_id})
 
-    @staticmethod
-    def _player(items):
-        """An inline page with one audio player per (file url, caption), sized to its content."""
-        from fastapi.responses import HTMLResponse
+    async def _show(self, stored, meta, emitter):
+        """Put saved audio files on the chat message, where the page plays them with the person's own sign-in."""
+        files = [{"type": "audio", **file} for file in stored]
+        # A page showing a saved chat replaces the message's files with what it is sent, so send all of them.
+        every = await self._add_to_message(meta, files)
+        if emitter:
+            await emitter(
+                {"type": "chat:message:files", "data": {"files": every or files}}
+            )
 
-        page = "".join(
-            f'<audio controls style="width:100%" src="{html.escape(url)}"></audio>'
-            f'<p style="font-family:system-ui;font-size:0.8em">{html.escape(caption)}</p>'
-            for url, caption in items
-        ) + (
-            "<script>const r=()=>parent.postMessage({type:'iframe:height',"
-            "height:document.documentElement.scrollHeight},'*');"
-            "addEventListener('load',r);</script>"
+    async def _add_to_message(self, meta, files):
+        """Keep the files with a saved chat's message; returns all of its files, else None."""
+        from open_webui.models.chats import Chats
+        from open_webui.utils.chat_id import is_saved_chat_id
+
+        chat_id, message_id = meta.get("chat_id"), meta.get("message_id")
+        if not (message_id and is_saved_chat_id(chat_id)):
+            return None
+        return await Chats.add_message_files_by_id_and_message_id(
+            chat_id, message_id, files
         )
-        return HTMLResponse(content=page, headers={"Content-Disposition": "inline"})
 
     async def _store(self, request, user, audio, meta, **kind):
         try:

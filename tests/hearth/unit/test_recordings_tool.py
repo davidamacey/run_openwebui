@@ -17,8 +17,10 @@ from pathlib import Path
 import pytest
 from aiohttp import web
 from test_switchboard_tool import (
+    SHOWN,
     Emitter,
     FakeFiles,
+    FakeMessageFiles,
     FakeStore,
     Gateway,
     load_tool_module,
@@ -123,6 +125,7 @@ def make_tool(gateway):
     tool = load_recordings_module().Tools()
     tool.valves.audio_url = gateway.url
     tool._store_audio = FakeStore()
+    tool._add_to_message = FakeMessageFiles()
     return tool
 
 
@@ -167,7 +170,7 @@ def test_clean_audio_submits_polls_and_saves_the_result_as_an_audio_file():
         "succeeded", outputs=[output(OUT_A, "party-clean.wav")], summary="Cleaned"
     )
     oa = OpenAudio([job("queued"), job("running"), done], outputs={OUT_A: WAV})
-    result, gw = run(oa, lambda t: t.clean_audio(**ctx(__event_emitter__=emitter)))
+    text, gw = run(oa, lambda t: t.clean_audio(**ctx(__event_emitter__=emitter)))
     assert oa.submitted["operation"] == "clean"
     assert oa.submitted["file"] == b"RIFFinput"
     assert oa.submitted["filename"] == "party.wav"
@@ -182,9 +185,7 @@ def test_clean_audio_submits_polls_and_saves_the_result_as_an_audio_file():
         "chat_id": "chat-1",
         "message_id": "msg-1",
     }
-    page, text = result
-    html = page.body.decode()
-    assert "<audio controls" in html and 'src="/api/v1/files/file-1/content"' in html
+    assert emitter.files() == [[SHOWN]]
     assert "saved" in text and "speech.mp3" in text
     emitter.assert_ends_done()
 
@@ -208,7 +209,7 @@ def test_an_instant_answer_from_the_submit_needs_no_polling():
 
     result, gw = run(oa, lambda t: t.clean_audio(**ctx()), routes={SUBMIT: instant})
     assert oa.polls == 0 and len(gw.store.calls) == 1
-    assert "saved" in result[1]
+    assert "saved" in result
 
 
 def test_separate_sound_sends_the_prompt_and_saves_the_sound_and_the_rest():
@@ -218,13 +219,15 @@ def test_separate_sound_sends_the_prompt_and_saves_the_sound_and_the_rest():
         outputs=[output(OUT_A, "horn.wav"), output(OUT_B, "rest.wav")],
     )
     oa = OpenAudio([done], outputs={OUT_A: WAV, OUT_B: REST})
-    result, gw = run(oa, lambda t: t.separate_sound("car horn", **ctx()))
+    emitter = Emitter()
+    text, gw = run(
+        oa, lambda t: t.separate_sound("car horn", **ctx(__event_emitter__=emitter))
+    )
     assert oa.submitted["operation"] == "separate"
     assert oa.submitted["params"] == {"prompt": "car horn"}
     assert [c["audio"] for c in gw.store.calls] == [WAV, REST]
     assert gw.store.calls[0]["metadata"]["prompt"] == "separate: car horn"
-    page, text = result
-    assert page.body.decode().count("<audio controls") == 2
+    assert emitter.files() == [[SHOWN, SHOWN]]
     assert "car horn" in text
 
 
@@ -421,8 +424,9 @@ def test_the_copied_helpers_match_the_switchboard():
         "_done",
         "_link_to_message",
         "_pick_audio_file",
-        "_player",
+        "_add_to_message",
         "_read_chat_file",
+        "_show",
         "_status",
         "_store",
         "_store_audio",
