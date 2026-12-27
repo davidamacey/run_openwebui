@@ -1,6 +1,8 @@
 {
   "transcribe_url": "http://opentranscribe-api:8080",
   "web_url": "${HEARTH_TRANSCRIPTS_WEB_URL}",
+  "default_username": "${OT_HEARTH_USERNAME}",
+  "default_password": "${OT_HEARTH_PASSWORD}",
   "timeout_s": 30,
   "max_results": 10
 }

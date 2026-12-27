@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- Configure fills the transcripts tool's household account: `default_username` from `OT_HEARTH_USERNAME` and `default_password` from `secrets/ot_hearth_password` (or `OT_HEARTH_PASSWORD`), so the family no longer has to sign in to OpenTranscribe in the tool's settings.
 - `hearth_photos` 0.1.1 shows OpenProcessor 0.8's thumbnails: their address now carries a cache tag (`?c=<hex>`), which the check accepts and the request leaves off. Configure fills the tool's household key from `secrets/op_key_core` (or `OP_HEARTH_KEY`) and its library from `OP_HEARTH_LIBRARY`.
 - The photos tool reaches OpenProcessor's api on its own port on Hearth's network (`http://openprocessor-api:8000`; 4603 is only its port on the server), and its links open Cropwright over HTTPS on 5184, the only scheme Cropwright serves.
 - `hearth_opensuite` 1.2.0 matches OpenSuite's tool again: it can ask for documents (`kind=doc`).
