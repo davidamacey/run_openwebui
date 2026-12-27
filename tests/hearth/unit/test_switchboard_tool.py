@@ -803,3 +803,18 @@ def test_list_models_and_turn_on_accept_transcription_models():
     )
     text, _ = scenario(routes, lambda t: t.list_models(kind="banana"))
     assert "transcription" in text
+
+
+def test_the_creative_list_includes_the_music_and_sound_models():
+    music = {
+        "id": "a-music-model",
+        "name": "A Music Model",
+        "kind": "sound",
+        "state": "stopped",
+        "gpu": None,
+        "available": True,
+        "reason": None,
+    }
+    feed = {**FEED, "models": [*FEED["models"], music]}
+    text, _ = scenario({STATUS: (200, feed)}, lambda t: t.list_creative_models())
+    assert "A Music Model" in text

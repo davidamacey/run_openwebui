@@ -19,11 +19,13 @@ You can leave all of these unset.
 | Setting | What it is | Default |
 |---|---|---|
 | `HEARTH_PHOTOS_WEB_URL` | Address photo links open | Hearth's host, port 5184 |
+| `HEARTH_SOUND_WEB_URL` | Address music and sound job links open | Hearth's host, port 5773 |
 | `HEARTH_TRANSCRIPTS_WEB_URL` | Address recording links open | Hearth's host, port 5173 |
 | `HEARTH_TRANSCRIPTS_CONTAINER` | Name of OpenTranscribe's backend container | `opentranscribe-backend` |
 | `HEARTH_NTFY_URL` | ntfy server and topic. Empty turns alerts off | `http://ntfy/hearth-status` |
 | `HEARTH_NTFY_TOKEN` | ntfy access token | none |
 | `OPENSPEAKERS_API_TOKEN` | OpenSpeakers' API token, if it asks for one | none |
+| `OPENSOUNDROOM_API_TOKEN`, `OPENSOUNDROOM_TOKEN_FILE` | OpenSoundRoom's API token, or the file that holds it; only the gateway gets it | `../OpenSoundRoom/secrets/api_token` |
 
 ## GPU leases
 

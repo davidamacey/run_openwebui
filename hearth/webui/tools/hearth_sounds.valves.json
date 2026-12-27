@@ -1,0 +1,5 @@
+{
+  "sound_url": "http://hearth-gateway:8000/v1/sound",
+  "sound_key": "${HEARTH_API_KEY}",
+  "web_url": "${HEARTH_SOUND_WEB_URL}"
+}

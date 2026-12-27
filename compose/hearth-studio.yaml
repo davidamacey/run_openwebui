@@ -51,6 +51,8 @@ services:
       # A change recreates the gateway, which reads the rendered availability when it starts.
       HEARTH_LOCAL_CHAT: ${HEARTH_LOCAL_CHAT:-0}
       OPENSPEAKERS_API_TOKEN: ${OPENSPEAKERS_API_TOKEN:-}
+      # Music and sound effects (/v1/sound, OpenSoundRoom). scripts/hearth.sh fills it from a checkout beside this one.
+      OPENSOUNDROOM_API_TOKEN: ${OPENSOUNDROOM_API_TOKEN:-}
       # Phone alerts when a service or app goes down or comes back (docs/HEARTH.md, Status alerts). Empty turns them off.
       HEARTH_NTFY_URL: ${HEARTH_NTFY_URL-http://ntfy/hearth-status}
       HEARTH_NTFY_TOKEN: ${HEARTH_NTFY_TOKEN:-}

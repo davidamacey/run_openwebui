@@ -26,6 +26,7 @@ TOOLS = {
     "hearth_camera",
     "hearth_opensuite",
     "hearth_documents",
+    "hearth_sounds",
 }
 
 
@@ -176,6 +177,7 @@ def test_the_registry_lists_every_tool_dependency():
         "hearth-gateway",
         "openspeakers",
         "openaudio",
+        "opensoundroom",
         "opentranscribe",
         "openprocessor",
     } <= set(rows)

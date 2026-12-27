@@ -346,6 +346,7 @@ def _mock_static(docling: int = 200, audio_feed=AUDIO_FEED, speech_health: int =
         respx.get(f"{AUDIO}/v1/status").mock(side_effect=httpx.ConnectError("down"))
     else:
         respx.get(f"{AUDIO}/v1/status").respond(json=audio_feed)
+    respx.get("http://opensoundroom-api:8000/v1/status").respond(json={"models": []})
 
 
 @respx.mock

@@ -18,7 +18,8 @@ class Settings:
     generated_dir: Path
     data_dir: Path
     profile: str
-    service_token: str = ""
+    service_token: str = ""  # OpenSpeakers
+    sound_token: str = ""  # OpenSoundRoom
     ntfy_url: str = ""
     ntfy_token: str = ""
     alert_click_url: str = ""
@@ -35,6 +36,14 @@ class Settings:
     max_records: int = 64
     max_files: int = 20
     file_ttl_s: int = 3600
+
+    @property
+    def service_tokens(self) -> dict[str, str]:
+        """Bearer tokens by the name a registry entry gives in `token_env`."""
+        return {
+            "OPENSPEAKERS_API_TOKEN": self.service_token,
+            "OPENSOUNDROOM_API_TOKEN": self.sound_token,
+        }
 
     @property
     def videos_dir(self) -> Path:
@@ -57,6 +66,7 @@ class Settings:
             data_dir=Path(env.get("HEARTH_GATEWAY_DATA", "/data")),
             profile=env.get("HEARTH_PROFILE") or LEGACY_DEFAULT_PROFILE,
             service_token=env.get("OPENSPEAKERS_API_TOKEN", ""),
+            sound_token=env.get("OPENSOUNDROOM_API_TOKEN", ""),
             ntfy_url=env.get("HEARTH_NTFY_URL", ""),
             ntfy_token=env.get("HEARTH_NTFY_TOKEN", ""),
             alert_click_url=env.get("HEARTH_PUBLIC_URL", ""),

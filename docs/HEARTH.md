@@ -118,7 +118,7 @@ If Hearth has two-step sign-in on, changing the gate's bypass signs everyone out
 - **People.** Add them at the gate (`scripts/gate.sh add-user`); their Hearth account is made at their first visit. Sign-up and approval are not used.
 - **Groups follow the gate.** At each sign-in a person is put in the Hearth groups with the same names as their gate groups and taken out of all others, so a group you give them only inside Hearth is removed again, and any Hearth group not named like a gate group (`Family`, `Kids`, `Admins`) empties as people sign in. A child cannot be moved to Family from inside Hearth.
 - **The configure script** signs in on `127.0.0.1:HEARTH_PORT` with the admin e-mail and the gate's secret, so run it on the server. The admin e-mail must stay an admin account.
-- **Links from the chat tools.** The defaults are made from Hearth's own name, which now is the gate's. Until each app is behind the gate, set `HEARTH_TRANSCRIPTS_WEB_URL` and `HEARTH_PHOTOS_WEB_URL` (and `HEARTH_PUBLIC_HOST` for the OpenSuite tool) to the old addresses; afterwards, to the apps' `https://` names.
+- **Links from the chat tools.** The defaults are made from Hearth's own name, which now is the gate's. Until each app is behind the gate, set `HEARTH_TRANSCRIPTS_WEB_URL`, `HEARTH_PHOTOS_WEB_URL` and `HEARTH_SOUND_WEB_URL` (and `HEARTH_PUBLIC_HOST` for the OpenSuite tool) to the old addresses; afterwards, to the apps' `https://` names.
 - `scripts/hearth.sh dev-ui` does not work against a Hearth behind the gate.
 
 **The way back in**, if the gate is down: `HEARTH_SSO=0 scripts/hearth.sh up`. Hearth's own sign-in works again on `127.0.0.1:8010` (over SSH), or on the network after you set `HEARTH_BIND_ADDR` and `HEARTH_PUBLIC_URL` back to the server's address. The admin password from `.env` still works. Accounts the gate made have a random password, so set one for them under Admin Panel, Users. Sign-up stays closed; before you open it again, set the default role back to `pending`, or anyone on the network gets a working account.
@@ -138,6 +138,19 @@ Better retrieval (RAG) comes later; for now the chat uses Open WebUI's own docum
 ## Speech
 
 Read aloud works like images and video: the configure script points Open WebUI's text-to-speech at the speech entry of the model registry (`AUDIO_TTS_ENGINE=openai`). Open WebUI lists the models by asking that server for `/audio/models`, then `/models`, so the list comes from the registry and is never typed into Open WebUI by hand. The default model and voice are saved in Open WebUI's audio settings by `hearth_configure.py --only speech` (read from `hearth/generated/webui-connections.json`, section `speech`).
+
+## Music and sound effects (OpenSoundRoom)
+
+Adults (the Family group) can ask Hearth for music or a sound effect; it plays in the chat and can be downloaded. OpenSoundRoom makes it on its own graphics card and keeps the job, the file and the licence. Hearth reaches it only through the gateway (`/v1/sound`). Kids and Hearth Kids have no sound tool.
+
+Connecting it:
+
+1. In the OpenSoundRoom checkout's `.env`, set `COMPOSE_FILE=docker-compose.yaml:compose/suite.yaml` (keep any other layers it lists) and `SUITE_NETWORK=run_openwebui_oi_net`, then `./opensoundroom.sh start`. Its API is then `opensoundroom-api:8000` on Hearth's network.
+2. The token: nothing to copy when OpenSoundRoom is checked out beside this repo, because `scripts/hearth.sh` reads `../OpenSoundRoom/secrets/api_token`. Elsewhere set `OPENSOUNDROOM_TOKEN_FILE` to that file's path, or `OPENSOUNDROOM_API_TOKEN` to its value, in `.env`.
+3. `scripts/hearth.sh up`, then `scripts/hearth.sh configure`.
+4. Job links open OpenSoundRoom's page at Hearth's host and port 5773 (`HEARTH_SOUND_WEB_URL` to change it). OpenSoundRoom has no sign-in and listens on the server only unless you change `OPENSOUNDROOM_BIND` and `ORIGIN`, so from another device the link does not open; the sound itself plays in the chat.
+
+The first sound after a pause takes minutes (the model is loading). The chat then says the job is queued; ask "is it ready?".
 
 ## Where data lives and backup
 
