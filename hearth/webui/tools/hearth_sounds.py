@@ -416,8 +416,9 @@ class Tools:
                 }
             )
         await self._status(emitter, "The sound is ready.", True)
+        # The <div> makes the line an HTML block: a bare <audio> line is shown as text, not as a player.
         lines = "\n\n".join(
-            f"<audio controls>{f['url']}</audio>\n\n[Download {f['name']}]({f['url']}?attachment=true)"
+            f"<div><audio controls>{f['url']}</audio></div>\n\n[Download {f['name']}]({f['url']}?attachment=true)"
             for f in saved
         )
         return (
@@ -521,9 +522,8 @@ class Tools:
             body.get("message") or body.get("detail") or "no reason was given"
         )[:300]
         field = f"{body['field']}: " if body.get("field") else ""
-        return _GatewayError(
-            f"The sound service refused that. {field}{message.rstrip('.')}."
-        )
+        refused = "" if status >= 500 else "The sound service refused that. "
+        return _GatewayError(f"{refused}{field}{message.rstrip('.')}.")
 
     async def _download(self, session, output_id):
         limit = self.valves.max_mb * MB

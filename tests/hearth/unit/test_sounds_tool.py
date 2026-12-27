@@ -245,7 +245,7 @@ def test_a_finished_sound_is_saved_and_played_without_an_html_embed():
         done(), lambda t: t.make_music("calm piano", **ctx(__event_emitter__=emit))
     )
     assert isinstance(answer, str)
-    assert "<audio controls>/api/v1/files/file-1/content</audio>" in answer
+    assert "<audio controls>/api/v1/files/file-1/content</audio></div>" in answer
     assert "/api/v1/files/file-1/content?attachment=true" in answer
     (files,) = [e for e in events if e["type"] == "files"]
     assert files["data"]["files"] == [
@@ -464,6 +464,15 @@ def test_a_refusal_is_one_sentence(status, body, words):
     assert words in answer and "Traceback" not in answer
 
 
+@pytest.mark.parametrize("status", [502, 503])
+def test_a_service_that_is_down_is_not_said_to_have_refused(status):
+    body = {"code": "source_unavailable", "message": "OpenSoundRoom is not answering."}
+    answer, _, _ = run(
+        done(submit=(status, body)), lambda t: t.make_music("x", **ctx())
+    )
+    assert "not answering" in answer and "refused" not in answer
+
+
 def test_an_unreachable_gateway_is_a_sentence():
     sound = done()
     answer, _, _ = run(
@@ -498,6 +507,13 @@ def test_a_save_failure_is_a_sentence_and_the_job_stays_reachable():
 
     answer, _, _ = run(done(), call)
     assert "could not save" in answer and f"/history?job={JOB}" in answer
+
+
+def test_each_player_line_is_an_html_block_so_open_webui_draws_a_player():
+    """Markdown does not count <audio> as a block tag: a bare line is parsed as inline pieces and shown as text."""
+    answer, _, _ = run(done(), lambda t: t.make_music("x", **ctx()))
+    (line,) = [line for line in answer.splitlines() if "<audio" in line]
+    assert line == "<div><audio controls>/api/v1/files/file-1/content</audio></div>"
 
 
 # --- the settings page's settings (media plan 7.1) ------------------------------------------
