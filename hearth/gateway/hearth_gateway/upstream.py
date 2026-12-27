@@ -1,4 +1,4 @@
-"""The only code that talks to llama-swap and to static model servers. Every call has an explicit timeout."""
+"""The only code that talks to llama-swap, static model servers and other services. Every call has an explicit timeout."""
 
 from __future__ import annotations
 
@@ -75,6 +75,27 @@ class Upstream:
         resp.raise_for_status()
         body = resp.json()
         return list(body.get("models", [])) if isinstance(body, dict) else []
+
+    async def open(
+        self,
+        method: str,
+        url: str,
+        token_env: str | None,
+        timeout_s: float,
+        headers: dict[str, str] | None = None,
+        params: dict[str, str] | None = None,
+        content: bytes | None = None,
+    ) -> httpx.Response:
+        """A streamed request to a service with its own token; the caller closes the response."""
+        request = self._client.build_request(
+            method,
+            url,
+            headers={**(headers or {}), **self._service(token_env)},
+            params=params,
+            content=content,
+            timeout=httpx.Timeout(timeout_s),
+        )
+        return await self._client.send(request, stream=True)
 
     async def get_json(self, url: str, token_env: str | None = None) -> Any:
         resp = await self._client.get(

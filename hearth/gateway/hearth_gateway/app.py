@@ -9,14 +9,16 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from .alerts import StatusAlerts
 from .connections import ConnectionService
 from .jobs import JobService
 from .registry import load_registry, load_schema
-from .routes import public, router
+from .routes import public, require_key, router
 from .settings import Settings
+from .sound import SoundService
+from .sound import router as sound_router
 from .status import StatusService
 from .upstream import Upstream
 
@@ -59,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         await jobs.start()
         app.state.connections = connections
+        app.state.sound = SoundService(registry, upstream)
         app.state.registry, app.state.upstream, app.state.jobs, app.state.status = (
             registry,
             upstream,
@@ -94,4 +97,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.include_router(public)
     app.include_router(router)
+    app.include_router(sound_router, dependencies=[Depends(require_key)])
     return app
