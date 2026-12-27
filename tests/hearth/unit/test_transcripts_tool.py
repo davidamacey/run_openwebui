@@ -869,4 +869,6 @@ def test_the_shipped_valves_file_holds_no_credential_and_matches_the_valves():
     shipped = json.loads(path.read_text())
     tool = load().Tools()
     assert set(shipped) <= set(type(tool.valves).model_fields)
-    assert "default_password" not in shipped and "default_username" not in shipped
+    # The household account comes from the environment at configure time, never from the file.
+    assert shipped.get("default_username") == "${OT_HEARTH_USERNAME}"
+    assert shipped.get("default_password") == "${OT_HEARTH_PASSWORD}"

@@ -128,6 +128,7 @@ SECRET_ENV = (
     "OPENSUITE_TOOL_TOKEN",
     "OPENPAPERS_HEARTH_TOKEN",
     "OP_HEARTH_KEY",
+    "OT_HEARTH_PASSWORD",
     "ANTHROPIC_API_KEY",
 )
 # OpenSpeakers needs no token on the Hearth network; the ring detector, OpenSuite, OpenPapers and Claude may not be set up;
@@ -144,6 +145,8 @@ OPTIONAL_ENV = (
     "OPENPAPERS_DEFAULT_PERSON",
     "OP_HEARTH_KEY",
     "OP_HEARTH_LIBRARY",
+    "OT_HEARTH_USERNAME",
+    "OT_HEARTH_PASSWORD",
 )
 # Web pages the chat tools link to: by default each app's published port on Hearth's own host, so a link opened on a
 # phone reaches the app. Set the variable in .env to override one (for example once a gateway serves the apps).
@@ -160,12 +163,13 @@ APP_LINK_PORTS: dict[str, tuple[str | None, int]] = {
 # An unset secret may come from a file named in NAME_FILE (the Docker `_FILE` convention), else from a
 # default file in a sibling OpenSuite checkout, so neither needs a copy in .env: the chat tool's token
 # (written by OpenSuite's make_secrets.sh) and the household's one Anthropic key. OpenPapers writes its token for
-# Hearth into our git-ignored secrets/ folder, and OpenProcessor its read-only library key.
+# Hearth into our git-ignored secrets/ folder, OpenProcessor its read-only library key, and OpenTranscribe the password of Hearth's account.
 SECRET_FILE_DEFAULTS = {
     "OPENSUITE_TOOL_TOKEN": "../OpenSuite/secrets-hearth/tool_token",
     "ANTHROPIC_API_KEY": "../OpenSuite/secrets/llm_api_key",
     "OPENPAPERS_HEARTH_TOKEN": "secrets/openpapers_hearth_token",
     "OP_HEARTH_KEY": "secrets/op_key_core",
+    "OT_HEARTH_PASSWORD": "secrets/ot_hearth_password",
 }
 
 
