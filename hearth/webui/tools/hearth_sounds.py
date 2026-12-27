@@ -408,34 +408,50 @@ class Tools:
             saved.append(
                 await self._save(session, job_id, operation, out, suffix, where)
             )
-        if emitter:
-            await emitter(
-                {
-                    "type": "files",
-                    "data": {
-                        "files": [
-                            {
-                                "type": "audio",
-                                **{
-                                    k: f.get(k)
-                                    for k in ("id", "url", "name", "content_type")
-                                },
-                            }
-                            for f in saved
-                        ]
-                    },
-                }
-            )
+        await self._show(saved, self._chat(where), emitter)
         await self._status(emitter, "The sound is ready.", True)
-        # The <div> makes the line an HTML block: a bare <audio> line is shown as text, not as a player.
-        lines = "\n\n".join(
-            f"<div><audio controls>{f['url']}</audio></div>\n\n[Download {f['name']}]({f['url']}?attachment=true)"
-            for f in saved
+        downloads = "\n\n".join(
+            f"[Download {f['name']}]({f['url']}?attachment=true)" for f in saved
         )
         return (
             f"Done and saved to the library. {self._link(job_id)}\n"
-            "End your reply with these lines exactly as written, each on its own line, so the sound can be played:\n\n"
-            f"{lines}"
+            "The player is on this reply, so do not write one. End your reply with these lines exactly as written:\n\n"
+            f"{downloads}"
+        )
+
+    def _chat(self, where):
+        """The ids of the chat message the sound belongs to, where it has one."""
+        _, _, metadata, chat_id, message_id = where
+        ids = {}
+        self._link_to_message(ids, metadata, chat_id, message_id)
+        return ids
+
+    async def _show(self, saved, meta, emitter):
+        """Put saved audio files on the chat message, where the page plays them with the person's own sign-in."""
+        files = [
+            {
+                "type": "audio",
+                **{k: f.get(k) for k in ("id", "url", "name", "content_type")},
+            }
+            for f in saved
+        ]
+        # A page showing a saved chat replaces the message's files with what it is sent, so send all of them.
+        every = await self._add_to_message(meta, files)
+        if emitter:
+            await emitter(
+                {"type": "chat:message:files", "data": {"files": every or files}}
+            )
+
+    async def _add_to_message(self, meta, files):
+        """Keep the files with a saved chat's message; returns all of its files, else None."""
+        from open_webui.models.chats import Chats
+        from open_webui.utils.chat_id import is_saved_chat_id
+
+        chat_id, message_id = meta.get("chat_id"), meta.get("message_id")
+        if not (message_id and is_saved_chat_id(chat_id)):
+            return None
+        return await Chats.add_message_files_by_id_and_message_id(
+            chat_id, message_id, files
         )
 
     async def _save(self, session, job_id, operation, out, suffix, where):

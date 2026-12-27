@@ -183,6 +183,16 @@ def load_sounds_module():
     return module
 
 
+class MessageFiles:
+    """Stands in for the chat record a sound is added to, and keeps what it was given."""
+
+    def __init__(self):
+        self.added = []
+
+    async def __call__(self, meta, files):
+        self.added.append((meta, files))
+
+
 def run(sound, call, **valves):
     """Run `call(tool)` against a fake gateway; return (answer, tool, gateway)."""
 
@@ -197,6 +207,7 @@ def run(sound, call, **valves):
             for name, value in valves.items():
                 setattr(tool.valves, name, value)
             tool._store_audio = Store()
+            tool._add_to_message = MessageFiles()
             return await call(tool), tool, gw
 
     return asyncio.run(go())
@@ -245,9 +256,9 @@ def test_a_finished_sound_is_saved_and_played_without_an_html_embed():
         done(), lambda t: t.make_music("calm piano", **ctx(__event_emitter__=emit))
     )
     assert isinstance(answer, str)
-    assert "<audio controls>/api/v1/files/file-1/content</audio></div>" in answer
+    assert "<audio" not in answer, "the player is on the message, not in the words"
     assert "/api/v1/files/file-1/content?attachment=true" in answer
-    (files,) = [e for e in events if e["type"] == "files"]
+    (files,) = [e for e in events if e["type"] == "chat:message:files"]
     assert files["data"]["files"] == [
         {
             "type": "audio",
@@ -331,7 +342,7 @@ def test_an_effect_with_two_versions_saves_and_plays_both():
             "seed": 7,
         },
     }
-    assert answer.count("<audio controls>") == 2
+    assert answer.count("?attachment=true") == 2
     names = [c["kind"]["name"] for c in tool._store_audio.calls]
     assert names == [
         "generated-effect-crackling-fire-1",
@@ -424,7 +435,7 @@ def test_media_job_plays_a_finished_job_and_reports_a_running_one():
         Sound([job(outputs=[output()])]), lambda t: t.media_job(JOB, **ctx())
     )
     assert "Making sound 1 of 1" in running and "<audio" not in running
-    assert "<audio controls>" in finished and len(tool._store_audio.calls) == 1
+    assert "player is on this reply" in finished and len(tool._store_audio.calls) == 1
 
 
 @pytest.mark.parametrize(
@@ -520,11 +531,11 @@ def test_a_save_failure_is_a_sentence_and_the_job_stays_reachable():
     assert "could not save" in answer and f"/history?job={JOB}" in answer
 
 
-def test_each_player_line_is_an_html_block_so_open_webui_draws_a_player():
-    """Markdown does not count <audio> as a block tag: a bare line is parsed as inline pieces and shown as text."""
-    answer, _, _ = run(done(), lambda t: t.make_music("x", **ctx()))
-    (line,) = [line for line in answer.splitlines() if "<audio" in line]
-    assert line == "<div><audio controls>/api/v1/files/file-1/content</audio></div>"
+def test_the_sound_is_kept_with_its_message_so_it_plays_after_a_reload():
+    _, tool, _ = run(done(), lambda t: t.make_music("x", **ctx()))
+    ((meta, files),) = tool._add_to_message.added
+    assert meta == {"chat_id": "chat-1", "message_id": "msg-1"}
+    assert [(f["type"], f["id"]) for f in files] == [("audio", "file-1")]
 
 
 # --- the settings page's settings (media plan 7.1) ------------------------------------------
