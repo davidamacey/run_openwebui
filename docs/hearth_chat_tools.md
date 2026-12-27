@@ -73,26 +73,60 @@ OpenAudio is a separate service (its own repo and container, alias `openaudio-ap
 
 The Hearth API key is never sent to OpenAudio. Open WebUI's Tool Sandbox must stay off (the tool uses aiohttp).
 
+## The music and sounds tool (`hearth/webui/tools/hearth_sounds.py`, id `hearth_sounds`)
+
+Family only. Open WebUI has no music or sound generation of its own (v0.14.3 has `generate_image` and `generate_video`; its audio settings are
+speech only), so this tool calls OpenSoundRoom through the gateway (`/v1/sound`). Setup: `HEARTH.md`, "Music and sound effects".
+
+| Method | What it does |
+|---|---|
+| `make_music(prompt, seconds, bpm, key, instrumental, lyrics, count, seed, format, model, mode)` | A tune, a song or background music; 1 to 4 versions, FLAC or WAV. |
+| `make_sound_effect(prompt, seconds, count, seed, format, model, mode)` | A sound effect or ambience. |
+| `media_job(job_id, app)` | "Is it ready?": the state of a job, or the finished sound saved and played here. `app` is `opensoundroom`. |
+
+1. Lengths, tempo, counts and the other options are checked against what `GET /v1/sound/operations` says the chosen model takes. The tool names no model and no range.
+2. `mode` is `now` (wait for it) or `queue` (give the job link at once). `draft` (prepare it for approval) answers that it is not available yet.
+3. The tool submits a job, shows the job's link, and waits at most 45 seconds. A job that is not finished keeps running and can be asked about later.
+4. A finished file is saved through Open WebUI's own upload, so it is in Library > Media, named `generated-music-…` or `generated-effect-…`. Its metadata holds `media_output`: the suite's `opensuite.media-output/1` record (checksum, model, revision, licence with `home_use_only`, prompt, seed, what was asked, measured length, loudness and peak, job link).
+5. The file is kept exactly as OpenSoundRoom made it. OpenSoundRoom brings each sound to one level (-14 LUFS by default, peak at or below -1 dBTP).
+6. It is sent with Open WebUI's `files` event (`type: audio`), and the model is told to end its reply with `<audio controls>/api/v1/files/<id>/content</audio>` and a download link. An HTML embed is not used: its sandboxed frame sends no sign-in cookie, so the file is refused. If the model leaves the lines out, the file is still in Library > Media.
+
+Valves, named after the planned Music & Sounds settings page: `sound_url` (the gateway's `/v1/sound`; OpenSoundRoom's own `/v1` works too),
+`sound_key`, `default_music_model`, `default_effect_model`, `default_music_seconds` (60), `default_effect_seconds` (5), `loudness_lufs`
+(sent only to a service that takes a level per job; OpenSoundRoom does not yet), `music_prompt_template`, `effect_prompt_template`
+(`{{prompt}}` is what was asked), `inline_wait_seconds` (45 at most); also `web_url`, `poll_s`, `timeout_s`, `max_mb`. `configure` fills
+`sound_url`, `sound_key` and `web_url` on every run. OpenSoundRoom's token stays in the gateway.
+
 ## The presets (`hearth/webui/models/`)
 
 `hearth` (default, readable by the Family group) sits on `claude-haiku-5-5` (see `HEARTH.md`, "The chat model") with native function calling, `reasoning_effort: low`, default features
-`image_generation` and `video_generation`, the three tools, and four suggestion prompts. Its system prompt:
+`image_generation` and `video_generation`, its chat tools, and four suggestion prompts. Its system prompt:
 
-> You are Hearth, the helpful assistant for a family. Keep answers friendly, short and clear.
+> You are Hearth, the helpful assistant for a family. Keep answers friendly and short.
 >
-> Pictures: when someone asks for a picture, drawing, photo or painting, call generate_image. Write a rich English prompt (subject, style, light, composition) yourself and never ask about settings. Use size 1024x1024 by default, 1344x768 for landscape and 768x1344 for portrait.
+> Pictures: for a picture, drawing or painting, call generate_image with a rich English prompt (subject, style, light) of your own; never ask about settings. Size 1024x1024, landscape 1344x768, portrait 768x1344.
 >
-> Videos: when someone asks for a video, clip or animation, call generate_video with seconds 5 unless they ask for another length (10 at most) and size 960x544 (544x960 for portrait). If the video tool says video needs the second GPU, pass that sentence on.
+> Videos: for a video, clip or animation, call generate_video, seconds 5 unless another length is asked (10 at most), size 960x544 (544x960 portrait). If it says video needs the second GPU, pass that on.
 >
-> Speech: to read something aloud, call generate_speech with the text (and a voice if named). For a dialogue, call generate_conversation.
+> Speech: to read aloud, call generate_speech (with a voice if named); for a dialogue, generate_conversation.
 >
-> Recordings: for an attached recording call clean_audio (remove noise), separate_sound (pull out one sound), who_spoke_when (speakers) or transcribe_audio (words).
+> Music and sounds: make_music for a tune or song, make_sound_effect for an effect, media_job to check one. Copy each <audio> and Download line a tool gives, unchanged, at the end of your reply.
 >
-> The first picture, video or voice after a quiet while is slower (the model is loading). Say that once, then describe the result in one sentence.
+> For an attached recording, clean_audio (noise), separate_sound (one sound), who_spoke_when or transcribe_audio (words).
 >
-> Use list_models, list_voices, turn_on_model and turn_off_model only when someone asks what can be made, which model, voice or transcription model suits a task, or to turn something on or off; recommend from its best_for line. Before clone_voice, ask neutrally whether the recording is their own voice or the speaker agreed. Never call the video tool for a picture request or for plain chat.
+> Our photos, people, trips or projects: the photo tools; answer only from them.
 >
-> Editing an uploaded photo is not available; say so. Uploaded photos and documents are already visible to you.
+> Recordings: use the transcript tools, share links.
+>
+> Several apps at once, or which apps are up: the OpenSuite tool.
+>
+> Our documents: search_documents; answer from its passages, cite [title p. N].
+>
+> A first result after a pause is slower: say so once, then describe it in a sentence.
+>
+> Use list_models, list_voices, turn_on_model and turn_off_model only when asked what can be made, which model, voice or transcription model fits, or to switch one; go by best_for. Before clone_voice, ask neutrally whether it is their own voice or the speaker agreed. Never call the video tool for a picture or plain chat.
+>
+> Editing an uploaded photo is not available; say so. You see uploaded photos and documents.
 
 `hearth-code` (Family) has no image or video defaults, `reasoning_effort: medium`:
 
@@ -143,4 +177,4 @@ Edit the JSON and run `scripts/hearth.sh configure --only models` (it also insta
 
 ## Why no custom generation tool
 
-The built-in tools already save the result, show it in the chat and the gallery, and follow the user's permissions. A copy would need to repeat all of that.
+This is about pictures and video. The built-in tools already save the result, show it in the chat and the gallery, and follow the user's permissions. A copy would need to repeat all of that. Music and sound effects have no built-in tool, so `hearth_sounds` exists.

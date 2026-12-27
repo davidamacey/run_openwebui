@@ -2,7 +2,7 @@
 title: Gateway API
 ---
 
-`hearth-gateway` is a small service in this repository. It runs video jobs, reports the state of the models and checks the connected services.
+`hearth-gateway` is a small service in this repository. It runs video jobs, passes music and sound jobs to OpenSoundRoom, reports the state of the models and checks the connected services.
 
 It listens inside the Docker network at `http://hearth-gateway:8000`, and on the server at `http://127.0.0.1:8032`. It is not reachable from the home network.
 
@@ -20,6 +20,12 @@ Every route except `/health` needs the header `Authorization: Bearer <HEARTH_API
 | `GET /v1/hearth/models/{model_id}/voices` | The voices of a speech model |
 | `POST /v1/hearth/models/{model_id}/load` | Starts loading a model (`202`) |
 | `POST /v1/hearth/models/{model_id}/unload` | Unloads a model |
+| `GET /v1/sound/operations` | What can be made now, the models and their limits |
+| `POST /v1/sound/jobs` | Creates a music or sound effect job (`202`) |
+| `GET /v1/sound/jobs/{job_id}` | State of one job, with its files |
+| `POST /v1/sound/jobs/{job_id}/cancel` | Cancels a job |
+| `GET /v1/sound/library/search` | Searches the sound libraries OpenSoundRoom knows |
+| `GET /v1/sound/outputs/{output_id}` | One finished file, with `Range` |
 
 ## Video jobs
 
@@ -45,13 +51,28 @@ Errors: `404` unknown video model; `429` with `Retry-After` when 4 jobs already 
 
 Jobs are kept in memory, at most 64, and a restart of the gateway fails the open ones. After each job, video files older than an hour are removed, and the oldest ones when there are more than 20. All of them are removed when the gateway starts.
 
+## Music and sound effects
+
+These routes are OpenSoundRoom's job API, passed through, so another app needs only Hearth's address and key. The job, the file and its licence stay in OpenSoundRoom.
+
+```bash
+curl -H "Authorization: Bearer $HEARTH_API_KEY" -H "Content-Type: application/json" \
+     -H "Idempotency-Key: $(uuidgen)" \
+     -d '{"operation": "music", "params": {"prompt": "calm piano", "seconds": 30}}' \
+     http://127.0.0.1:8032/v1/sound/jobs
+```
+
+The answer is `{"job_id": "...", "status": "queued", "poll": "/v1/sound/jobs/..."}`. Poll until `status` is `succeeded`, `failed` or `cancelled`. `operation` is `music` or `sound_effect`; `GET /v1/sound/operations` says which options each model takes. Each output has `id`, `url`, `asset` (SHA-256), `media_type`, `bytes`, `origin` (model, revision, licence, prompt, seed) and `measured` (length, loudness, peak).
+
+Errors are `{"code": "...", "message": "..."}` with the service's status. `502 source_unavailable` means OpenSoundRoom does not answer, `502 token_required` that it refused Hearth's token, and `503 not_ready` that no sound model is set up.
+
 ## Status feed
 
 `GET /v1/hearth/status` returns `profile`, `updated_at`, `pools` and `models`. It is cached for 2 seconds.
 
 Each model has `id`, `name`, `kind`, `state`, `gpu`, `vram_mb`, `expected_load_s`, `since`, `busy`, `available`, `reason`, `source`, `capabilities`, `summary`, `best_for`, `vram_gb`, `licence`, `home_use_only` and `voices_endpoint`.
 
-- `kind`: `chat`, `image`, `video`, `speech`, `transcription`, `audio-processing`, `document`.
+- `kind`: `chat`, `image`, `video`, `speech`, `sound`, `transcription`, `audio-processing`, `document`.
 - `state`: `stopped`, `loading`, `ready`, `unloading`, `unavailable`, `error`.
 
 ## Connection health

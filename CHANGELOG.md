@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `hearth_opensuite` 1.2.0 matches OpenSuite's tool again: it can ask for documents (`kind=doc`).
 
 ### Added
+- Music and sound effects in the chat (`hearth_sounds`, Family only): `make_music`, `make_sound_effect` and `media_job` through OpenSoundRoom. The sound plays in the chat, is kept in the library with its model, revision, licence, prompt and seed, and a slow job hands back its link after 45 seconds. Setup: `docs/HEARTH.md`, "Music and sound effects".
+- The gateway passes OpenSoundRoom's job API through under `/v1/sound`, so other apps need only Hearth's address and key. The registry has a `sound` kind with the two default models, and each service entry names its own token (`token_env`). `OPENSOUNDROOM_API_TOKEN` is read from `../OpenSoundRoom/secrets/api_token` when unset.
 - `hearth_documents` (Family only): search the household's documents in OpenPapers and read up to 3 pages of one, as the person asking (`OPENPAPERS_HEARTH_PEOPLE`), cited as `[title p. N]`; documents marked sensitive never reach the chat. A `checkout` test fails when the copy drifts from OpenPapers' tool. The token is read from the git-ignored `secrets/openpapers_hearth_token` (`docs/HEARTH.md`, "Documents").
 
 ## [0.1.0] - 2026-12-23
