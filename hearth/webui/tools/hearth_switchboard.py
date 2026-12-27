@@ -13,7 +13,7 @@ import aiohttp
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-CREATIVE_KINDS = ("image", "video", "speech", "transcription")
+CREATIVE_KINDS = ("image", "video", "speech", "transcription", "sound")
 MAX_SPEECH_CHARS = 4000
 MB = 1024 * 1024
 MAX_AUDIO_BYTES = 25 * MB
@@ -74,7 +74,7 @@ class Tools:
 
     async def list_creative_models(self, __event_emitter__=None) -> str:
         """
-        List the image, video and voice models, whether each is ready, loading, off or unavailable, and on which GPU.
+        List the image, video, voice and music or sound models, whether each is ready, loading, off or unavailable, and on which GPU.
         """
         try:
             models = await self._creative_models()
@@ -327,7 +327,7 @@ class Tools:
         """
         List every model (chat, image, video, voice, documents) with its status, what it can do, what it is best for and whether it is ready.
         Use this to advise which model fits a task.
-        :param kind: Optional filter: chat, image, video, speech, transcription, audio-processing or document. Leave empty for all.
+        :param kind: Optional filter: chat, image, video, speech, sound, transcription, audio-processing or document. Leave empty for all.
         """
         wanted = (kind or "").strip().lower()
         try:

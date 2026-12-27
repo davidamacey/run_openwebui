@@ -548,6 +548,7 @@ def test_configure_grants_models_and_tools_to_the_groups(configured):
         "hearth_conversation",
         "hearth_photos",
         "hearth_recordings",
+        "hearth_sounds",
         "hearth_switchboard",
         "hearth_transcripts",
         "hearth_camera",
@@ -748,8 +749,13 @@ def test_the_link_tools_get_the_app_links_from_their_valves():
     photos = hc.substitute(
         json.loads((tools / "hearth_photos.valves.json").read_text()), env
     )
+    sounds = hc.substitute(
+        json.loads((tools / "hearth_sounds.valves.json").read_text()),
+        {**env, "HEARTH_API_KEY": "k"},
+    )
     assert transcripts["web_url"] == "http://hearth.example.test:5173"
     assert photos["cropwright_url"] == "https://hearth.example.test:5184"
+    assert sounds["web_url"] == "http://hearth.example.test:5773"
 
 
 def test_the_openspeakers_token_is_optional_and_becomes_empty():

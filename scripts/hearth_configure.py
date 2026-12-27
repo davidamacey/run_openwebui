@@ -147,6 +147,7 @@ OPTIONAL_ENV = (
     "OP_HEARTH_LIBRARY",
     "OT_HEARTH_USERNAME",
     "OT_HEARTH_PASSWORD",
+    "HEARTH_SOUND_WEB_URL",
 )
 # Web pages the chat tools link to: by default each app's published port on Hearth's own host, so a link opened on a
 # phone reaches the app. Set the variable in .env to override one (for example once a gateway serves the apps).
@@ -157,6 +158,7 @@ APP_LINK_PORTS: dict[str, tuple[str | None, int]] = {
         "https",
         5184,
     ),  # OpenProcessor's Cropwright (OP_CROPWRIGHT_PORT)
+    "HEARTH_SOUND_WEB_URL": (None, 5773),  # OpenSoundRoom's page (job links)
 }
 
 

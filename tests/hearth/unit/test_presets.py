@@ -75,6 +75,7 @@ def test_hearth_prompt_names_both_generation_tools_and_limits():
         "hearth_camera",
         "hearth_opensuite",
         "hearth_documents",
+        "hearth_sounds",
     ]
     assert "OpenSuite tool" in system and "which apps are up" in system
     assert "search_documents" in system and "cite [title p. N]" in system
@@ -261,3 +262,16 @@ def test_web_search_and_memory_are_on_in_hearth_only():
     for other in ("hearth-kids", "hearth-code", CLAUDE, "muse-glimmer-gptq"):
         caps = load(ROOT / f"hearth/webui/models/{other}.json")["meta"]["capabilities"]
         assert caps["web_search"] is False, other
+
+
+def test_hearth_prompt_says_when_to_make_music_and_sounds_and_to_keep_the_player_line():
+    system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
+    for word in ("make_music", "make_sound_effect", "media_job", "<audio>"):
+        assert word in system, word
+    assert len(system.split()) < 270
+
+
+@pytest.mark.parametrize("name", ["hearth-kids", "hearth-code"])
+def test_only_the_family_preset_makes_sounds(name):
+    text = (ROOT / f"hearth/webui/models/{name}.json").read_text()
+    assert "hearth_sounds" not in text and "make_music" not in text
