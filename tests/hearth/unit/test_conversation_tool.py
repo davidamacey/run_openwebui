@@ -15,7 +15,9 @@ import pytest
 from aiohttp import web
 from test_switchboard_tool import (
     SECRET,
+    SHOWN,
     Emitter,
+    FakeMessageFiles,
     FakeStore,
     Gateway,
     load_tool_module,
@@ -153,6 +155,7 @@ def make_tool(gateway, key=SECRET):
     tool.valves.conversation_timeout_s = 5
     tool.valves.conversation_poll_s = 0.01
     tool._store_audio = FakeStore()
+    tool._add_to_message = FakeMessageFiles()
     return tool
 
 
@@ -176,7 +179,7 @@ def posted(gateway):
     return [path for method, path, _ in gateway.requests if method == "POST"]
 
 
-def test_a_conversation_becomes_one_saved_audio_file_with_a_player():
+def test_a_conversation_becomes_one_saved_audio_file_shown_on_the_message():
     emitter = Emitter()
     service = Speakers(
         states=[job("pending"), job("running"), job("complete", seconds=4.5)]
@@ -214,13 +217,9 @@ def test_a_conversation_becomes_one_saved_audio_file_with_a_player():
         "chat_id": "chat-1",
         "message_id": "msg-1",
     }
-    page, text = result
-    html = page.body.decode()
-    assert page.headers["Content-Disposition"] == "inline"
-    assert html.count("<audio controls") == 1
-    assert 'src="/api/v1/files/file-1/content"' in html
-    assert "saved" in text and "Kokoro" in text and "Anna: Heart" in text
-    assert SECRET not in html + text + json.dumps(emitter.events)
+    assert emitter.files() == [[SHOWN]]
+    assert "saved" in result and "Kokoro" in result and "Anna: Heart" in result
+    assert SECRET not in result + json.dumps(emitter.events)
     assert all(auth == f"Bearer {SECRET}" for _, _, auth in gw.requests)
     emitter.assert_ends_done()
 
@@ -234,7 +233,7 @@ def test_a_saved_voice_is_picked_by_name_and_needs_a_cloning_model():
     assert service.script["model_id"] == "f5-tts"
     assert service.script["speakers"] == [{"voice_id": GRANDMA}] * 2
     assert gw.store.calls[0]["metadata"]["voice"] == "Anna: Grandma, Ben: Grandma"
-    assert "F5-TTS" in result[1]
+    assert "F5-TTS" in result
 
 
 def test_speakers_without_a_voice_get_different_preset_voices():
@@ -244,7 +243,7 @@ def test_speakers_without_a_voice_get_different_preset_voices():
         {"voice_id": "af_heart"},
         {"voice_id": "am_adam"},
     ]
-    assert "Anna: Heart" in result[1] and "Ben: Adam" in result[1]
+    assert "Anna: Heart" in result and "Ben: Adam" in result
 
 
 def test_a_preset_already_chosen_is_not_given_to_another_speaker():
@@ -439,7 +438,14 @@ def test_the_copied_helpers_match_the_switchboard():
     assert inspect.getsource(ours._read_bounded) == inspect.getsource(
         theirs._read_bounded
     )
-    for name in ("_link_to_message", "_player", "_store", "_store_audio", "_status"):
+    for name in (
+        "_add_to_message",
+        "_link_to_message",
+        "_show",
+        "_store",
+        "_store_audio",
+        "_status",
+    ):
         assert inspect.getsource(getattr(ours.Tools, name)) == inspect.getsource(
             getattr(theirs.Tools, name)
         ), name

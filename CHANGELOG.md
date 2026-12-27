@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- Speech, conversations and cleaned recordings play in the chat. Their player was an HTML embed, which is sandboxed and sends no sign-in cookie, so the file was refused (401) and showed `0:00`. The tools now add the saved file to the reply, and our Open WebUI branch plays it with native controls. Needs both the rebuilt image and `hearth_configure.py --only tools`.
+- Library > Media shows the length of audio, lists audio models in its filter and shows a file's licence and origin when it has them; the list is paged by cursor.
+
 ### Changed
 - Configure fills the transcripts tool's household account: `default_username` from `OT_HEARTH_USERNAME` and `default_password` from `secrets/ot_hearth_password` (or `OT_HEARTH_PASSWORD`), so the family no longer has to sign in to OpenTranscribe in the tool's settings.
 - `hearth_photos` 0.1.1 shows OpenProcessor 0.8's thumbnails: their address now carries a cache tag (`?c=<hex>`), which the check accepts and the request leaves off. Configure fills the tool's household key from `secrets/op_key_core` (or `OP_HEARTH_KEY`) and its library from `OP_HEARTH_LIBRARY`.
