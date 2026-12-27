@@ -330,10 +330,7 @@ class Tools:
                         f"Queued in OpenSoundRoom as job {job_id}. {self._link(job_id)} "
                         "Ask later whether it is ready (media_job).",
                     )
-                job = await self._wait(session, job_id, emitter)
-                if job.get("status") not in FINISHED:
-                    return await self._done(emitter, self._waiting(job, job_id))
-                return await self._finish(session, job, where, emitter)
+                return await self._follow(session, job_id, where, emitter)
         except _GatewayError as err:
             return await self._done(emitter, str(err))
 
@@ -363,6 +360,20 @@ class Tools:
         raise _GatewayError(
             f'There is no {noun} model "{wanted}". The choices are: {known}.'
         )
+
+    async def _follow(self, session, job_id, where, emitter):
+        """Wait for a submitted job. Whatever goes wrong now, the answer keeps the job's id."""
+        try:
+            job = await self._wait(session, job_id, emitter)
+            if job.get("status") not in FINISHED:
+                return await self._done(emitter, self._waiting(job, job_id))
+            return await self._finish(session, job, where, emitter)
+        except _GatewayError as err:
+            if job_id in str(err):
+                raise
+            raise _GatewayError(
+                f"{err} The job is kept as {job_id}. {self._link(job_id)} Ask later whether it is ready (media_job)."
+            ) from None
 
     async def _wait(self, session, job_id, emitter):
         loop = asyncio.get_running_loop()

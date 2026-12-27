@@ -473,6 +473,17 @@ def test_a_service_that_is_down_is_not_said_to_have_refused(status):
     assert "not answering" in answer and "refused" not in answer
 
 
+def test_a_service_lost_while_waiting_still_hands_back_the_job():
+    class Dropped(Sound):
+        async def poll(self, request):
+            body = {"code": "source_unavailable", "message": "OpenSoundRoom is down."}
+            return web.json_response(body, status=502)
+
+    answer, _, _ = run(Dropped(), lambda t: t.make_music("x", **ctx()))
+    assert "is down" in answer and "media_job" in answer
+    assert f"/history?job={JOB}" in answer
+
+
 def test_an_unreachable_gateway_is_a_sentence():
     sound = done()
     answer, _, _ = run(
