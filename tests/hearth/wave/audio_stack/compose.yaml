@@ -14,6 +14,7 @@ services:
       HF_HUB_OFFLINE: "1"
       ENABLE_VERSION_UPDATE_CHECK: "false"
       ENABLE_OLLAMA_API: "false"
+      ENABLE_IMAGE_GENERATION: "true" # as in Hearth: without it Library > Media is not offered
       OPENAI_API_BASE_URL: http://fake:9000/v1
       OPENAI_API_KEY: test-key
       ENABLE_TITLE_GENERATION: "false"

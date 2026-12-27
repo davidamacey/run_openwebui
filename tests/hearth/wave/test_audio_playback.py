@@ -129,8 +129,7 @@ class Person:
 
     def ask(self, words):
         self.page.goto(f"{BASE}/?models=fake-chat")
-        # Typing before the model is picked, or before the page has settled, sends nothing.
-        self.page.wait_for_load_state("networkidle")
+        # Typing before the model is picked sends nothing.
         chosen = self.page.get_by_role("button", name="Selected model: Fake chat")
         expect(chosen).to_be_visible(timeout=60_000)
         self.page.locator("#chat-input").click()
