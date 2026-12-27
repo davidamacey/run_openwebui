@@ -173,14 +173,16 @@ class StatusService:
                         now,
                     )
                 ]
+            theirs = normalise_foreign(mine, "feed")
             merged = self._entry(
                 model_id,
-                normalise_foreign(mine, "feed")["state"],
+                theirs["state"],
                 bool(mine.get("busy")),
                 mine.get("reason"),
                 now,
             )
-            merged["source"] = mine.get("source", "feed")
+            merged["source"] = theirs["source"]
+            merged["available"] = theirs["available"]
             if mine.get("vram_used_gb") is not None:
                 merged["vram_mb"] = round(mine["vram_used_gb"] * 1024)
             if spec["kind"] == "sound":
