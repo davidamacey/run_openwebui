@@ -264,10 +264,11 @@ def test_web_search_and_memory_are_on_in_hearth_only():
         assert caps["web_search"] is False, other
 
 
-def test_hearth_prompt_says_when_to_make_music_and_sounds_and_to_keep_the_player_line():
+def test_hearth_prompt_says_when_to_make_music_and_sounds_and_to_keep_the_download_line():
     system = load(ROOT / "hearth/webui/models/hearth.json")["params"]["system"]
-    for word in ("make_music", "make_sound_effect", "media_job", "<audio>"):
+    for word in ("make_music", "make_sound_effect", "media_job", "Download"):
         assert word in system, word
+    assert "<audio" not in system, "the page draws the player from the message's files"
     assert len(system.split()) < 270
 
 
