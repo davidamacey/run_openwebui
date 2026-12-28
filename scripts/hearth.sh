@@ -372,7 +372,7 @@ cmd_photos() {
 # HEARTH_TRANSCRIPTS=1. The container is attached, not recreated, so OpenTranscribe keeps whatever compose files it was
 # started with; run `up` again after OpenTranscribe recreates its backend.
 cmd_transcripts() {
-    local action="${1:-}" container
+    local action="${1:-}" container aliases
     load_env .env
     [[ "${HEARTH_TRANSCRIPTS:-}" == "1" ]] || die "transcripts are off; set HEARTH_TRANSCRIPTS=1 in .env"
     container="${HEARTH_TRANSCRIPTS_CONTAINER:-opentranscribe-backend}"
@@ -380,6 +380,12 @@ cmd_transcripts() {
     case "$action" in
         up)
             docker network inspect run_openwebui_oi_net > /dev/null 2>&1 || die "Hearth's network does not exist yet; run: scripts/hearth.sh up"
+            # OpenTranscribe's own compose file may declare the network; Docker refuses a second connect.
+            aliases="$(docker inspect --format '{{with index .NetworkSettings.Networks "run_openwebui_oi_net"}}{{join .Aliases " "}}{{end}}' "$container" 2> /dev/null || true)"
+            if [[ " $aliases " == *" opentranscribe-api "* ]]; then
+                echo "$container is already on Hearth's network as opentranscribe-api"
+                return 0
+            fi
             docker network connect --alias opentranscribe-api run_openwebui_oi_net "$container"
             ;;
         down) docker network disconnect run_openwebui_oi_net "$container" ;;

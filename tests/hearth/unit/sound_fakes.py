@@ -6,7 +6,7 @@ import httpx
 import respx
 
 SOUND = "http://opensoundroom-api:8000"
-SPEAK = "http://open_speakers-backend:8080"
+SPEAK = "http://openspeakers-api:8080"
 AUDIO = "http://openaudio-api:8080"
 SWAP = "http://hearth-swap:8080"
 

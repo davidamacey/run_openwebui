@@ -1,0 +1,9 @@
+# Nightly copy of Hearth's data and local-only branches (docs/HEARTH.md, "Where data lives and backup"). A user unit: no root.
+[Unit]
+Description=Back up Hearth
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/mnt/nvm/repos/run_openwebui/scripts/hearth_backup.py

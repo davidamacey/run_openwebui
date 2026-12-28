@@ -22,7 +22,7 @@ In the web page, **Library > Models** shows each model and a strip of connection
 
 ## Backup
 
-Everything a person made is in `${HEARTH_DATA}/webui`. Stop Hearth and copy that folder, or copy the database with `sqlite3 .backup`. Model weights can be downloaded again and are not part of the backup.
+Everything a person made is in `${HEARTH_DATA}/webui`. `scripts/hearth_backup.py` copies it each night while Hearth runs and keeps 14 days; `docs/HEARTH.md`, "Where data lives and backup", says how to turn the timer on and how to restore. Model weights can be downloaded again and are not part of the backup.
 
 ## Update
 

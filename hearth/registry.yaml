@@ -196,11 +196,11 @@ models:
     route: gateway
     engine: vllm-omni
     weights: video/ltx-2.5-diffusers/6c8059af7e66620e0c6bab3237cd591e2fdf61b7
-    licence: LTX-2.x Community Licence
+    licence: LTX-2.x Community Licence (home use)
     capabilities: [text-to-video, image-to-video, audio]
     summary: 'LTX-2.5 distilled, one stage: a short clip with sound from a prompt or a first picture.'
     best_for: 'Short clips (5 to 10 seconds) with sound; the video wait is minutes.'
-    home_use_only: false
+    home_use_only: true
     # The Diffusers checkpoint carries vae/ (ConvVAE) and the distilled one-stage pipeline needs no upsampler, so no sidecar mount is
     # required; a two-stage pipeline would add the sidecars as extra_mounts (see docs/HEARTH_SERVING.md).
     serve_args:
@@ -236,11 +236,11 @@ models:
     best_for: Instant read-aloud replies in chat.
     vram_gb: 0.5
     home_use_only: false
-    base_url: http://open_speakers-backend:8080/v1
-    health_url: http://open_speakers-backend:8080/health
+    base_url: http://openspeakers-api:8080/v1
+    health_url: http://openspeakers-api:8080/health
     token_env: OPENSPEAKERS_API_TOKEN
-    status_url: http://open_speakers-backend:8080/v1/status
-    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    status_url: http://openspeakers-api:8080/v1/status
+    voices_url: http://openspeakers-api:8080/v1/audio/voices
     measured: false
     expected_load_s: null
     placement:
@@ -256,11 +256,11 @@ models:
     best_for: Live spoken replies that start while the text is still coming.
     vram_gb: 4.5
     home_use_only: false
-    base_url: http://open_speakers-backend:8080/v1
-    health_url: http://open_speakers-backend:8080/health
+    base_url: http://openspeakers-api:8080/v1
+    health_url: http://openspeakers-api:8080/health
     token_env: OPENSPEAKERS_API_TOKEN
-    status_url: http://open_speakers-backend:8080/v1/status
-    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    status_url: http://openspeakers-api:8080/v1/status
+    voices_url: http://openspeakers-api:8080/v1/audio/voices
     measured: false
     expected_load_s: null
     placement:
@@ -275,11 +275,11 @@ models:
     best_for: Cloning a family member's voice for home use.
     vram_gb: 3
     home_use_only: true
-    base_url: http://open_speakers-backend:8080/v1
-    health_url: http://open_speakers-backend:8080/health
+    base_url: http://openspeakers-api:8080/v1
+    health_url: http://openspeakers-api:8080/health
     token_env: OPENSPEAKERS_API_TOKEN
-    status_url: http://open_speakers-backend:8080/v1/status
-    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    status_url: http://openspeakers-api:8080/v1/status
+    voices_url: http://openspeakers-api:8080/v1/audio/voices
     measured: false
     expected_load_s: null
     placement:
@@ -295,11 +295,11 @@ models:
     best_for: Natural speech in many languages, with an Apache licence.
     vram_gb: 10
     home_use_only: false
-    base_url: http://open_speakers-backend:8080/v1
-    health_url: http://open_speakers-backend:8080/health
+    base_url: http://openspeakers-api:8080/v1
+    health_url: http://openspeakers-api:8080/health
     token_env: OPENSPEAKERS_API_TOKEN
-    status_url: http://open_speakers-backend:8080/v1/status
-    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    status_url: http://openspeakers-api:8080/v1/status
+    voices_url: http://openspeakers-api:8080/v1/audio/voices
     measured: false
     expected_load_s: null
     placement:
@@ -314,11 +314,11 @@ models:
     best_for: Expressive acting voices and storytelling at home.
     vram_gb: 8
     home_use_only: true
-    base_url: http://open_speakers-backend:8080/v1
-    health_url: http://open_speakers-backend:8080/health
+    base_url: http://openspeakers-api:8080/v1
+    health_url: http://openspeakers-api:8080/health
     token_env: OPENSPEAKERS_API_TOKEN
-    status_url: http://open_speakers-backend:8080/v1/status
-    voices_url: http://open_speakers-backend:8080/v1/audio/voices
+    status_url: http://openspeakers-api:8080/v1/status
+    voices_url: http://openspeakers-api:8080/v1/audio/voices
     measured: false
     expected_load_s: null
     placement:
@@ -337,8 +337,8 @@ models:
     best_for: Dictating a message or transcribing a voice note or meeting recording.
     vram_gb: 3
     home_use_only: false
-    base_url: http://open_speakers-backend:8080/v1
-    health_url: http://open_speakers-backend:8080/health
+    base_url: http://openspeakers-api:8080/v1
+    health_url: http://openspeakers-api:8080/health
     token_env: OPENSPEAKERS_API_TOKEN
     measured: false
     expected_load_s: null
@@ -451,7 +451,7 @@ connections:
   - {id: searxng, name: Web search (SearXNG), kind: service, health_url: "http://searxng:8080/healthz", used_by: []}
   - {id: model-controller, name: Model controller (llama-swap), kind: service, health_url: "http://hearth-swap:8080/health", expect_auth: true, used_by: [hearth_switchboard]}
   - {id: hearth-gateway, name: Hearth gateway, kind: service, health_url: "http://hearth-gateway:8000/health", used_by: [hearth_switchboard, hearth_conversation]}
-  - {id: openspeakers, name: OpenSpeakers (voices), kind: service, health_url: "http://open_speakers-backend:8080/health", used_by: [hearth_switchboard, hearth_conversation]}
+  - {id: openspeakers, name: OpenSpeakers (voices), kind: service, health_url: "http://openspeakers-api:8080/health", used_by: [hearth_switchboard, hearth_conversation]}
   - {id: openaudio, name: OpenAudio (recordings), kind: service, health_url: "http://openaudio-api:8080/health", used_by: [hearth_recordings]}
   - {id: opensoundroom, name: OpenSoundRoom (music and sounds), kind: service, health_url: "http://opensoundroom-api:8000/health", used_by: [hearth_sounds]}
   - {id: opentranscribe, name: OpenTranscribe, kind: app, health_url: "http://opentranscribe-api:8080/health/live", used_by: [hearth_transcripts]}

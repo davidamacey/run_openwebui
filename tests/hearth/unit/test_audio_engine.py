@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[3]
 OVERLAY = ROOT / "compose" / "hearth-engine.yaml"
 SHARED = {"HEARTH_AUDIO_ENGINE": "shared"}
 ENGINE = "http://ot-engine:8710/v1"
-SPEAK = "http://open_speakers-backend:8080/v1"
+SPEAK = "http://openspeakers-api:8080/v1"
 FAKE_KEY = "made-up-engine-key-7f3a"
 PROFILES = ("one-card", "two-card", "home")
 
@@ -125,7 +125,7 @@ def mock_others() -> None:
     ):
         respx.get(url).respond(200)
     for url in (
-        "http://open_speakers-backend:8080/v1/status",
+        "http://openspeakers-api:8080/v1/status",
         "http://openaudio-api:8080/v1/status",
         "http://opensoundroom-api:8000/v1/status",
     ):
