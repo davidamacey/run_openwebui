@@ -156,7 +156,7 @@ Turn it off: empty `HEARTH_AUDIO_ENGINE`, then run the same two commands. In the
 
 **What you see when it fails.** The status feed (`scripts/hearth.sh status`, and the chat's model list) shows `whisper-1` as unavailable with the reason: the engine is not reachable, it refused Hearth's key (401), or it refused the use (403). In a chat, a failed transcription shows an error with the engine's own message. When the engine is busy it answers 429 and the transcription fails; try again shortly (Open WebUI does not retry).
 
-**Formats and length** (Open WebUI 0.14.3, `backend/open_webui/routers/audio`). Open WebUI turns anything that is not FLAC or MP3 (the browser's WebM/Opus dictation, WAV, M4A) into MP3 before it sends it, and the engine reads that. A file over 20 MB is recompressed to 32 kbit/s mono and, if still over 20 MB (about 87 minutes), cut into parts that are all sent at once. Hearth's client may run 2 jobs at a time, so **a single recording longer than about 2 hours 50 minutes fails** with the busy message; transcribe it in OpenTranscribe, or cut it first. Each part must finish within 1200 seconds (`AIOHTTP_CLIENT_TIMEOUT` in `compose/hearth.yaml`), waiting in the engine's queue included. The engine takes uploads up to 1 GiB and gives up on a request after 30 seconds when its model cannot be loaded for lack of room.
+**Formats and length** (Open WebUI 0.14.3, `backend/open_webui/routers/audio`). Open WebUI turns anything that is not FLAC or MP3 (the browser's WebM/Opus dictation, WAV, M4A) into MP3 before it sends it, and the engine reads that. A file over 20 MB is recompressed to 32 kbit/s mono and, if still over 20 MB (about 87 minutes), cut into parts that are all sent at once. Hearth's client may run 8 jobs at a time, so **a single recording longer than about 11 hours fails** with the busy message; transcribe it in OpenTranscribe, or cut it first. (An engine from before that limit was raised allows 2 jobs, about 2 hours 50 minutes.) Each part must finish within 1200 seconds (`AIOHTTP_CLIENT_TIMEOUT` in `compose/hearth.yaml`), waiting in the engine's queue included. The engine takes uploads up to 1 GiB and gives up on a request after 30 seconds when its model cannot be loaded for lack of room.
 
 ## Music and sound effects (OpenSoundRoom)
 
@@ -173,7 +173,17 @@ The first sound after a pause takes minutes (the model is loading). The chat the
 
 ## Where data lives and backup
 
-Open WebUI data (database, uploads, generated media) is `${HEARTH_DATA}/webui`. Back up that folder while the container is stopped, or copy it with `sqlite3 .backup` for the database. Model weights are read-only under `${HEARTH_MODELS_ROOT}` and are not part of the backup.
+Open WebUI data (database, uploads, generated media) is `${HEARTH_DATA}/webui`. Model weights are read-only under `${HEARTH_MODELS_ROOT}` and are not part of the backup.
+
+`scripts/hearth_backup.py` copies that folder (without the model cache) while Hearth runs, checks the database copy, and adds git bundles of this repository and of our Open WebUI commits (`HEARTH_WEBUI_REPO`, default `../open-webui`). Each day is a folder under `HEARTH_BACKUP_DIR` (default `/mnt/nas/appdata/hearth/backups/nightly`), readable by its owner only; the last 14 are kept. `.env` and `secrets/` are not in it: keep your own copy. Run it nightly:
+
+```bash
+systemctl --user link /mnt/nvm/repos/run_openwebui/systemd/hearth-backup.service \
+    /mnt/nvm/repos/run_openwebui/systemd/hearth-backup.timer
+systemctl --user enable --now hearth-backup.timer
+```
+
+**Restore.** Stop Hearth, unpack `data.tar.gz` into an empty `${HEARTH_DATA}/webui`, and start it. For the Open WebUI commits: in a clone that has the `v0.14.3` tag, `git fetch <day>/webui-fork.bundle feat/media-gallery`.
 
 ## OpenCode on the same Glimmer
 

@@ -1,0 +1,11 @@
+# Enable: see docs/HEARTH.md, "Where data lives and backup".
+[Unit]
+Description=Nightly backup of Hearth
+
+[Timer]
+OnCalendar=*-*-* 03:10:00
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target
