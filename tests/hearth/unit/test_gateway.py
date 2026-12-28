@@ -298,7 +298,7 @@ STATIC = {
     "glimmer": "http://vllm-glimmer-gptq:8000/health",
     "docling": "http://docling:5001/health",
 }
-SPEAK = "http://open_speakers-backend:8080"
+SPEAK = "http://openspeakers-api:8080"
 AUDIO = "http://openaudio-api:8080"
 AUDIO_FEED = {
     "updated_at": 1,

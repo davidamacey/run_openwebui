@@ -248,7 +248,7 @@ class Tools:
         )
         timeout_s: int = Field(10, description="Seconds to wait for a short request")
         speech_url: str = Field(
-            "http://open_speakers-backend:8080",
+            "http://openspeakers-api:8080",
             description="Base URL of the OpenSpeakers service (/api/tts, /api/voices)",
         )
         conversation_timeout_s: int = Field(
