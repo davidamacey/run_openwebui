@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
+log = logging.getLogger(__name__)
+
 LEGACY_DEFAULT_PROFILE = "one-card"
+
+
+def _secret_file(path: str) -> str:
+    """The line in a mounted secret file, or "" when none is set up or it cannot be read."""
+    if not path:
+        return ""
+    try:
+        return Path(path).read_text(encoding="utf-8").strip()
+    except OSError as err:
+        log.warning("cannot read %s: %s", path, err.__class__.__name__)
+        return ""
 
 
 @dataclass(frozen=True)
@@ -20,6 +34,8 @@ class Settings:
     profile: str
     service_token: str = ""  # OpenSpeakers
     sound_token: str = ""  # OpenSoundRoom
+    audio_engine: str = ""  # HEARTH_AUDIO_ENGINE
+    engine_key: str = ""  # Hearth's own key for the shared audio engine
     ntfy_url: str = ""
     ntfy_token: str = ""
     alert_click_url: str = ""
@@ -43,6 +59,7 @@ class Settings:
         return {
             "OPENSPEAKERS_API_TOKEN": self.service_token,
             "OPENSOUNDROOM_API_TOKEN": self.sound_token,
+            "HEARTH_ENGINE_KEY": self.engine_key,
         }
 
     @property
@@ -67,6 +84,8 @@ class Settings:
             profile=env.get("HEARTH_PROFILE") or LEGACY_DEFAULT_PROFILE,
             service_token=env.get("OPENSPEAKERS_API_TOKEN", ""),
             sound_token=env.get("OPENSOUNDROOM_API_TOKEN", ""),
+            audio_engine=env.get("HEARTH_AUDIO_ENGINE", ""),
+            engine_key=_secret_file(env.get("HEARTH_ENGINE_KEY_FILE", "")),
             ntfy_url=env.get("HEARTH_NTFY_URL", ""),
             ntfy_token=env.get("HEARTH_NTFY_TOKEN", ""),
             alert_click_url=env.get("HEARTH_PUBLIC_URL", ""),

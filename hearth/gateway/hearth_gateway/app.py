@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI
 from .alerts import StatusAlerts
 from .connections import ConnectionService
 from .jobs import JobService
-from .registry import load_registry, load_schema
+from .registry import apply_audio_engine, load_registry, load_schema
 from .routes import public, require_key, router
 from .settings import Settings
 from .sound import SoundService
@@ -28,7 +28,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        registry = load_registry(cfg.registry_path, load_schema(cfg.schema_path))
+        registry = apply_audio_engine(
+            load_registry(cfg.registry_path, load_schema(cfg.schema_path)),
+            {"HEARTH_AUDIO_ENGINE": cfg.audio_engine},
+        )
         listed = json.loads(
             (cfg.generated_dir / "availability.json").read_text(encoding="utf-8")
         )

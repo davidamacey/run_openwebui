@@ -345,6 +345,20 @@ models:
     placement:
       one-card: {gpu: 0, vram_mb: 1}  # runs on the CPU in OpenSpeakers; 1 keeps the schema minimum
       home: {gpu: 1, vram_mb: 3072}
+    # HEARTH_AUDIO_ENGINE=shared: OpenTranscribe's audio engine does speech to text (docs/HEARTH.md). The base_url is its
+    # OpenAI route; a named client may list /v1/models, so that is the health check, with Hearth's own key.
+    shared_engine:
+      name: Speech to text (shared audio engine)
+      licence: Per model, see OpenTranscribe
+      summary: Turns recorded speech into text on the audio engine that OpenTranscribe runs and shares, in many languages.
+      base_url: http://ot-engine:8710/v1
+      health_url: http://ot-engine:8710/v1/models
+      token_env: HEARTH_ENGINE_KEY
+      vram_gb: null
+      placement: # the engine's card and memory belong to OpenTranscribe, not to Hearth's pools
+        one-card: {gpu: null, vram_mb: 0}
+        two-card: {gpu: null, vram_mb: 0}
+        home: {gpu: null, vram_mb: 0}
 
   # Audio processing (cleaning, separating, diarizing, transcribing, tagging) is one separate service, OpenAudio, which manages its own models
   # and GPU. This is the service as a whole: ready while its status feed answers; its individual models come from the same feed and are

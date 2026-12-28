@@ -38,6 +38,8 @@ Change profile by setting `HEARTH_PROFILE` and running `scripts/hearth.sh up`.
 | `whisper-1` | Whisper | speech to text | MIT |
 | `openaudio` | OpenAudio | recordings | per model, see OpenAudio |
 
+With `HEARTH_AUDIO_ENGINE=shared`, `whisper-1` runs on [OpenTranscribe's audio engine](../guides/speech.mdx#transcription-on-the-shared-audio-engine) in every profile and takes none of Hearth's GPU memory.
+
 Memory per profile is in [docs/hearth_models.md](https://github.com/davidamacey/run_openwebui/blob/main/docs/hearth_models.md), generated from the registry.
 
 ## When a model is unavailable

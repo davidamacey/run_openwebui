@@ -1,0 +1,29 @@
+# Speech to text on OpenTranscribe's shared audio engine (docs/HEARTH.md, "Speech to text on the shared audio engine").
+# scripts/hearth.sh adds this file when HEARTH_AUDIO_ENGINE=shared. OpenTranscribe, started with
+# `--with-engine-share hearth`, makes the network and Hearth's client secret. Open WebUI calls the engine and gets the key
+# through scripts/hearth_configure.py; the gateway only checks that the engine accepts the key, and reads it from a
+# compose secret (https://docs.docker.com/compose/how-tos/use-secrets/). The networks are declared here, so a recreated
+# container keeps them.
+services:
+  open-webui:
+    networks:
+      - oi_net
+      - engine_shared
+  hearth-gateway:
+    environment:
+      HEARTH_AUDIO_ENGINE: shared
+      HEARTH_ENGINE_KEY_FILE: /run/secrets/hearth_engine_key
+    secrets:
+      - hearth_engine_key
+    networks:
+      - oi_net
+      - engine_shared
+
+secrets:
+  hearth_engine_key:
+    file: ${HEARTH_ENGINE_KEY_FILE:-../OpenTranscribe/secrets/ot_engine_client_hearth}
+
+networks:
+  engine_shared:
+    external: true
+    name: ${HEARTH_ENGINE_NETWORK:-ot-engine-shared}
