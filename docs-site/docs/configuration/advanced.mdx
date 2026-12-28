@@ -21,6 +21,8 @@ You can leave all of these unset.
 | `HEARTH_PHOTOS_WEB_URL` | Address photo links open | Hearth's host, port 5184 |
 | `HEARTH_SOUND_WEB_URL` | Address music and sound job links open | Hearth's host, port 5773 |
 | `HEARTH_TRANSCRIPTS_WEB_URL` | Address recording links open | Hearth's host, port 5173 |
+| `HEARTH_ENGINE_KEY_FILE` | Hearth's client secret of the shared audio engine | `../OpenTranscribe/secrets/ot_engine_client_hearth` |
+| `HEARTH_ENGINE_NETWORK` | Docker network of the shared audio engine | `ot-engine-shared` |
 | `HEARTH_TRANSCRIPTS_CONTAINER` | Name of OpenTranscribe's backend container | `opentranscribe-backend` |
 | `HEARTH_NTFY_URL` | ntfy server and topic. Empty turns alerts off | `http://ntfy/hearth-status` |
 | `HEARTH_NTFY_TOKEN` | ntfy access token | none |

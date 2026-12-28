@@ -51,6 +51,7 @@ The three assistants (Hearth, Hearth Code, Hearth Kids) run on **Claude Haiku 5.
 | `HEARTH_PUBLIC_URL` | the address family members type, used by `WEBUI_URL`, the configure script and the family test |
 | `HEARTH_BIND_ADDR`, `HEARTH_PORT` | where Open WebUI listens (`127.0.0.1` and `8010` until you set the server's LAN address) |
 | `HEARTH_SSO`, `HEARTH_GATE_LOGOUT_URL` | [one sign-in through the home gate](#one-sign-in-through-the-home-gate); off unless `HEARTH_SSO=1` |
+| `HEARTH_AUDIO_ENGINE`, `HEARTH_ENGINE_KEY_FILE`, `HEARTH_ENGINE_NETWORK` | [speech to text on the shared audio engine](#speech-to-text-on-the-shared-audio-engine); off unless `HEARTH_AUDIO_ENGINE=shared` |
 | `HEARTH_WEBUI_IMAGE`, `HEARTH_WEBUI_REF` | the image tag and the git ref the build script uses |
 | `HEARTH_DATA`, `HEARTH_MODELS_ROOT`, `HEARTH_CACHE_ROOT` | where Open WebUI data, model weights and the vLLM caches live |
 | `HEARTH_PROFILE` | `one-card` (default) or a larger profile from the registry |
@@ -138,6 +139,24 @@ Better retrieval (RAG) comes later; for now the chat uses Open WebUI's own docum
 ## Speech
 
 Read aloud works like images and video: the configure script points Open WebUI's text-to-speech at the speech entry of the model registry (`AUDIO_TTS_ENGINE=openai`). Open WebUI lists the models by asking that server for `/audio/models`, then `/models`, so the list comes from the registry and is never typed into Open WebUI by hand. The default model and voice are saved in Open WebUI's audio settings by `hearth_configure.py --only speech` (read from `hearth/generated/webui-connections.json`, section `speech`).
+
+## Speech to text on the shared audio engine
+
+Dictation (the microphone) and uploaded recordings can be transcribed by the audio engine that OpenTranscribe runs, instead of OpenSpeakers. It is off unless you turn it on. Spoken output stays with OpenSpeakers.
+
+Turn it on:
+
+1. In the OpenTranscribe checkout, start it with `--with-engine-share hearth` (name the other apps that share the engine in the same list). This makes the Docker network `ot-engine-shared` and Hearth's secret, `secrets/ot_engine_client_hearth`.
+2. In Hearth's `.env`, set `HEARTH_AUDIO_ENGINE=shared`. When OpenTranscribe is not checked out beside this repo as `OpenTranscribe`, set `HEARTH_ENGINE_KEY_FILE` to the secret file.
+3. `scripts/hearth.sh up`, then `scripts/hearth.sh configure --only speech`. A gateway image built before this option needs `scripts/hearth.sh build` first.
+
+`hearth.sh up` adds `compose/hearth-engine.yaml`: Open WebUI and the gateway join `ot-engine-shared`, and the gateway gets the key as a compose secret. It stops before starting anything when the network or the secret is missing. The other apps on that network can reach those two containers, which both ask for a sign-in or key.
+
+Turn it off: empty `HEARTH_AUDIO_ENGINE`, then run the same two commands. In the `two-card` profile, which has no other speech to text, also change Admin Panel, Settings, Audio, because `configure` leaves the microphone's settings alone there.
+
+**What you see when it fails.** The status feed (`scripts/hearth.sh status`, and the chat's model list) shows `whisper-1` as unavailable with the reason: the engine is not reachable, it refused Hearth's key (401), or it refused the use (403). In a chat, a failed transcription shows an error with the engine's own message. When the engine is busy it answers 429 and the transcription fails; try again shortly (Open WebUI does not retry).
+
+**Formats and length** (Open WebUI 0.14.3, `backend/open_webui/routers/audio`). Open WebUI turns anything that is not FLAC or MP3 (the browser's WebM/Opus dictation, WAV, M4A) into MP3 before it sends it, and the engine reads that. A file over 20 MB is recompressed to 32 kbit/s mono and, if still over 20 MB (about 87 minutes), cut into parts that are all sent at once. Hearth's client may run 2 jobs at a time, so **a single recording longer than about 2 hours 50 minutes fails** with the busy message; transcribe it in OpenTranscribe, or cut it first. Each part must finish within 1200 seconds (`AIOHTTP_CLIENT_TIMEOUT` in `compose/hearth.yaml`), waiting in the engine's queue included. The engine takes uploads up to 1 GiB and gives up on a request after 30 seconds when its model cannot be loaded for lack of room.
 
 ## Music and sound effects (OpenSoundRoom)
 
