@@ -232,7 +232,7 @@ def test_connections_file_has_speech_and_transcription_sections_for_the_configur
     body = webui_connections(registry, "home", avail)
     assert body["speech"] == {
         "engine": "openai",
-        "url": "http://open_speakers-backend:8080/v1",
+        "url": "http://openspeakers-api:8080/v1",
         "key": "${OPENSPEAKERS_API_TOKEN}",
         "model_ids": ["kokoro", "vibevoice", "f5-tts", "qwen3-tts", "fish-speech-s2"],
         "default_model": "kokoro",

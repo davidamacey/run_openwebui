@@ -32,6 +32,22 @@ META_KEYS = (
 )
 
 
+def engine_state(status: int | None) -> tuple[str, bool, str | None]:
+    """(state, busy, reason) from the shared audio engine's answer to a named client listing its models."""
+    if status == 200:
+        return "ready", False, None
+    if status == 429:
+        return "ready", True, "the shared audio engine is busy; try again shortly"
+    reasons = {
+        None: "Hearth has no key for the shared audio engine",
+        0: "the shared audio engine is not reachable",
+        401: "the shared audio engine refused Hearth's key (401)",
+        403: "the shared audio engine said this use is refused (403)",
+    }
+    reason = reasons.get(status, f"the shared audio engine answered {status}")
+    return "unavailable", False, reason
+
+
 def map_state(swap_state: str | None) -> str:
     """llama-swap state -> feed state; a model absent from `/running` is stopped."""
     if swap_state is None:
@@ -173,14 +189,16 @@ class StatusService:
                         now,
                     )
                 ]
+            theirs = normalise_foreign(mine, "feed")
             merged = self._entry(
                 model_id,
-                normalise_foreign(mine, "feed")["state"],
+                theirs["state"],
                 bool(mine.get("busy")),
                 mine.get("reason"),
                 now,
             )
-            merged["source"] = mine.get("source", "feed")
+            merged["source"] = theirs["source"]
+            merged["available"] = theirs["available"]
             if mine.get("vram_used_gb") is not None:
                 merged["vram_mb"] = round(mine["vram_used_gb"] * 1024)
             if spec["kind"] == "sound":
@@ -192,6 +210,10 @@ class StatusService:
                 )
             return [merged]
         health = spec.get("health_url")
+        if spec.get("on_shared_engine"):
+            answer = await self._up.key_status(health, spec["token_env"])
+            state, busy, reason = engine_state(answer)
+            return [self._entry(model_id, state, busy, reason, now)]
         ok = bool(health) and await self._up.probe(health)
         return [
             self._entry(

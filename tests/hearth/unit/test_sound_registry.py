@@ -138,3 +138,17 @@ def test_the_feed_keeps_the_licence_as_words_and_in_full_beside_it(stack):
     music = feed_models(stack)[MUSIC]
     assert music["licence"] == "MIT"
     assert music["licence_info"] == {"id": "MIT", "url": "u", "home_use_only": False}
+
+
+@respx.mock
+def test_a_sound_model_the_app_calls_unavailable_is_not_available(stack):
+    off = {
+        **SOUND_FEED["models"][1],
+        "available": False,
+        "reason": "its weights are not downloaded",
+    }
+    mock_stack(sound_feed={"models": [SOUND_FEED["models"][0], off]})
+    effects = feed_models(stack)[EFFECTS]
+    assert effects["available"] is False
+    assert effects["state"] == "stopped"
+    assert effects["reason"] == "its weights are not downloaded"

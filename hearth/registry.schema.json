@@ -199,6 +199,31 @@
           "description": "Setting that holds the bearer token the gateway sends to this entry's service. No entry, no token.",
           "enum": ["OPENSPEAKERS_API_TOKEN", "OPENSOUNDROOM_API_TOKEN"]
         },
+        "shared_engine": {
+          "description": "With HEARTH_AUDIO_ENGINE=shared these fields replace the entry's own; a null field is removed. The memory is the engine's, not Hearth's.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "licence", "summary", "base_url", "health_url", "token_env", "vram_gb", "placement"],
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "licence": {"type": "string", "minLength": 1},
+            "summary": {"type": "string", "minLength": 1},
+            "base_url": {"type": "string"},
+            "health_url": {"type": "string"},
+            "token_env": {"const": "HEARTH_ENGINE_KEY"},
+            "vram_gb": {"type": "null"},
+            "placement": {
+              "type": "object",
+              "propertyNames": {"$ref": "#/$defs/id"},
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["gpu", "vram_mb"],
+                "properties": {"gpu": {"type": "null"}, "vram_mb": {"const": 0}}
+              }
+            }
+          }
+        },
         "placement": {
           "type": "object",
           "propertyNames": {"$ref": "#/$defs/id"},
@@ -236,6 +261,10 @@
             "required": ["base_url"],
             "properties": {"capabilities": {"items": {"enum": ["timestamps", "diarization", "multilingual", "streaming"]}}}
           }
+        },
+        {
+          "if": {"required": ["shared_engine"]},
+          "then": {"properties": {"kind": {"const": "transcription"}}}
         },
         {
           "if": {"required": ["kind"], "properties": {"kind": {"const": "audio-processing"}}},

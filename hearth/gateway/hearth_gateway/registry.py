@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import os
@@ -35,6 +36,10 @@ class Availability:
 
 def load_schema(path: Path | None = None) -> dict[str, Any]:
     return json.loads((path or SCHEMA_PATH).read_text(encoding="utf-8"))
+
+
+ENGINE_ENV = "HEARTH_AUDIO_ENGINE"
+SHARED_ENGINE = "shared"
 
 
 def validate(data: Any, schema: dict[str, Any] | None = None) -> None:
@@ -118,6 +123,34 @@ def _check_references(data: dict[str, Any]) -> None:
 def load_registry(path: Path, schema: dict[str, Any] | None = None) -> dict[str, Any]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     validate(data, schema)
+    return data
+
+
+def apply_audio_engine(
+    data: dict[str, Any], env: dict[str, str] | None = None
+) -> dict[str, Any]:
+    """A copy of the registry as HEARTH_AUDIO_ENGINE leaves it.
+
+    Empty (the default) keeps every entry as written. `shared` replaces the fields of each entry that has a
+    `shared_engine` block with the block's own (a null field is removed): speech to text then runs on
+    OpenTranscribe's audio engine.
+    """
+    env = os.environ if env is None else env
+    choice = env.get(ENGINE_ENV, "")
+    if choice not in ("", SHARED_ENGINE):
+        raise RegistryError(
+            f"{ENGINE_ENV}={choice!r}: leave it empty or set it to {SHARED_ENGINE}"
+        )
+    data = copy.deepcopy(data)
+    if choice:
+        for spec in data["models"].values():
+            override = spec.pop("shared_engine", None)
+            if override is None:
+                continue
+            spec.update(override)
+            for key in [k for k, v in override.items() if v is None]:
+                del spec[key]
+            spec["on_shared_engine"] = True
     return data
 
 

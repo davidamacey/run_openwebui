@@ -16,6 +16,7 @@
 #
 # The profile is HEARTH_PROFILE (default one-card; two-card and home are in the registry). .env is read by a
 # small parser, never sourced: values with `$` or spaces stay intact and nothing is evaluated.
+# HEARTH_AUDIO_ENGINE=shared runs speech to text on OpenTranscribe's audio engine (compose/hearth-engine.yaml).
 # HEARTH_SSO=1 puts Hearth behind the home sign-in gate (compose/hearth-sso.yaml); HEARTH_SSO=0 is the way back.
 # The local chat model (Glimmer) starts only with HEARTH_LOCAL_CHAT=1; without it the chat runs on Claude and needs no GPU.
 set -euo pipefail
@@ -91,6 +92,21 @@ shared_ntfy_enabled() {
     [[ "${HEARTH_NTFY_URL:-}" == http://homelab-ntfy/* ]]
 }
 
+# Speech to text on OpenTranscribe's shared audio engine (docs/HEARTH.md). Off unless HEARTH_AUDIO_ENGINE=shared.
+engine_enabled() {
+    [[ "${HEARTH_AUDIO_ENGINE:-}" == "shared" ]]
+}
+
+# Everything the engine overlay needs, checked before anything is started or removed. The key is never read here.
+engine_check() {
+    local network="${HEARTH_ENGINE_NETWORK:-ot-engine-shared}"
+    local key="${HEARTH_ENGINE_KEY_FILE:-../OpenTranscribe/secrets/ot_engine_client_hearth}"
+    [[ -f "$key" && -r "$key" && -s "$key" ]] \
+        || die "HEARTH_AUDIO_ENGINE=shared needs Hearth's client secret; set HEARTH_ENGINE_KEY_FILE in .env (looked for $key)"
+    docker network inspect "$network" > /dev/null 2>&1 \
+        || die "there is no Docker network $network: start OpenTranscribe with --with-engine-share hearth, or empty HEARTH_AUDIO_ENGINE"
+}
+
 # One sign-in through the home gate: Hearth takes the person's name from the gate's headers.
 sso_enabled() {
     [[ "${HEARTH_SSO:-}" == "1" ]]
@@ -162,6 +178,7 @@ compose() {
     if build_enabled; then overlays+=(hearth-build); fi
     if shared_ntfy_enabled; then overlays+=(hearth-ntfy); fi
     if sso_enabled; then overlays+=(hearth-sso); fi
+    if engine_enabled; then overlays+=(hearth-engine); fi
     if lease_enabled; then
         lease_check
         overlays+=(hearth-gpu-lease)
@@ -226,6 +243,7 @@ cmd_up() {
     load_env .env
     [[ -n "${HEARTH_API_KEY:-}" ]] || die "HEARTH_API_KEY is not set in .env"
     if sso_enabled; then sso_check; fi
+    if engine_enabled; then engine_check; fi
     render
     local services=("${SERVICES[@]}")
     if local_chat_enabled; then
@@ -310,6 +328,7 @@ cmd_build_sandbox() {
         up)
             local_chat_enabled || die "the coding agent runs on the local chat model; set HEARTH_LOCAL_CHAT=1 (it needs a GPU)"
             if sso_enabled; then sso_check; fi
+            if engine_enabled; then engine_check; fi
             render
             [[ -f hearth/build/std/KIT_REV ]] || bash scripts/hearth_build_std.sh
             ((force)) || check_gpu_free
@@ -353,7 +372,7 @@ cmd_photos() {
 # HEARTH_TRANSCRIPTS=1. The container is attached, not recreated, so OpenTranscribe keeps whatever compose files it was
 # started with; run `up` again after OpenTranscribe recreates its backend.
 cmd_transcripts() {
-    local action="${1:-}" container
+    local action="${1:-}" container aliases
     load_env .env
     [[ "${HEARTH_TRANSCRIPTS:-}" == "1" ]] || die "transcripts are off; set HEARTH_TRANSCRIPTS=1 in .env"
     container="${HEARTH_TRANSCRIPTS_CONTAINER:-opentranscribe-backend}"
@@ -361,6 +380,12 @@ cmd_transcripts() {
     case "$action" in
         up)
             docker network inspect run_openwebui_oi_net > /dev/null 2>&1 || die "Hearth's network does not exist yet; run: scripts/hearth.sh up"
+            # OpenTranscribe's own compose file may declare the network; Docker refuses a second connect.
+            aliases="$(docker inspect --format '{{with index .NetworkSettings.Networks "run_openwebui_oi_net"}}{{join .Aliases " "}}{{end}}' "$container" 2> /dev/null || true)"
+            if [[ " $aliases " == *" opentranscribe-api "* ]]; then
+                echo "$container is already on Hearth's network as opentranscribe-api"
+                return 0
+            fi
             docker network connect --alias opentranscribe-api run_openwebui_oi_net "$container"
             ;;
         down) docker network disconnect run_openwebui_oi_net "$container" ;;

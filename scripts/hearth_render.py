@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "hearth" / "gateway"))
 from hearth_gateway.registry import (  # path set above
     RegistryError,
     active_profile,
+    apply_audio_engine,
     availability,
     load_registry,
 )
@@ -75,7 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     sys.path.insert(0, str(ROOT / "hearth" / "gateway"))
 
     try:
-        data = load_registry(args.registry)
+        written = load_registry(args.registry)
+        data = apply_audio_engine(written)
         profile = args.profile or active_profile(data)
         if profile not in data["profiles"]:
             raise RegistryError(f"unknown profile {profile!r}")
@@ -84,8 +86,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.check:
+        both = [written, apply_audio_engine(written, {"HEARTH_AUDIO_ENGINE": "shared"})]
         for name in data["profiles"]:
-            render_all(data, name)
+            for variant in both:
+                render_all(variant, name)
         print(
             f"registry ok: {len(data['models'])} models, profiles {', '.join(data['profiles'])}"
         )
@@ -105,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     for path in write_files({"opencode.jsonc": text}, args.out / "opencode"):
         print(f"wrote {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}")
     if args.docs:
-        DOCS_FILE.write_text(models_table(data), encoding="utf-8")
+        DOCS_FILE.write_text(models_table(written), encoding="utf-8")
         print(f"wrote {DOCS_FILE.relative_to(ROOT)}")
     return 0
 

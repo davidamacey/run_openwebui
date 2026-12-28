@@ -25,9 +25,6 @@ GATEWAY_URL = "http://hearth-gateway:8000"
 SWAP_CONNECTION = "hearth-images"
 VIDEO_CONNECTION = "hearth-video"
 KEY_PLACEHOLDER = "${HEARTH_API_KEY}"
-SPEECH_KEY_PLACEHOLDER = (
-    "${OPENSPEAKERS_API_TOKEN}"  # OpenSpeakers has its own API_TOKEN
-)
 CONTAINER_PREFIX = "hearth-m-"
 SWAP_ROUTES = ("swap", "gateway")
 # gpu-lease (open-suite tools/gpu-lease): set at render time, the model command goes through the wrapper.
@@ -278,10 +275,12 @@ def _audio_section(
         return None
     wanted = data["defaults"].get(kind)
     default = wanted if wanted in ids else ids[0]
+    token_env = data["models"][default].get("token_env")
     return {
         "engine": "openai",
         "url": data["models"][default]["base_url"],
-        "key": SPEECH_KEY_PLACEHOLDER,
+        # Each service has its own key; scripts/hearth_configure.py fills the placeholder.
+        "key": f"${{{token_env}}}" if token_env else "",
         "model_ids": ids,
         "default_model": default,
     }
@@ -352,6 +351,15 @@ def models_table(data: dict[str, Any]) -> str:
         )
     if notes:
         lines += ["", "Why a cell says `no`:", "", *notes]
+    for model_id, model in data["models"].items():
+        if "shared_engine" in model:
+            lines += [
+                "",
+                (
+                    f"With `HEARTH_AUDIO_ENGINE=shared`, `{model_id}` runs on OpenTranscribe's audio engine and is "
+                    "`no GPU of ours` in every profile: the card and its memory belong to OpenTranscribe."
+                ),
+            ]
     return "\n".join(lines) + "\n"
 
 

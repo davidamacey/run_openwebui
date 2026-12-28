@@ -61,6 +61,17 @@ class Upstream:
         resp = await self._client.get(url, timeout=httpx.Timeout(timeout_s))
         return resp.status_code
 
+    async def key_status(self, url: str, token_env: str) -> int | None:
+        """HTTP status of a GET with that service's key: None without a key, 0 when nothing answers."""
+        headers = self._service(token_env)
+        if not headers:
+            return None
+        try:
+            resp = await self._client.get(url, headers=headers, timeout=self._probe)
+        except httpx.HTTPError:
+            return 0
+        return resp.status_code
+
     def _service(self, token_env: str | None) -> dict[str, str]:
         """The token of one service only; a service never sees another one's."""
         token = self._tokens.get(token_env or "")

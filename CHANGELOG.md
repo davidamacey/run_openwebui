@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Fixed
+- The status feed reports a sound or voice model as `available: false` when its app says so; before, only the app's `reason` came through. Needs the rebuilt gateway image.
 - Speech, conversations and cleaned recordings play in the chat. Their player was an HTML embed, which is sandboxed and sends no sign-in cookie, so the file was refused (401) and showed `0:00`. The tools now add the saved file to the reply, and our Open WebUI branch plays it with native controls. Needs both the rebuilt image and `hearth_configure.py --only tools`.
 - Library > Media shows the length of audio, lists audio models in its filter and shows a file's licence and origin when it has them; the list is paged by cursor.
 
@@ -15,6 +16,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - `hearth_opensuite` 1.2.0 matches OpenSuite's tool again: it can ask for documents (`kind=doc`).
 
 ### Added
+- A nightly backup of Hearth: Open WebUI's data and the branches that exist only on the server (`scripts/hearth_backup.py`, `systemd/hearth-backup.timer`), the last 14 kept (`docs/HEARTH.md`).
+- LTX-2.5 is marked home use only, like FLUX.3, so apps that export its videos warn.
+- Speech calls OpenSpeakers by its stable name, `openspeakers-api`.
+- `hearth.sh transcripts up` succeeds when OpenTranscribe's own compose file already put its backend on Hearth's network.
+- Speech to text can run on OpenTranscribe's shared audio engine (`HEARTH_AUDIO_ENGINE=shared`, off by default): dictation and uploaded recordings, with Hearth's own client secret. `hearth.sh up` then adds `compose/hearth-engine.yaml`, and the status feed says why when the engine cannot be used. Speech output stays with OpenSpeakers, and each service now gets only its own key. Needs the rebuilt gateway image, then `hearth_configure.py --only speech`. Recordings longer than about 11 hours fail (`docs/HEARTH.md`).
 - Music and sound effects in the chat (`hearth_sounds`, Family only): `make_music`, `make_sound_effect` and `media_job` through OpenSoundRoom. The sound plays in the chat, is kept in the library with its model, revision, licence, prompt and seed, and a slow job hands back its link after 45 seconds. Setup: `docs/HEARTH.md`, "Music and sound effects".
 - The gateway passes OpenSoundRoom's job API through under `/v1/sound`, so other apps need only Hearth's address and key. The registry has a `sound` kind with the two default models, and each service entry names its own token (`token_env`). `OPENSOUNDROOM_API_TOKEN` is read from `../OpenSoundRoom/secrets/api_token` when unset.
 - `hearth_documents` (Family only): search the household's documents in OpenPapers and read up to 3 pages of one, as the person asking (`OPENPAPERS_HEARTH_PEOPLE`), cited as `[title p. N]`; documents marked sensitive never reach the chat. A `checkout` test fails when the copy drifts from OpenPapers' tool. The token is read from the git-ignored `secrets/openpapers_hearth_token` (`docs/HEARTH.md`, "Documents").
