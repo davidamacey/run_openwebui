@@ -207,3 +207,10 @@ def test_schema_accepts_the_section_and_rejects_bad_ones():
     with pytest.raises(RegistryError, match="duplicate"):
         validate(dup)
     json.dumps(data)
+
+
+def test_opentranscribe_is_checked_on_the_one_health_route_its_forwarder_passes():
+    """Over OpenTranscribe's app network only /api/ and /health/ready answer (its machine-callers guide)."""
+    registry = yaml.safe_load((ROOT / "hearth/registry.yaml").read_text())
+    urls = {c["id"]: c["health_url"] for c in registry["connections"]}
+    assert urls["opentranscribe"] == "http://opentranscribe-api:8080/health/ready"
