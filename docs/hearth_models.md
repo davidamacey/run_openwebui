@@ -36,3 +36,5 @@ Why a cell says `no`:
 - `fish-speech-s2` in `one-card`: no placement in the one-card profile
 - `fish-speech-s2` in `two-card`: no placement in the two-card profile
 - `whisper-1` in `two-card`: no placement in the two-card profile
+
+With `HEARTH_AUDIO_ENGINE=shared`, `whisper-1` runs on OpenTranscribe's audio engine and is `no GPU of ours` in every profile: the card and its memory belong to OpenTranscribe.
