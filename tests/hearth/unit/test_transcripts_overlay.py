@@ -29,11 +29,26 @@ def test_the_container_name_can_be_changed_in_the_env_file(hearth):
 def test_up_leaves_a_container_alone_that_already_has_the_alias(hearth, tmp_path):
     # OpenTranscribe's compose file may declare the network itself; a second connect is an error in Docker.
     (tmp_path / "bin" / "docker").write_text(
-        '#!/bin/sh\necho "$*" >> "$FAKE_DOCKER_LOG"\n[ "$1" = inspect ] && echo "backend opentranscribe-api"\nexit 0\n'
+        '#!/bin/sh\necho "$*" >> "$FAKE_DOCKER_LOG"\n[ "$1" = ps ] && echo abc123\n'
+        '[ "$1" = inspect ] && echo "/opentranscribe-backend backend opentranscribe-api"\nexit 0\n'
     )
     result, calls = hearth("transcripts", "up", extra=ON)
     assert result.returncode == 0, result.stderr
     assert "already" in result.stdout
+    assert not [c for c in calls if c.startswith("network connect")]
+
+
+def test_up_adds_no_second_holder_when_opentranscribes_forwarder_has_the_name(
+    hearth, tmp_path
+):
+    # With APPS_NETWORK set, a forwarder holds the alias and the backend stays off Hearth's network.
+    (tmp_path / "bin" / "docker").write_text(
+        '#!/bin/sh\necho "$*" >> "$FAKE_DOCKER_LOG"\n[ "$1" = ps ] && echo abc123\n'
+        'case "$*" in "inspect "*abc123) echo "/ot-apps-forwarder-1 opentranscribe-api apps-forwarder" ;; esac\nexit 0\n'
+    )
+    result, calls = hearth("transcripts", "up", extra=ON)
+    assert result.returncode == 0, result.stderr
+    assert "ot-apps-forwarder-1 already answers" in result.stdout
     assert not [c for c in calls if c.startswith("network connect")]
 
 

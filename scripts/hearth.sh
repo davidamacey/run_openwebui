@@ -369,10 +369,12 @@ cmd_photos() {
 }
 
 # OpenTranscribe's backend joins Hearth's network under the alias the hearth_transcripts tool uses. Off unless
-# HEARTH_TRANSCRIPTS=1. The container is attached, not recreated, so OpenTranscribe keeps whatever compose files it was
+# HEARTH_TRANSCRIPTS=1. An OpenTranscribe with APPS_NETWORK set connects itself; `up` then changes nothing.
+# Otherwise the container is attached, not recreated, so OpenTranscribe keeps whatever compose files it was
 # started with; run `up` again after OpenTranscribe recreates its backend.
 cmd_transcripts() {
-    local action="${1:-}" container aliases
+    local action="${1:-}" container name aliases
+    local -a members
     load_env .env
     [[ "${HEARTH_TRANSCRIPTS:-}" == "1" ]] || die "transcripts are off; set HEARTH_TRANSCRIPTS=1 in .env"
     container="${HEARTH_TRANSCRIPTS_CONTAINER:-opentranscribe-backend}"
@@ -380,11 +382,14 @@ cmd_transcripts() {
     case "$action" in
         up)
             docker network inspect run_openwebui_oi_net > /dev/null 2>&1 || die "Hearth's network does not exist yet; run: scripts/hearth.sh up"
-            # OpenTranscribe's own compose file may declare the network; Docker refuses a second connect.
-            aliases="$(docker inspect --format '{{with index .NetworkSettings.Networks "run_openwebui_oi_net"}}{{join .Aliases " "}}{{end}}' "$container" 2> /dev/null || true)"
-            if [[ " $aliases " == *" opentranscribe-api "* ]]; then
-                echo "$container is already on Hearth's network as opentranscribe-api"
-                return 0
+            # One holder of the name only: a second would answer requests past OpenTranscribe's forwarder.
+            mapfile -t members < <(docker ps -q --filter network=run_openwebui_oi_net)
+            if ((${#members[@]})); then
+                while read -r name aliases; do
+                    [[ " $aliases " == *" opentranscribe-api "* ]] || continue
+                    echo "${name#/} already answers as opentranscribe-api on Hearth's network"
+                    return 0
+                done < <(docker inspect --format '{{.Name}} {{with index .NetworkSettings.Networks "run_openwebui_oi_net"}}{{join .Aliases " "}}{{end}}' "${members[@]}")
             fi
             docker network connect --alias opentranscribe-api run_openwebui_oi_net "$container"
             ;;
